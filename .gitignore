@@ -1,14 +1,32 @@
+# Local backup directories
+/_bk*/
+/build/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Build artifacts
+build/
+dist/
+
+
+
 build/
 _results/
 *.log
 __pycache__/
 .ipynb_checkpoints/
 .DS_Store
-__pycache__/
-*.pyc
-*.pyo
-__MACOSX/
-_bk1/
-_experimental_results
+/__MACOSX/
+/_experiment*
 .agents/
-_paper/
+/_paper/
+
+
