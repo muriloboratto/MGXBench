@@ -1,6 +1,8 @@
 <div align="center">
   <img src="img/logo.png" alt="MGXBench — Multi-GPU Execution Benchmark" width="800">
 
+  [![Python CI](https://github.com/muriloboratto/MGXBench/actions/workflows/python-tests.yml/badge.svg)](https://github.com/muriloboratto/MGXBench/actions/workflows/python-tests.yml)
+  [![CMake Validation](https://github.com/muriloboratto/MGXBench/actions/workflows/cmake-validation.yml/badge.svg)](https://github.com/muriloboratto/MGXBench/actions/workflows/cmake-validation.yml)
   ![Version](https://img.shields.io/badge/version-1.0.0-blue)
   ![CUDA](https://img.shields.io/badge/C%2B%2B-CUDA-76B900)
   ![Communication](https://img.shields.io/badge/communication-MPI%20%7C%20NCCL%20%7C%20NVSHMEM-00599C)
@@ -85,11 +87,10 @@ MGXBench/
 │
 ├── autotuning/
 │   ├── predictive.py
-│   └── models/
+│   └── models/          
 │
 ├── tools/
 │   ├── profile_rank.sh
-│   ├── package_source.py
 │   └── stats_rank.sh
 │
 ├── tests/
@@ -99,9 +100,8 @@ MGXBench/
 │   └── test_v5_scope.py
 │
 ├── examples/
-├── experiments/
+├── notebooks/
 ├── img/
-├── slurm/
 ├── benchmark.py
 ├── CMakeLists.txt
 ├── install.sh
@@ -109,7 +109,7 @@ MGXBench/
 └── GUIDE.md      
 ```
 
-Run `python3 tools/package_source.py ../MGXBench-source.zip` to package the code, documentation, examples, tests, and complete calibration files. The build, caches, and generated run directories are excluded.
+The `build/` and `results/` directories are created locally and are not required in the source distribution.
 
 ## 🚀 Get Started
 
@@ -180,7 +180,7 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--grid-rows` | Specifies the number of process rows in the 2D grid |
 | `--grid-cols` | Specifies the number of process columns in the 2D grid |
 | `--libraries` | Communication implementations to evaluate; use `AUTO` alone for prediction |
-| `--prediction-model` | `extrapolation` (default), `ml` (Ridge), `AUTO`, `power-law`, `physical`, or `topology` |
+| `--prediction-model` | With `AUTO`: `extrapolation` (default), `ml` (Ridge), or `auto` |
 | `--grid-rows`, `--grid-cols` | Explicit SUMMA grid; with `AUTO`, restrict the candidate grid |
 | `--summa-bk` | SUMMA panel width for measured runs; AUTO selects BK from calibrated candidates |
 | `--warmup` | Warm-up runs before recorded measurements |
@@ -213,8 +213,6 @@ results/sweep-4gpus/
 - **[User Guide](GUIDE.md):** installation, benchmark campaigns, SLURM, profiling, visualization, scaling, and predictive autotuning.
 - **[1D implementation](1D-row-block/README.md):** row-block matrix decomposition and implementation details.
 - **[2D implementation](2D-block-matrix/README.md):** block decomposition and SUMMA execution.
-- **[Resource-aware prediction](autotuning/RESOURCE_SELECTION.md):** objectives, constraints, energy estimates, and topology regression.
-- **[Memory strategies and budgets](autotuning/MEMORY.md):** CUDA allocation modes and resource screening.
 - **[Tests](tests/):** automated workflow and configuration checks.
 
 For hands-on experimentation, follow the command sequences in the user guide within an appropriately allocated HPC environment. GPU/MPI benchmark commands require a compatible cluster; they are not expected to execute on a CPU-only notebook session.
