@@ -1,3 +1,5 @@
+#include "../profile_range.hpp"
+#include <time.h>
 /******************************************************************************
  *
  * Distributed Multi-GPU Matrix Multiplication Benchmark using 1D row block decomposition 
@@ -68,6 +70,7 @@
 #include <unistd.h>
 #include <cuda.h>
 #include <cuda_runtime.h>
+#include "memory_manager.cuh"
 #include <mpi.h>
 #include <nccl.h>
 #include <nvshmem.h>
@@ -159,6 +162,7 @@ static void prefetch_B_chunk(double *dst,
     SSS_LOG("prefetch enqueued offset=%d chunk=%d", k_offset, k_chunk);
 }
 
+extern void mgxSetComputeBackend(const char *backend);
 extern int validate_matrix_C(const double *d_C, int rows, int cols, double expected, double abs_tol, double rel_tol, int rank);
 extern void ABMultiply(double *a, double *b, double *c, int m, int n, int k, int lda, int ldb, int ldc, int w);
 extern void ABMultiplyAccumulateAsync(const double *a, const double *b_chunk, double *c, int m, int n, int k_total, int k_offset, int k_chunk, int lda, int ldb, int ldc, int w, cudaStream_t stream);
@@ -184,12 +188,15 @@ int main(int argc, char *argv[])
 
     if (argc < 4) 
     {
-        fprintf(stderr,"Usage: %s <deviceId> <matrix_size> <ABC libraries>\n"
+        fprintf(stderr,"Usage: %s <deviceId> <matrix_size> <ABC libraries> [--memory explicit|managed|unified] [--compute-backend cuda|cublas]\n"
                        "  M=MPI-SYNC, Y=MPI-ASYNC, C=CUDA-Aware MPI-SYNC, X=CUDA-Aware MPI-ASYNC, N=NCCL-SYNC, S=NVSHMEM-ASYNC, W=NVSHMEM-SYNC\n"
-                       "  Example: %s 0 8192 SNS\n", argv[0], argv[0]);
+                       "  Example: %s auto 8192 MMM --memory managed\n", argv[0], argv[0]);
 
         return EXIT_FAILURE;
     }
+
+    MgxMemoryMode memory_mode = MgxMemoryMode::Explicit;
+    const int mode_ok = mgxParseMemoryMode(argc, argv, &memory_mode) ? 1 : 0;
 
     MPI_Init(&argc, &argv);
     MPI_Comm_rank(MPI_COMM_WORLD, &myRank);
@@ -243,7 +250,47 @@ int main(int argc, char *argv[])
     const char libC = communication_libraries[2];
 
     SSS_CUDA_CHECK(cudaSetDevice(deviceId));
+    if (getenv("MGXBENCH_TRACE_PLACEMENT")) {
+        char node[MPI_MAX_PROCESSOR_NAME], bus_id[32];
+        int node_length;
+        MPI_Get_processor_name(node, &node_length);
+        MGX_CUDA_CHECK(cudaDeviceGetPCIBusId(bus_id, sizeof bus_id, deviceId));
+        fprintf(stderr, "MGX_PLACEMENT rank=%d node=%.*s pci_bus=%s\n",
+                myRank, node_length, node, bus_id);
+    }
+
+    // Validate the CLI memory mode collectively; keep result format unchanged.
+    int all_ok = 0;
+    MPI_Allreduce(&mode_ok, &all_ok, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+    int mode_id = static_cast<int>(memory_mode), min_mode, max_mode;
+    MPI_Allreduce(&mode_id, &min_mode, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
+    MPI_Allreduce(&mode_id, &max_mode, 1, MPI_INT, MPI_MAX, MPI_COMM_WORLD);
+    if (!all_ok || min_mode != max_mode) {
+        if (myRank == 0) fprintf(stderr, "Invalid or inconsistent arguments: use [--memory explicit|managed|unified] [--compute-backend cuda|cublas]\n");
+        MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+    }
+    const char *compute_backend = mgxComputeBackend(argc, argv);
+    mgxSetComputeBackend(compute_backend);
+    if (myRank == 0) {
+        printf("MGX_COMPUTE backend=%s\n", compute_backend);
+        fflush(stdout);
+    }
     SSS_LOG("CUDA device=%d selected", deviceId);
+
+    const bool unified = memory_mode == MgxMemoryMode::Unified;
+    const bool has_main_cuda = !is_nvshmem_library(libA) ||
+        !is_nvshmem_library(libB) || !is_nvshmem_library(libC);
+    if (memory_mode != MgxMemoryMode::Explicit && has_main_cuda) {
+        int supported = 0;
+        MGX_CUDA_CHECK(cudaDeviceGetAttribute(&supported, cudaDevAttrManagedMemory, deviceId));
+        if (!supported) MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+    }
+    if (myRank == 0) {
+        fprintf(stderr, "MGX_MEMORY requested=%s effective=%s\n",
+                mgxMemoryModeName(memory_mode),
+                has_main_cuda ? mgxMemoryModeName(memory_mode) : "symmetric-only");
+    }
+
 
     /* ------------------------------------------------------------------ */
     /* NVSHMEM: initialize only when at least one operation uses 'S'.     */
@@ -336,7 +383,7 @@ int main(int argc, char *argv[])
 
     double *A = NULL, *B = NULL, *C = NULL, *lA = NULL, *lC = NULL;
 
-    if (libA == 'M') 
+    if (libA == 'M' && !unified) 
     {
         A  = (double *)malloc(bytes_A);
         lA = (double *)malloc(bytes_lA);
@@ -348,7 +395,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (libB == 'M') 
+    if (libB == 'M' && !unified) 
     {
         B = (double *)malloc(bytes_B);
         
@@ -359,7 +406,7 @@ int main(int argc, char *argv[])
         }
     }
 
-    if (libC == 'M') 
+    if (libC == 'M' && !unified) 
     {
         C  = (double *)malloc(bytes_C);
         lC = (double *)malloc(bytes_lC);
@@ -407,23 +454,23 @@ int main(int argc, char *argv[])
 
     if (!is_nvshmem_library(libA))
     {
-        MGX_CUDA_CHECK(cudaMalloc((void **)&d_A, bytes_A));
+        MGX_CUDA_CHECK(mgxMalloc((void **)&d_A, bytes_A, memory_mode));
         if (single_rank_alias)
             d_lA = d_A;
         else
-            MGX_CUDA_CHECK(cudaMalloc((void **)&d_lA, bytes_lA));
+            MGX_CUDA_CHECK(mgxMalloc((void **)&d_lA, bytes_lA, memory_mode));
     }
 
     if (!is_nvshmem_library(libB))
-        MGX_CUDA_CHECK(cudaMalloc((void **)&d_B, bytes_B));
+        MGX_CUDA_CHECK(mgxMalloc((void **)&d_B, bytes_B, memory_mode));
 
     if (!is_nvshmem_library(libC))
     {
-        MGX_CUDA_CHECK(cudaMalloc((void **)&d_C, bytes_C));
+        MGX_CUDA_CHECK(mgxMalloc((void **)&d_C, bytes_C, memory_mode));
         if (single_rank_alias)
             d_lC = d_C;
         else
-            MGX_CUDA_CHECK(cudaMalloc((void **)&d_lC, bytes_lC));
+            MGX_CUDA_CHECK(mgxMalloc((void **)&d_lC, bytes_lC, memory_mode));
     }
 
 
@@ -570,38 +617,63 @@ int main(int argc, char *argv[])
 
     if (myRank == 0)
     {
-        double *tmp_A = NULL;
-        double *tmp_B = (double *)malloc(bytes_B);
+        // Unified mode initializes ordinary managed allocations directly.
+        // Symmetric NVSHMEM storage still requires the original H2D path.
+        if (unified) {
+            if (libA != 'S') {
+                if (libA == 'W') {
+                    double *tmp = (double *)malloc(bytes_A);
+                    if (!tmp) MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+                    for (size_t i = 0; i < (size_t)m * k; ++i) tmp[i] = 1.0;
+                    MGX_CUDA_CHECK(cudaMemcpy(s_A, tmp, bytes_A, cudaMemcpyHostToDevice));
+                    free(tmp);
+                } else {
+                    for (size_t i = 0; i < (size_t)m * k; ++i) d_A[i] = 1.0;
+                }
+            }
+            if (is_nvshmem_library(libB)) {
+                double *tmp = (double *)malloc(bytes_B);
+                if (!tmp) MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+                for (size_t i = 0; i < (size_t)k * n; ++i) tmp[i] = 2.0;
+                MGX_CUDA_CHECK(cudaMemcpy(s_B, tmp, bytes_B, cudaMemcpyHostToDevice));
+                free(tmp);
+            } else {
+                for (size_t i = 0; i < (size_t)k * n; ++i) d_B[i] = 2.0;
+            }
+        } else {
+            double *tmp_A = NULL;
+            double *tmp_B = (double *)malloc(bytes_B);
 
-        /* Full A is still needed by the non-S paths and by W. */
-        if (libA != 'S')
-            tmp_A = (double *)malloc(bytes_A);
+            /* Full A is still needed by the non-S paths and by W. */
+            if (libA != 'S')
+                tmp_A = (double *)malloc(bytes_A);
 
-        if ((libA != 'S' && !tmp_A) || !tmp_B)
-        {
-            fprintf(stderr, "Initialization host allocation failed on rank 0\n");
-            MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+            if ((libA != 'S' && !tmp_A) || !tmp_B)
+            {
+                fprintf(stderr, "Initialization host allocation failed on rank 0\n");
+                MPI_Abort(MPI_COMM_WORLD, EXIT_FAILURE);
+            }
+
+            if (tmp_A)
+                for (size_t i = 0; i < (size_t)m * k; ++i)
+                    tmp_A[i] = 1.0;
+
+            for (size_t i = 0; i < (size_t)k * n; ++i)
+                tmp_B[i] = 2.0;
+
+            if (libA == 'W')
+                cudaMemcpy(s_A, tmp_A, bytes_A, cudaMemcpyHostToDevice);
+            else if (libA != 'S')
+                cudaMemcpy(d_A, tmp_A, bytes_A, cudaMemcpyHostToDevice);
+
+            if (is_nvshmem_library(libB))
+                cudaMemcpy(s_B, tmp_B, bytes_B, cudaMemcpyHostToDevice);
+            else
+                cudaMemcpy(d_B, tmp_B, bytes_B, cudaMemcpyHostToDevice);
+
+            free(tmp_A);
+            free(tmp_B);
         }
-
-        if (tmp_A)
-            for (size_t i = 0; i < (size_t)m * k; ++i)
-                tmp_A[i] = 1.0;
-
-        for (size_t i = 0; i < (size_t)k * n; ++i)
-            tmp_B[i] = 2.0;
-
-        if (libA == 'W')
-            cudaMemcpy(s_A, tmp_A, bytes_A, cudaMemcpyHostToDevice);
-        else if (libA != 'S')
-            cudaMemcpy(d_A, tmp_A, bytes_A, cudaMemcpyHostToDevice);
-
-        if (is_nvshmem_library(libB))
-            cudaMemcpy(s_B, tmp_B, bytes_B, cudaMemcpyHostToDevice);
-        else
-            cudaMemcpy(d_B, tmp_B, bytes_B, cudaMemcpyHostToDevice);
-
-        free(tmp_A);
-        free(tmp_B);
     }
 
     /* Ensure root's H2D initialization is complete before remote GETs. */
@@ -621,15 +693,24 @@ int main(int argc, char *argv[])
     const char *warmup_env = getenv("MGXBENCH_INTERNAL_WARMUP");
     const int warmup_count = warmup_env ? atoi(warmup_env) : 0;
     if (warmup_count < 0) MPI_Abort(MPI_COMM_WORLD, 4);
+    const bool trace_window = myRank == 0 && getenv("MGXBENCH_TRACE_WINDOW");
+    struct timespec window_start{}, window_end{};
     MPI_Barrier(MPI_COMM_WORLD);
-    if (warmup_count == 0) start_time = MPI_Wtime();
+    if (warmup_count == 0) {
+        if (trace_window && clock_gettime(CLOCK_MONOTONIC, &window_start) != 0)
+            MPI_Abort(MPI_COMM_WORLD, 4);
+        start_time = MPI_Wtime();
+    }
 
     for (int iter = -warmup_count; iter < loop_count; ++iter) 
     {
+        MgxProfileRange iteration_range(iter < 0 ? "1D warmup" : "1D multiply");
         if (iter == 0 && warmup_count > 0) {
             cudaDeviceSynchronize();
             if (uses_nvshmem) nvshmem_barrier_all();
             MPI_Barrier(MPI_COMM_WORLD);
+            if (trace_window && clock_gettime(CLOCK_MONOTONIC, &window_start) != 0)
+                MPI_Abort(MPI_COMM_WORLD, 4);
             start_time = MPI_Wtime();
         }
 
@@ -638,14 +719,19 @@ int main(int argc, char *argv[])
         /* ================================================================ */
 
         if (!single_rank_alias)
-        switch (libA)
+        switch (MgxProfileRange communication("1D distribute A"); libA)
         {
             case 'M':
-                if (myRank == 0)
-                    cudaMemcpy(A, d_A, bytes_A, cudaMemcpyDeviceToHost);
-
-                MPI_Scatter(A, mi * k, MPI_DOUBLE, lA, mi * k, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-                cudaMemcpy(d_lA, lA, bytes_lA, cudaMemcpyHostToDevice);
+                if (unified) {
+                    MGX_CUDA_CHECK(cudaDeviceSynchronize());
+                    MPI_Scatter(d_A, mi * k, MPI_DOUBLE, d_lA, mi * k, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+                } else {
+                    if (myRank == 0)
+                        cudaMemcpy(A, d_A, bytes_A, cudaMemcpyDeviceToHost);
+    
+                    MPI_Scatter(A, mi * k, MPI_DOUBLE, lA, mi * k, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+                    cudaMemcpy(d_lA, lA, bytes_lA, cudaMemcpyHostToDevice);
+                }
                 break;
 
             case 'Y':
@@ -691,16 +777,21 @@ int main(int argc, char *argv[])
         /* B: broadcast entire matrix                                       */
         /* ================================================================ */
 
-        switch (libB) 
+        switch (MgxProfileRange communication("1D distribute B"); libB)
         {
             case 'M':
-                if (myRank == 0)
-                    cudaMemcpy(B, d_B, bytes_B, cudaMemcpyDeviceToHost);
-
-                MPI_Bcast(B, k * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-
-                if (myRank != 0)
-                    cudaMemcpy(d_B, B, bytes_B, cudaMemcpyHostToDevice);
+                if (unified) {
+                    MGX_CUDA_CHECK(cudaDeviceSynchronize());
+                    MPI_Bcast(d_B, k * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+                } else {
+                    if (myRank == 0)
+                        cudaMemcpy(B, d_B, bytes_B, cudaMemcpyDeviceToHost);
+    
+                    MPI_Bcast(B, k * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+    
+                    if (myRank != 0)
+                        cudaMemcpy(d_B, B, bytes_B, cudaMemcpyHostToDevice);
+                }
                 break;
 
             case 'Y':
@@ -744,7 +835,7 @@ int main(int argc, char *argv[])
 
             const int first_k = (k < pipeline_k_chunk) ? k : pipeline_k_chunk;
 
-            if (libB == 'S')
+            if (MgxProfileRange communication("1D first B chunk"); libB == 'S')
             {
                 prefetch_B_chunk(b_stage[0], s_B, 0, first_k, n, 0, myPE, comm_stream);
                 SSS_CUDA_CHECK(cudaEventRecord(b_ready[0], comm_stream));
@@ -788,7 +879,10 @@ int main(int argc, char *argv[])
                 else if (libB == 'X' && myRank == 0)
                     current_B_chunk = d_B + (size_t)k_offset * n;
 
-                ABMultiplyAccumulateAsync(kernel_A, current_B_chunk, kernel_C, mi, n, k, k_offset, k_chunk, k, n, n, w, compute_stream);
+                {
+                    MgxProfileRange launch("1D DGEMM enqueue");
+                    ABMultiplyAccumulateAsync(kernel_A, current_B_chunk, kernel_C, mi, n, k, k_offset, k_chunk, k, n, n, w, compute_stream);
+                }
 
                 cudaEventRecord(compute_done[current], compute_stream);
 
@@ -796,6 +890,7 @@ int main(int argc, char *argv[])
 
                 if (next_chunk < num_chunks)
                 {
+                    MgxProfileRange communication("1D prefetch B chunk");
                     const int next = 1 - current;
                     const int next_offset = next_chunk * pipeline_k_chunk;
                     const int next_k = ((k - next_offset) < pipeline_k_chunk)
@@ -858,7 +953,10 @@ int main(int argc, char *argv[])
         }
         else
         {
-            ABMultiply(kernel_A, kernel_B, kernel_C, mi, n, k, k, n, n, w);
+            {
+                MgxProfileRange launch("1D DGEMM enqueue");
+                ABMultiply(kernel_A, kernel_B, kernel_C, mi, n, k, k, n, n, w);
+            }
             cudaGetLastError();
             cudaDeviceSynchronize();
         }
@@ -868,15 +966,20 @@ int main(int argc, char *argv[])
         /* ================================================================ */
         
         if (!single_rank_alias)
-        switch (libC)
+        switch (MgxProfileRange communication("1D collect C"); libC)
         {
             case 'M':
-                cudaMemcpy(lC, d_lC, bytes_lC, cudaMemcpyDeviceToHost);
-
-                MPI_Gather(lC, mi * n, MPI_DOUBLE, C, mi * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
-
-                if (myRank == 0)
-                    cudaMemcpy(d_C, C, bytes_C, cudaMemcpyHostToDevice);
+                if (unified) {
+                    MGX_CUDA_CHECK(cudaDeviceSynchronize());
+                    MPI_Gather(d_lC, mi * n, MPI_DOUBLE, d_C, mi * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+                } else {
+                    cudaMemcpy(lC, d_lC, bytes_lC, cudaMemcpyDeviceToHost);
+    
+                    MPI_Gather(lC, mi * n, MPI_DOUBLE, C, mi * n, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+    
+                    if (myRank == 0)
+                        cudaMemcpy(d_C, C, bytes_C, cudaMemcpyHostToDevice);
+                }
                 break;
 
             case 'Y':
@@ -929,6 +1032,13 @@ int main(int argc, char *argv[])
     if (uses_nvshmem) { SSS_LOG("final NVSHMEM barrier begin"); nvshmem_barrier_all(); SSS_LOG("final NVSHMEM barrier complete"); }
     MPI_Barrier(MPI_COMM_WORLD);
     stop_time = MPI_Wtime();
+    if (trace_window) {
+        if (clock_gettime(CLOCK_MONOTONIC, &window_end) != 0)
+            MPI_Abort(MPI_COMM_WORLD, 4);
+        fprintf(stderr, "MGX_MONOTONIC_WINDOW start=%lld.%09ld end=%lld.%09ld\n",
+                (long long)window_start.tv_sec, window_start.tv_nsec,
+                (long long)window_end.tv_sec, window_end.tv_nsec);
+    }
 
     const double elapsed_time = stop_time - start_time;
     const double avg_time_execution = elapsed_time / (double)loop_count;
@@ -961,8 +1071,8 @@ int main(int argc, char *argv[])
     int all_valid = 0;
     MPI_Allreduce(&local_valid, &all_valid, 1, MPI_INT, MPI_MIN, MPI_COMM_WORLD);
     if (myRank == 0) {
-        printf("BENCHMARK_RESULT decomposition=1D library=%s size=%d ranks=%d seconds=%.9f valid=%d loops=%d\n",
-               communication_libraries, matrix_size, nRanks, avg_time_execution, all_valid, loop_count);
+        printf("BENCHMARK_RESULT decomposition=1D library=%s size=%d ranks=%d seconds=%.9f valid=%d loops=%d compute_backend=%s\n",
+               communication_libraries, matrix_size, nRanks, avg_time_execution, all_valid, loop_count, compute_backend);
         fflush(stdout);
     }
 
@@ -1035,5 +1145,6 @@ int main(int argc, char *argv[])
     
     return all_valid ? 0 : 2;
 }
+
 
 

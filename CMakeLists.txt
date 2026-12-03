@@ -16,6 +16,9 @@ endif()
 
 project(MGXBench LANGUAGES CXX CUDA)
 
+# Availability only: runtime remains CUDA tiled unless --compute-backend cublas.
+option(MGXBENCH_USE_CUBLAS "Enable optional runtime cuBLAS backend for mm_1d/mm_2d" OFF)
+
 # ============================================================
 # C++ and CUDA standards
 # ============================================================
@@ -93,6 +96,17 @@ target_link_libraries(mgx_dependencies INTERFACE
     ${NVSHMEM_DEVICE_LIBRARY}
 )
 
+option(MGXBENCH_BUILD_NVSHMEM_PROBE "Build the NVSHMEM pair topology probe" OFF)
+if(MGXBENCH_BUILD_NVSHMEM_PROBE)
+    set_source_files_properties(experiments/mpi_bcast_probe.c PROPERTIES LANGUAGE CUDA)
+    add_executable(nvshmem_probe experiments/mpi_bcast_probe.c)
+    target_compile_definitions(nvshmem_probe PRIVATE
+        OMPI_SKIP_MPICXX MGX_CUDA_AWARE_PROBE MGX_NVSHMEM_PROBE)
+    target_link_libraries(nvshmem_probe PRIVATE mgx_dependencies)
+    set_target_properties(nvshmem_probe PROPERTIES
+        CUDA_SEPARABLE_COMPILATION ON CUDA_RESOLVE_DEVICE_SYMBOLS ON)
+endif()
+
 # ============================================================
 # 1D Row-Block Matrix Multiplication
 # ============================================================
@@ -106,6 +120,7 @@ target_link_libraries(mm_1d PRIVATE
     mgx_dependencies
 )
 
+
 # ============================================================
 # 2D SUMMA Matrix Multiplication
 # ============================================================
@@ -115,9 +130,38 @@ add_executable(mm_2d
     2D-block-matrix/mulmat_kernel.cu
 )
 
+option(MGXBENCH_PANEL_MAJOR_A "Generate the synthetic SUMMA input A in panel order" OFF)
+option(MGXBENCH_DIRECT_HOST_B "Read contiguous SUMMA B panels directly from host input on roots" OFF)
+if(MGXBENCH_DIRECT_HOST_B)
+    target_compile_definitions(mm_2d PRIVATE MGXBENCH_DIRECT_HOST_B)
+endif()
+if(MGXBENCH_PANEL_MAJOR_A)
+    target_compile_definitions(mm_2d PRIVATE MGXBENCH_PANEL_MAJOR_A)
+endif()
+
 target_link_libraries(mm_2d PRIVATE
     mgx_dependencies
 )
+
+# Both sources must implement runtime backend selection.
+option(MGXBENCH_ENABLE_NVTX "Annotate benchmark phases in Nsight Systems" OFF)
+foreach(target mm_1d mm_2d)
+    if(MGXBENCH_ENABLE_NVTX)
+        if(TARGET CUDA::nvtx3)
+            target_link_libraries(${target} PRIVATE CUDA::nvtx3)
+            target_compile_definitions(${target} PRIVATE MGXBENCH_USE_NVTX3)
+        else()
+            target_link_libraries(${target} PRIVATE CUDA::nvToolsExt)
+            target_compile_definitions(${target} PRIVATE MGXBENCH_USE_NVTX)
+        endif()
+    endif()
+    if(MGXBENCH_USE_CUBLAS)
+        target_compile_definitions(${target} PRIVATE MGXBENCH_USE_CUBLAS=1)
+        target_link_libraries(${target} PRIVATE CUDA::cublas)
+    else()
+        target_compile_definitions(${target} PRIVATE MGXBENCH_USE_CUBLAS=0)
+    endif()
+endforeach()
 
 # ============================================================
 # CUDA device linking
@@ -145,6 +189,25 @@ message(STATUS "MPI CXX Compiler  : ${MPI_CXX_COMPILER}")
 message(STATUS "NCCL Library      : ${NCCL_LIBRARY}")
 message(STATUS "NVSHMEM Host      : ${NVSHMEM_HOST_LIBRARY}")
 message(STATUS "NVSHMEM Device    : ${NVSHMEM_DEVICE_LIBRARY}")
+message(STATUS "1D/2D cuBLAS support : ${MGXBENCH_USE_CUBLAS}")
+message(STATUS "Runtime default: CUDA tiled")
 message(STATUS "========================================")
 
+
+
+option(MGXBENCH_BUILD_TESTS "Build local GEMM GPU regression test" OFF)
+if(MGXBENCH_BUILD_TESTS)
+    enable_testing()
+    add_executable(test_gemm_2d 2D-block-matrix/tests/test_gemm.cu
+                   2D-block-matrix/mulmat_kernel.cu)
+    target_link_libraries(test_gemm_2d PRIVATE mgx_dependencies)
+    target_compile_definitions(test_gemm_2d PRIVATE MGXBENCH_USE_CUBLAS=$<BOOL:${MGXBENCH_USE_CUBLAS}>)
+    if(MGXBENCH_USE_CUBLAS)
+        target_link_libraries(test_gemm_2d PRIVATE CUDA::cublas)
+    endif()
+    add_test(NAME summa_tiled COMMAND test_gemm_2d cuda)
+    if(MGXBENCH_USE_CUBLAS)
+        add_test(NAME summa_cublas COMMAND test_gemm_2d cublas)
+    endif()
+endif()
 

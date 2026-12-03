@@ -19,6 +19,20 @@ set -euo pipefail
 #   JOBS=16 CUDA_ARCH=90 bash install.sh
 # ============================================================
 
+# Enable both runtime backends by default; CUDA tiled remains the execution default.
+CUBLAS_SUPPORT=ON
+for arg in "$@"; do
+    case "$arg" in
+        --with-cublas) CUBLAS_SUPPORT=ON ;;
+        --without-cublas) CUBLAS_SUPPORT=OFF ;;
+        --help|-h)
+            echo "Usage: bash install.sh [--with-cublas|--without-cublas]"
+            echo "Default: build cuBLAS support; runtime default remains CUDA tiled."
+            exit 0 ;;
+        *) echo "[ERROR] Unknown option: $arg" >&2; exit 1 ;;
+    esac
+done
+
 echo ""
 echo "============================================================"
 echo "  MGXBench | Multi-GPU Execution Benchmark"
@@ -109,6 +123,8 @@ JOBS="${JOBS:-8}"
 echo "[INFO] Source directory : ${SCRIPT_DIR}"
 echo "[INFO] Build directory  : ${BUILD_DIR}"
 echo "[INFO] Parallel jobs    : ${JOBS}"
+echo "[INFO] 1D/2D cuBLAS support: ${CUBLAS_SUPPORT}"
+echo "[INFO] Runtime default  : CUDA tiled"
 
 # ------------------------------------------------------------
 # 5. Clean previous CMake configuration
@@ -135,14 +151,16 @@ echo "    -DCMAKE_CXX_STANDARD=17 \\"
 echo "    -DCMAKE_CXX_STANDARD_REQUIRED=ON \\"
 echo "    -DCMAKE_CUDA_STANDARD=17 \\"
 echo "    -DCMAKE_CUDA_STANDARD_REQUIRED=ON \\"
-echo "    -DCMAKE_BUILD_TYPE=Release"
+echo "    -DCMAKE_BUILD_TYPE=Release \\"
+echo "    -DMGXBENCH_USE_CUBLAS=${CUBLAS_SUPPORT}"
 cmake -S "$SCRIPT_DIR" -B "$BUILD_DIR" \
     -DCMAKE_CUDA_ARCHITECTURES="$CUDA_ARCH" \
     -DCMAKE_CXX_STANDARD=17 \
     -DCMAKE_CXX_STANDARD_REQUIRED=ON \
     -DCMAKE_CUDA_STANDARD=17 \
     -DCMAKE_CUDA_STANDARD_REQUIRED=ON \
-    -DCMAKE_BUILD_TYPE=Release
+    -DCMAKE_BUILD_TYPE=Release \
+    -DMGXBENCH_USE_CUBLAS="$CUBLAS_SUPPORT"
 
 # ------------------------------------------------------------
 # 7. Compile
@@ -179,6 +197,8 @@ echo " CUDA Architecture : sm_${CUDA_ARCH}"
 echo " C++ Standard      : C++17"
 echo " CUDA C++ Standard : C++17"
 echo " Build Directory   : ${BUILD_DIR}"
+echo " 1D/2D cuBLAS support : ${CUBLAS_SUPPORT}"
+echo " Runtime default   : CUDA tiled"
 echo " Executables:"
 echo "   ${BUILD_DIR}/mm_1d"
 echo "   ${BUILD_DIR}/mm_2d"
@@ -189,5 +209,6 @@ echo "============================================================"
 # ------------------------------------------------------------
 
 printf 'MGXBench installation successful.\nExecutables: build/mm_1d and build/mm_2d\nRun: python3 benchmark.py --decomposition 1d --size 4096 --ranks 4 --libraries MMM YYY CCC XXX NNN WWW SSS --warmup 2 --repeats 3 --output results/1d\n'
+
 
 

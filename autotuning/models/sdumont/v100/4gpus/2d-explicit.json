@@ -1,0 +1,145 @@
+{
+  "schema": 1,
+  "compute_backend": "cublas",
+  "memory": "explicit",
+  "signature": {
+    "gpu_models": [
+      "Tesla V100-SXM2-32GB"
+    ],
+    "ranks": 4,
+    "decomposition": "2d",
+    "binary_sha256": "877317107029270375a9ef88bf24c57eb35fc22db03ebbb873b6a6f4c9a989ff",
+    "slurm_nodes": "1",
+    "nvshmem_source_slots": "1",
+    "local_topology_sha256": "458393561846504a05de9280983c25f8e669fe3c197e095affe117b7704e808b",
+    "memory_mib": 32768,
+    "driver_versions": [
+      "560.35.03"
+    ],
+    "cuda_visible_devices": "0,1,2,3",
+    "gpus_per_node": "4",
+    "id": "808983d2d6fd902a"
+  },
+  "sizes": [
+    1024,
+    1536,
+    2048,
+    3072,
+    4096
+  ],
+  "candidates": [
+    {
+      "library": "MMM",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "summa_bk": 128,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.004351755
+        },
+        {
+          "size": 1536,
+          "median_s": 0.008142753
+        },
+        {
+          "size": 2048,
+          "median_s": 0.015270705
+        },
+        {
+          "size": 3072,
+          "median_s": 0.031938403
+        },
+        {
+          "size": 4096,
+          "median_s": 0.056929255
+        }
+      ]
+    },
+    {
+      "library": "NNN",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "summa_bk": 128,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.00247174
+        },
+        {
+          "size": 1536,
+          "median_s": 0.004317963
+        },
+        {
+          "size": 2048,
+          "median_s": 0.00879664
+        },
+        {
+          "size": 3072,
+          "median_s": 0.015963985
+        },
+        {
+          "size": 4096,
+          "median_s": 0.02964921
+        }
+      ]
+    },
+    {
+      "library": "MMM",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "summa_bk": 256,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.004745618
+        },
+        {
+          "size": 1536,
+          "median_s": 0.009109149
+        },
+        {
+          "size": 2048,
+          "median_s": 0.015275851
+        },
+        {
+          "size": 3072,
+          "median_s": 0.032226493
+        },
+        {
+          "size": 4096,
+          "median_s": 0.056185909
+        }
+      ]
+    },
+    {
+      "library": "NNN",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "summa_bk": 256,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.002733767
+        },
+        {
+          "size": 1536,
+          "median_s": 0.004793115
+        },
+        {
+          "size": 2048,
+          "median_s": 0.007822317
+        },
+        {
+          "size": 3072,
+          "median_s": 0.01624048
+        },
+        {
+          "size": 4096,
+          "median_s": 0.027762011
+        }
+      ]
+    }
+  ],
+  "warning": "Empirical calibration; predictions are estimates, not measured timings"
+}

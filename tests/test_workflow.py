@@ -71,11 +71,7 @@ class Workflow(unittest.TestCase):
             build.mkdir()
             (build / 'mm_1d').touch()
             launcher = root / 'launcher.py'
-            launcher.write_text(
-                "import sys\nn=sys.argv[-2];lib=sys.argv[-1]\n"
-                "print(f'BENCHMARK_RESULT decomposition=1D library={lib} "
-                "size={n} ranks=1 seconds=0.5 valid=1 loops=1')\n"
-            )
+            launcher.write_bytes((ROOT / 'tests/benchmark_launcher.py').read_bytes())
             command = [
                 sys.executable, str(ROOT / 'benchmark.py'),
                 '--decomposition', '1d', '--size', '16', '--ranks', '1',
@@ -92,7 +88,8 @@ class Workflow(unittest.TestCase):
             self.assertEqual(doc['results'][0]['samples_s'], [.5, .5])
             self.assertEqual(doc['results'][1]['speedup_vs_MMM'], 1)
             launcher.write_text(
-                "print('BENCHMARK_RESULT decomposition=1D library=MMM "
+                "print('MGX_MEMORY requested=explicit effective=explicit')\n"
+                "print('BENCHMARK_RESULT decomposition=1D compute_backend=cuda library=MMM "
                 "size=16 ranks=1 seconds=0.5 valid=0 loops=1')\n"
             )
             proc = subprocess.run(command, capture_output=True, text=True)

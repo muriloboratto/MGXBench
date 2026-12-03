@@ -1,36 +1,37 @@
-# MGXBench — User Guide | v1.0.0
+# MGXBench — Practical User Guide | v1.0.0
 
 A practical guide to running MGXBench benchmarks in multi-GPU environments, comparing communication models, generating plots, and analyzing execution profiles from the command line. Adapt the commands shown to the resources and modules available on your cluster.
 
-## Table of Contents
+## Quick navigation
 
 1. [Choose a Workflow](#workflow)
-2. [Environment Setup and Installation](#installation)
-3. [Run Your First Benchmark and Compare 1D vs. 2D](#first-benchmark)
-4. [Output Files and Performance Metrics](#outputs)
-5. [Benchmark Campaigns Across Matrix Sizes and Communication Models](#campaigns)
-6. [Strong and Weak Scaling](#scaling)
-7. [Running MGXBench with SLURM](#slurm)
-8. [Reports and Visualizations](#plots)
-9. [Profiling](#profiling)
-10. [Methodology and Reproducibility](#methodology)
-11. [Tool Validation](#validation)
-12. [Predictive Autotuning](#autotuning)
-13. [Cleaning the Build](#cleaning)
+2. [Environment Setup, Build and Tests](#installation)
+3. [Allocate GPUs and Configure SLURM](#slurm)
+4. [Run and Compare Benchmark Configurations](#first-benchmark)
+5. [Read Results and Generate Reports](#outputs)
+6. [Run Benchmark Campaigns and Scaling Studies](#campaigns)
+7. [Ensure Reproducibility](#methodology)
+8. [Profile Execution](#profiling)
+9. [Calibrate, Predict and Validate](#autotuning)
+10. [Select Objectives and Apply Resource Constraints](#objectives)
+11. [Apply Memory Capacity Constraints](#memory)
+12. [Measure and Optimize GPU Energy](#energy)
+13. [Use Topology-aware Prediction](#topology)
+14. [Advanced Build Options and Maintenance](#cleaning)
 
 <a id="workflow"></a>
 ## 1. Choose a Workflow
 
-MGXBench compares two matrix-multiplication decomposition strategies: **1D Row-Block** (row-wise partitioning) and **2D Block/SUMMA** (two-dimensional block partitioning). The documented communication models are:
+Choose **1D Row-Block** (row partitioning) or **2D Block/SUMMA** (two-dimensional blocks). Select a communication model:
 
 | Code | Communication model |
 |---|---|
 | `MMM` | MPI-SYNC |
-| `YYY` | MPI-ASYNC |
+| `YYY` | MPI-CHUNKED-ASYNC |
 | `CCC` | CUDA-AWARE-SYNC |
 | `XXX` | CUDA-AWARE-ASYNC |
-| `NNN` | NCCL |
-| `WWW` | NVSHMEM-SYNC |
+| `NNN` | NCCL-ASYNC |
+| `WWW` | NVSHMEM-CHUNKED-SYNC |
 | `SSS` | NVSHMEM-ASYNC |
 
 The *asynchronous* labels describe the implemented strategy; they do not, by themselves, guarantee effective overlap between communication and computation. Such overlap must be verified through timeline-based profiling.
@@ -45,33 +46,32 @@ The *asynchronous* labels describe the implemented strategy; they do not, by the
 | Inspect capture statistics | `nsys stats` | Terminal tables or CSV |
 | Plot a kernel summary | `configuration/plot_nsys_stats.py` | Per-kernel bar charts in PNG/PDF |
 
-
 <a id="installation"></a>
-## 2. Environment Setup and Installation
+## 2. Environment Setup, Build and Tests
 
-### 2.1 Navigate to the project directory and command-line help
+### 2.1 Check the command-line interface
 
-MGXBench provides a command-line help interface that lists all available arguments, configuration options, and their descriptions.
-
-To display the available benchmark options, run:
+Check the options supported by your installed version:
 
 ```bash
 [username ~]$ cd MGXBench
-
 [username ~]$ python3 benchmark.py --help
 
 ```
 
-It is recommended to consult these commands before running experiments to verify the options supported by the installed version of MGXBench.
+### 2.2 Load dependencies and install
 
+Check Python, CMake, the compiler, CUDA, MPI, NCCL, and NVSHMEM compatibility:
 
-### 2.2 Prepare the cluster build and runtime environment
-
-Building requires compatible versions of CMake, a C++ compiler, CUDA, MPI, NCCL, and NVSHMEM.  The following examples illustrate the module configurations used on two HPC systems: **SDumont (LNCC, Brazil)** and **JUPITER (JSC, Germany)**.
-
-**Module names, versions, and dependencies are environment-specific and may vary across HPC clusters**, depending on how software packages are installed, organized, and managed by the system administrators.
-
-#### SDumont (LNCC, Brazil)
+```bash
+[username ~]$ python3 --version
+[username ~]$ cmake --version
+[username ~]$ nvcc --version
+[username ~]$ mpicxx --version
+[username ~]$ mpirun --version
+[username ~]$ nvidia-smi
+```
+Example module configuration for a specific environment (module names and versions may vary across clusters):
 
 ```bash
 [username ~]$ module load anaconda3/2020.07_sequana
@@ -83,233 +83,48 @@ Building requires compatible versions of CMake, a C++ compiler, CUDA, MPI, NCCL,
 [username ~]$ module load nccl/2.13_cuda-11.2_sequana
 ```
 
-#### JUPITER (JSC, Germany)
-
-```bash
-[username ~]$ module load Stages/2026
-[username ~]$ module load GCC/14.3.0
-[username ~]$ module load OpenMPI/5.0.8
-[username ~]$ module load NVSHMEM/3.3.20-CUDA-13
-[username ~]$ module load CMake/3.31.8
-```
-
-**Note:** These configurations are provided as examples and should not be considered universal. Users must adapt the module commands to their target HPC environment, taking into account the available software stack, module hierarchy, package versions, and dependencies.
-
-To inspect the available modules on a given cluster, use:
-
-```bash
-[username ~]$ module avail
-[username ~]$ module spider <package_name>
-[username ~]$ module list
-```
-
-
 After loading the required modules, build the benchmark:
 
 ```bash
 [username ~]$ bash install.sh
 ```
 
-The documented installer expects the static library `$NVSHMEM_HOME/lib/libnvshmem.a`. Before building, make sure `NVSHMEM_HOME` is set and the file exists. 
+Before building, check that `$NVSHMEM_HOME/lib/libnvshmem.a` exists. The installer defaults to CUDA architecture `70`; set `CUDA_ARCH` for other GPUs. Use `--clean` only for a clean rebuild.
 
+### 2.3 Optional CMake build with cuBLAS, NVTX and tests
 
-<a id="first-benchmark"></a>
-## 3. Run Your First Benchmark and Compare 1D vs. 2D
-
-Start with a smaller matrix and a few repetitions to verify the entire workflow. Before running a four-rank benchmark, request an allocation with four GPUs using your cluster scheduler.  The partition name, GPU limit, and allocation policy are site-specific; confirm that the allocation provides four distinct GPUs before running the commands below. 
-
-### 3.1 Run the 1D benchmark
+This subsection describes an optional CMake-based build procedure that enables the cuBLAS computational backend, NVTX instrumentation for performance profiling, and automated numerical correctness tests. This configuration allows users to evaluate both the native CUDA kernels and NVIDIA-optimized linear algebra routines, while providing support for detailed performance characterization and numerical validation. The following commands configure, compile, and test MGXBench for the target GPU architecture, ensuring that the computational components are properly validated before conducting experimental campaigns.
 
 ```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 4096 \
-              --ranks 4 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --plot \
-              --output results/1d
+
+[username ~]$ export NVSHMEM_DISABLE_GDRCOPY=1
+[username ~]$ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CUDA_ARCHITECTURES=70 \
+              -DMGXBENCH_USE_CUBLAS=ON -DMGXBENCH_ENABLE_NVTX=ON -DMGXBENCH_BUILD_TESTS=ON
+[username ~]$ cmake --build build --parallel 4
+[username ~]$ ctest --test-dir build --output-on-failure
 ```
 
-### 3.2 Run the 2D benchmark
+Architecture `70` matches the V100 GPUs used in the campaign. The `test_gemm_2d` target checks FP64 accumulation with rectangular panels against a CPU reference. Enabling cuBLAS gives CTest coverage for both the CUDA kernel and cuBLAS. The distributed benchmark verifies the numerical result of every launch and requires exactly one `BENCHMARK_RESULT` record.
+
+### 2.4 Validate the tools
+
+This subsection describes the validation procedures for the Python and Bash tools responsible for configuring, orchestrating, profiling, and analyzing MGXBench experiments. These procedures include running automated Python unit tests, checking the syntactic correctness of the benchmark and configuration modules, and validating the shell scripts used for rank-level profiling and statistical analysis. Performing these checks before launching experimental campaigns helps identify software inconsistencies and potential regressions, contributing to the reliability, robustness, and reproducibility of the experimental workflow.
 
 ```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 4096 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --plot \
-              --output results/2d
+[username ~]$ python3 -m unittest discover -s tests -v
+[username ~]$ python3 -m py_compile benchmark.py configuration/*.py
+[username ~]$ bash -n tools/profile_rank.sh
+[username ~]$ bash -n tools/stats_rank.sh
 ```
-
-### 3.3 Compare the decompositions
-
-```bash
-[username ~]$ python3 configuration/plot_benchmark.py \
-              --input results/1d results/2d \
-              --output results/comparison
-```
-
-Open `results/comparison/report.html` on your computer, keeping the images in the same directory.
-
-| `benchmark.py` argument | Description |
-|---|---|
-| `--decomposition` | Selects `1d` or `2d` |
-| `--size` | Matrix dimension N for an N × N matrix |
-| `--ranks` | Number of MPI processes; typically one per GPU |
-| `--libraries` | Models to run, or `AUTO` alone to predict |
-| `--prediction-model` | `extrapolation`, `ml`, or `auto`, used with `AUTO` |
-| `--warmup` | Initial runs excluded from statistics |
-| `--repeats` | Number of measured runs per model |
-| `--plot` | Generates plots for this configuration after measurement |
-| `--output` | Base directory for run history |
-
-
-<a id="outputs"></a>
-## 4. Output Files and Performance Metrics
-
-Each benchmark invocation creates a run identifier consisting of a UTC timestamp and a unique suffix:
-
-```text
-results/1d/
-└── runs/
-    └── <run-id>/
-        ├── benchmark.csv
-        ├── benchmark.json
-        ├── MMM_0.log
-        ├── ...
-        └── plots/               
-            ├── report.html
-            ├── report.md
-            ├── summary.csv
-            ├── <figure>.png
-            └── <figure>.pdf
-```
-
-Previous runs are preserved. Logs also record warm-up runs; failures are recorded in the logs and in the JSON `failures` list. The CSV contains summaries for successfully completed and numerically validated models. The JSON includes individual samples in `samples_s`, results, failures, and environment metadata.
-
-| Field | Interpretation |
-|---|---|
-| `mean_s` | Mean execution time in seconds; lower is better |
-| `median_s` | Median sample time |
-| `p95_s` | 95th percentile of execution times |
-| `stddev_s` | Population standard deviation |
-| `cv_pct` | Relative dispersion |
-| `ci95_low_s`, `ci95_high_s` | Bounds of a bootstrap confidence interval for the mean |
-| `gflops` | Effective throughput |
-| `speedup_vs_MMM` | Mean execution time of MMM divided by that of the model |
-| `validated` | Indicates successful numerical validation |
-| `original_inner_loops` | Number of inner iterations per launch |
-
-GFLOP/s throughput is an estimate of effective performance based on the theoretical operation count for dense matrix multiplication and the measured mean execution time. It reflects the application's timed region, including the computation and communication costs covered by the measurement. It is neither the hardware's theoretical peak performance nor an isolated kernel measurement.
-
-<a id="campaigns"></a>
-## 5. Benchmark Campaigns Across Matrix Sizes and Communication Models
-
-### 5.1 Vary matrix size: `sweep` mode
-
-This command runs the five specified matrix sizes, seven models, and two decompositions using four GPUs:
-
-```bash
-[username ~]$ python3 configuration/run_campaign.py \
-              --mode sweep \
-              --decompositions 1d 2d \
-              --sizes 2048 4096 8192 16384 32768 \
-              --ranks 4 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/sweep-4gpus \
-              --label sweep-4gpus
-```
-
-### 5.2 What happens when the campaign finishes
-
-The campaign runner automatically generates a consolidated report:
-
-```text
-results/sweep-4gpus/
-├── runs/
-│   └── <run-id>/...
-└── report/
-    ├── report.html
-    ├── report.md
-    ├── summary.csv
-    └── <figures>.png / <figures>.pdf
-```
-
-The `--plot` option is not required for the final campaign report. If supplied, it is forwarded to the benchmark and also generates individual reports for each configuration.
-
-By default, a campaign includes both decompositions, rank counts of $1$ and $4$, and the five matrix sizes listed above. Specify these arguments explicitly to make the experiment unambiguous. Options such as `--libraries`, `--warmup`, `--repeats`, `--environment`, `--build-dir`, and `--launcher-args` are forwarded to the benchmark.
-
-<a id="scaling"></a>
-## 6. Strong and Weak Scaling
-
-### 6.1 `Strong` scaling: fixed N, more GPUs
-
-```bash
-[username ~]$ python3 configuration/run_campaign.py \
-              --mode strong \
-              --sizes 8192 \
-              --ranks 1 4 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/strong \
-              --label strong-N8192
-```
-
-The **strong** mode requires exactly one matrix size. For each model and decomposition, compare measured execution times at the same matrix size. The updated 2D/SUMMA implementation supports rectangular `Pr × Pc` process grids, where `Pr * Pc = p` and `N` must be divisible by both dimensions. The default is the closest factor pair to a square (for example, 4 → 2×2, 8 → 2×4, 12 → 3×4, and 16 → 4×4).
-
-$$
-S(p)=\frac{T(1)}{T(p)},\qquad E(p)=\frac{S(p)}{p}\times100\%.
-$$
-
-### 6.2 `Weak` scaling: approximately constant computational work per GPU
-
-This is **compute-based weak scaling**, rather than memory-based weak scaling. This example requires resources and appropriate mapping for up to nine GPUs. $N$ increases approximately as $N(p) = N(1) \times p^{1/3}$ and is rounded to satisfy decomposition constraints. GPU memory usage is not held constant.
-
-The runner aligns the theoretical size to the nearest valid multiple using
-`d = lcm(--size-alignment, process-grid divisor)`. For 1D the divisor is `p`; for rectangular 2D grids, `N` must be divisible by both `Pr` and `Pc`. Verify that the installed campaign runner supports the updated rectangular-grid constraints before executing weak-scaling campaigns. The default is `--size-alignment 4`.
-
-```bash
-[username ~]$ python3 configuration/run_campaign.py \
-              --mode weak  \
-              --base-size 4096  \
-              --decompositions 1d  \
-              --size-alignment 4 \
-              --libraries MMM NNN SSS  \
-              --warmup 2 \ 
-              --repeats 3 \
-              --output results/weak \
-              --label weak-N4096
-```
-
-Each campaign writes `<label>-size-manifest.csv` in the output directory,
-with `N_theoretical`, `N_actual`, `work_per_gpu_ratio`, decomposition, and ranks.
-The work ratio is `(N_actual/base_size)^3 / p`; values near 1 indicate
-approximately constant floating-point work per rank. The alignment does not
-make GPU memory usage constant. Confirm that the selected CUDA kernels accept
-the aligned dimensions (including their tiling constraints) before long runs.
-
-The runner rejects rounding choices that change the work per rank by more than $2.5%$. The plot allows at most a 5% variation between the largest and smallest $N^3 / p$ values, requires one configuration per $p$, a reference at $p = 1$, and a label beginning with `weak`. Weak-scaling efficiency is $E(p) = \frac{T(1)}{T(p)} \times 100\%$.
-
-Configurations incompatible with the selected 2D process grid or divisibility requirements are reported and skipped. Missing data points are never fabricated.
 
 <a id="slurm"></a>
-## 7. Running MGXBench with SLURM
+## 3. Allocate GPUs and Configure SLURM
 
-This example is based on specifical architecture and targets with NVIDIA GPUs. It requests **two nodes**, **four MPI ranks per node**, and **four GPUs per node**, for a total of **eight MPI ranks and eight GPUs**. The source configuration describes an inter-node Mellanox InfiniBand connection. Cluster account, partition, QoS, and module availability are site-specific and must be checked before submission.
+Example: two NVIDIA GPU nodes connected by InfiniBand, four ranks and four GPUs per node (eight total). Adjust account, partition, QoS, and modules before submission.
 
-### 7.1 Prepare the batch script
+### 3.1 Prepare the batch script
 
-Save the following as `mgxbench-8gpu.slurm` in the MGXBench project root. The two loops run both 1D row-block and 2D SUMMA decompositions for `N = 4096, 8192, 16384`, evaluating all seven communication backends. For 2D, an explicit **2×4 rectangular MPI grid** and a SUMMA panel width of **256** are used.
+Save as `mgxbench-8gpu.slurm` in the project root. It runs both decompositions at N=4096, 8192, and 16384, with all seven models. SUMMA uses a 2×4 grid and BK=256.
 
 ```bash
 #!/bin/bash
@@ -317,15 +132,13 @@ Save the following as `mgxbench-8gpu.slurm` in the MGXBench project root. The tw
 #SBATCH --partition=sequana_gpu_dev
 #SBATCH --account=treinamento
 #SBATCH --qos=normal
-
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=4
 #SBATCH --gpus-per-node=4
-
 #SBATCH --output=slurm-%j.out
 #SBATCH --error=slurm-%j.err
 
-# Environment used in the source SLURM example.
+# Environment used in the source SLURM example (Sdumont environment).
 module load nvshmem/3.1.7_cuda-11.2_sequana
 module load anaconda3/2020.07_sequana
 module load cmake/3.30.3_sequana
@@ -341,7 +154,7 @@ for SIZE in 4096 8192 16384; do
         --warmup 1 \
         --repeats 2 \
         --plot \
-        --output results/8GPUs/1d
+        --output results/1d
 done
 
 # 2D SUMMA, explicit rectangular 2 x 4 process grid.
@@ -358,21 +171,89 @@ for SIZE in 4096 8192 16384; do
         --warmup 1 \
         --repeats 2 \
         --plot \
-        --output results/8GPUs/2d
+        --output results/2d
 done
 ```
 
-The script assumes that the MGXBench binaries have already been built and that the loaded modules expose the CUDA, MPI, NCCL, and NVSHMEM runtime dependencies required by your build. Check the environment as described in Section 2.
+Build first and ensure all CUDA, MPI, NCCL, and NVSHMEM runtime dependencies are loaded (Section 2).
 
-### 7.2 Submit and monitor the job
+### 3.2 Submit and monitor the job
 
 ```bash
-[username ~]$ sbatch script_mgxbench-8gpu.slurm
+[username ~]$ sbatch mgxbench-8gpu.slurm
 ```
 
-SLURM allocates resources, while `benchmark.py` launches the MPI processes for each experiment. Do not add an extra `srun` around `benchmark.py` unless the launcher configuration has been explicitly adapted to avoid nested launches.
+SLURM allocates resources; `benchmark.py` launches ranks. Avoid wrapping it in another `srun` unless the launcher is configured for that arrangement.
 
-### 7.3 Rectangular SUMMA grid parameters
+### 3.3 GPU mapping and launchers
+
+The default `--device-map local` setting makes the runner pass `auto` to the executable. An MPI shared-memory communicator determines the local rank. If multiple GPUs are visible, the local index is selected; if only one is visible, device index zero is used.
+
+When each process can see only one GPU, the scheduler must ensure that these are distinct physical GPUs. The program does not verify exclusivity across separate CUDA visibility spaces. `--device-map explicit` restores selection by global rank and is appropriate only when the mapping has been planned accordingly.
+
+The default launcher is `mpirun`; placement options can be passed through `--launcher-args`. For multi-node execution, CUDA-aware MPI/NVSHMEM transport, symmetric heaps, affinity, and networking must be configured on the cluster. Local-rank support does not replace multi-node validation of each backend.
+
+<a id="first-benchmark"></a>
+## 4. Run and Compare Benchmark Configurations
+
+Allocate four distinct GPUs through your scheduler. Start with N=4096 and three measured repetitions.
+
+### 4.1 Run the 1D benchmark
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --decomposition 1d \
+              --size 4096 \
+              --ranks 4 \
+              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --warmup 2 \
+              --repeats 3 \
+              --plot \
+              --output results/1d
+```
+
+### 4.2 Run the 2D benchmark
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --decomposition 2d \
+              --size 4096 \
+              --ranks 4 \
+              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --warmup 2 \
+              --repeats 3 \
+              --plot \
+              --output results/2d
+```
+
+### 4.3 Compare the decompositions
+
+```bash
+[username ~]$ python3 configuration/plot_benchmark.py \
+              --input results/1d results/2d \
+              --output results/comparison
+```
+
+Open `results/comparison/report.html` on your computer, keeping the images in the same directory.
+
+| `benchmark.py` argument | Description |
+|---|---|
+| `--decomposition` | Selects `1d` or `2d` |
+| `--size` | Matrix dimension N for an N × N matrix |
+| `--ranks` | Number of MPI processes; typically one per GPU |
+| `--libraries` | Models to run, or `AUTO` alone to predict |
+| `--prediction-model` | `extrapolation`, `ml`, `AUTO`, `power-law`, `physical`, or `topology` |
+| `--warmup` | Initial runs excluded from statistics |
+| `--repeats` | Number of measured runs per model |
+| `--plot` | Generates plots for this configuration after measurement |
+| `--output` | Base directory for run history |
+| `--memory` | Memory mode (e.g. `explicit`; check installed help) |
+| `--compute-backend` | Compute backend, e.g. `cublas` |
+| `--grid-rows`, `--grid-cols` | SUMMA process grid |
+| `--summa-bk` | SUMMA panel width (default 256) |
+| `--launcher`, `--launcher-args` | MPI launcher and placement arguments |
+
+### 4.4 Configure the SUMMA grid
 
 The updated 2D implementation supports a general `Pr × Pc` grid, where `Pr × Pc = --ranks` and the matrix dimension `N` is divisible by both `Pr` and `Pc`. The default grid is the factor pair closest to a square, with `Pr ≤ Pc`.
 
@@ -390,23 +271,106 @@ The updated 2D implementation supports a general `Pr × Pc` grid, where `Pr × P
 `--grid-rows`, `--grid-cols`, and `--summa-bk` are optional for ordinary runs. If only one grid dimension is provided, the other is inferred. The executable receives the selected values through `MGXBENCH_GRID_ROWS`, `MGXBENCH_GRID_COLS`, and `MGXBENCH_SUMMA_BK`. For an explicit grid, use:
 
 ```bash
-[username ~]$  python3 benchmark.py \
-               --decomposition 2d \
-               --size 8192 \
-               --ranks 8 \
-               --grid-rows 2 \
-               --grid-cols 4 \
-               --summa-bk 256 \
-               --libraries MMM YYY CCC XXX NNN WWW SSS \
-               --warmup 2 \
-               --repeats 3 \
-               --output results/rect-2x4
+[username ~]$ python3 benchmark.py \
+              --decomposition 2d \
+              --size 8192 \
+              --ranks 8 \
+              --grid-rows 2 \
+              --grid-cols 4 \
+              --summa-bk 256 \
+              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --warmup 2 \
+              --repeats 3 \
+              --output results/rect-2x4
 ```
 
-<a id="plots"></a>
-## 8. Reports and Visualizations
+### 4.5 Select the compute backend and memory mode
 
-### 7.1 Regenerate Reports from Saved Data
+Allocate four GPUs on one node. This example compares MPI host buffers (`MMM`) and NCCL collectives (`NNN`) with a 2×2 grid and BK=256. Ensure grid dimensions divide N and multiply to the rank count.
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --decomposition 2d \
+              --size 4096 \
+              --ranks 4 \
+              --grid-rows 2 \
+              --grid-cols 2 \
+              --summa-bk 256 \
+              --compute-backend cublas \
+              --memory explicit \
+              --libraries MMM NNN \
+              --warmup 1 \
+              --repeats 3 \
+              --build-dir build \
+              --output results/guide-measured
+```
+
+| Option | Purpose |
+|---|---|
+| `--memory explicit` | Explicit allocation and transfers |
+| `--memory managed` | CUDA-managed allocation |
+| `--memory unified` | Unified memory access mode |
+| `--memory AUTO` | Select among calibrated memory modes |
+
+Compare memory modes with the same backend and grid:
+
+```bash
+[username ~]$ for MEMORY in explicit managed unified; do
+              python3 benchmark.py \
+                  --decomposition 2d \
+                  --size 16384 \
+                  --ranks 4 \
+                  --grid-rows 2 \
+                  --grid-cols 2 \
+                  --summa-bk 256 \
+                  --libraries MMM NNN SSS \
+                  --compute-backend cublas \
+                  --memory "$MEMORY" \
+                  --warmup 2 \
+                  --repeats 3 \
+                  --output "results/memory/$MEMORY"
+              done
+```
+
+<a id="outputs"></a>
+## 5. Read Results and Generate Reports
+
+Each invocation creates a unique UTC-based run directory:
+
+```text
+results/1d/
+└── runs/
+    └── <run-id>/
+        ├── benchmark.csv
+        ├── benchmark.json
+        ├── MMM_0.log
+        ├── ...
+        └── plots/               
+            ├── report.html
+            ├── report.md
+            ├── summary.csv
+            ├── <figure>.png
+            └── <figure>.pdf
+```
+
+Runs are preserved. CSV contains successful, validated summaries; JSON includes `samples_s`, failures, and environment metadata. Logs include warmups and failures.
+
+| Field | Interpretation |
+|---|---|
+| `mean_s` | Mean execution time in seconds; lower is better |
+| `median_s` | Median sample time |
+| `p95_s` | 95th percentile of execution times |
+| `stddev_s` | Population standard deviation |
+| `cv_pct` | Relative dispersion: 100 × standard deviation / mean |
+| `ci95_low_s`, `ci95_high_s` | Bounds of a bootstrap confidence interval for the mean |
+| `gflops` | Effective throughput: 2N³ / (mean time × 10⁹) |
+| `speedup_vs_MMM` | Mean execution time of MMM divided by that of the model |
+| `validated` | Indicates successful numerical validation |
+| `original_inner_loops` | Number of inner iterations per launch |
+
+GFLOP/s measures effective throughput for the timed region, including covered communication costs. It is not hardware peak or isolated kernel performance.
+
+### 5.1 Regenerate reports
 
 ```bash
 [username ~]$ python3 configuration/plot_benchmark.py \
@@ -414,18 +378,19 @@ The updated 2D implementation supports a general `Pr × Pc` grid, where `Pr × P
               --output results/sweep-4gpus/report
 ```
 
-The program searches subdirectories for results. There is no need to rerun the benchmark. To select a specific configuration:
+Reports are generated from saved data; no rerun is needed. Filter by configuration:
 
 ```bash
 [username ~]$ python3 configuration/plot_benchmark.py \
               --input results/1d results/2d \
-              --size 4096 --ranks 4 \
+              --size 4096 \
+              --ranks 4 \
               --output results/comparison-N4096-p4
 ```
 
 Additional filters include `--environment-id` and `--label`. A report is regenerated when its output directory is reused; choose another directory to preserve earlier reports.
 
-### 7.2 Available Plots
+### 5.2 Available plots
 
 | Plot | Organization and requirements |
 |---|---|
@@ -437,48 +402,103 @@ Additional filters include `--environment-id` and `--label`. A report is regener
 | Strong scaling | Speedup and efficiency vs. p; fixed N and a single-GPU reference |
 | Weak scaling | Efficiency vs. p; properly labeled campaign and compatible per-GPU work |
 
+<a id="campaigns"></a>
+## 6. Run Benchmark Campaigns and Scaling Studies
 
+### 6.1 Vary matrix size: `sweep` mode
 
-<a id="profiling"></a>
-## 9. Profiling
-
-To capture an execution profile within a GPU allocation, run:
-
-```bash
-[username ~]$ export MGXBENCH_PROFILE_DIR="$PWD/results/profile-1d-N8192-p4-NNN-$(date -u +%Y%m%dT%H%M%S)"
-[username ~]$ export MGXBENCH_INNER_LOOPS=1
-[username ~]$ mpirun -np 4 bash tools/profile_rank.sh "$PWD/build/mm_1d" auto 8192 NNN
-```
-
-The wrapper generates a separate profiling capture for each MPI rank. For Nsight Systems versions that produce `.qdrep` files, inspect the profiling statistics and generate plots using:
+Run five sizes, seven models, and both decompositions on four GPUs:
 
 ```bash
-[username ~]$ nsys stats "$MGXBENCH_PROFILE_DIR/rank-0.qdrep"
-[username ~]$ python3 configuration/plot_nsys_stats.py "$MGXBENCH_PROFILE_DIR/rank-0.qdrep" \
-              --output-dir "$MGXBENCH_PROFILE_DIR/stats/rank-0" \
-              --top 15
+[username ~]$ python3 configuration/run_campaign.py \
+              --mode sweep \
+              --decompositions 1d 2d \
+              --sizes 2048 4096 8192 16384 32768 \
+              --ranks 4 \
+              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --warmup 2 \
+              --repeats 3 \
+              --output results/sweep-4gpus \
+              --label sweep-4gpus
 ```
 
-If your Nsight Systems installation generates `.nsys-rep` files, use that extension instead. No Nsight graphical interface is required. The script exports profiling statistics using `nsys stats` and generates PNG/PDF plots for individual kernels.
+To benchmark only 1D, use `--decompositions 1d`. To select specific models, for example, use `--libraries MMM NNN SSS`. Include MMM when you need speedup relative to MPI-SYNC.
 
-### 8.1 Export CSV Manually, Then Generate Plots
+### 6.2 What happens when the campaign finishes
+
+Find the consolidated report here:
+
+```text
+results/sweep-4gpus/
+├── runs/
+│   └── <run-id>/...
+└── report/
+    ├── report.html
+    ├── report.md
+    ├── summary.csv
+    └── <figures>.png / <figures>.pdf
+```
+
+The final campaign report is automatic. Add `--plot` only if you also want individual reports.
+
+Campaign defaults: both decompositions, 1 and 4 ranks, and the five sizes above. Specify them explicitly for reproducibility. Benchmark options such as `--libraries`, `--warmup`, `--repeats`, `--environment`, `--build-dir`, and `--launcher-args` are forwarded.
+
+<a id="scaling"></a>
+### 6.3 `Strong` scaling: fixed N, more GPUs
 
 ```bash
-[username ~]$ nsys stats --report gpukernsum --format csv --output "$MGXBENCH_PROFILE_DIR/rank-0" "$MGXBENCH_PROFILE_DIR/rank-0.qdrep"
-[username ~]$ python3 configuration/plot_nsys_stats.py "$MGXBENCH_PROFILE_DIR/rank-0_gpukernsum.csv" --top 15
+[username ~]$ python3 configuration/run_campaign.py \
+              --mode strong \
+              --sizes 8192 \
+              --ranks 1 4 \
+              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --warmup 2 \
+              --repeats 3 \
+              --output results/strong \
+              --label strong-N8192
 ```
 
-The first command generates the CSV; the second creates plots alongside it. If necessary, replace the report name with `cuda_gpu_kern_sum` in both the commands and file paths.
+Use exactly one N. Compare times for the same model and decomposition. For 2D, ensure `Pr × Pc = p` and N is divisible by both grid dimensions. The default grid is the closest factor pair to a square (4 → 2×2; 8 → 2×4; 12 → 3×4; 16 → 4×4).
 
-The script expects **a CSV kernel summary** with `Name` or `Kernel Name` and a column containing both `Time` and `%`. An aligned terminal table or multiple concatenated reports do not meet this format. Text preceding the CSV header is tolerated. Rows with invalid names or percentages are skipped with a warning; analysis fails if no valid data remains.
+$$
+S(p)=\frac{T(1)}{T(p)},\qquad E(p)=\frac{S(p)}{p}\times100\%.
+$$
 
-Additional options: `--report gpukernsum`, `--report cuda_gpu_kern_sum`, `--nsys /path/to/nsys`, `--timeout 600`. Nsight does not need to be installed or run when the input is already a CSV file.
+### 6.4 `Weak` scaling: approximately constant computational work per GPU
 
+Weak scaling keeps computational work per GPU approximately constant, not memory. N grows as $N(1)p^{1/3}$, rounded for valid decomposition. The example may require up to nine GPUs.
+
+The runner aligns the theoretical size to the nearest valid multiple using
+`d = lcm(--size-alignment, process-grid divisor)`. For 1D the divisor is `p`; for rectangular 2D grids, `N` must be divisible by both `Pr` and `Pc`. Verify that the installed campaign runner supports the updated rectangular-grid constraints before executing weak-scaling campaigns. The default is `--size-alignment 4`.
+
+```bash
+[username ~]$ python3 configuration/run_campaign.py \
+              --mode weak  \
+              --base-size 4096  \
+              --decompositions 1d  \
+              --size-alignment 4 \
+              --libraries MMM NNN SSS  \
+              --warmup 1 \
+              --repeats 2 \
+              --output results/weak \
+              --label weak-N4096
+```
+
+Each campaign writes `<label>-size-manifest.csv` in the output directory,
+with `N_theoretical`, `N_actual`, `work_per_gpu_ratio`, decomposition, and ranks.
+The work ratio is `(N_actual/base_size)^3 / p`; values near 1 indicate
+approximately constant floating-point work per rank. The alignment does not
+make GPU memory usage constant. Confirm that the selected CUDA kernels accept
+the aligned dimensions (including their tiling constraints) before long runs.
+
+The runner rejects rounding choices that change the work per rank by more than $2.5%$. The plot allows at most a 5% variation between the largest and smallest $N^3 / p$ values, requires one configuration per $p$, a reference at $p = 1$, and a label beginning with `weak`. Weak-scaling efficiency is $E(p) = \frac{T(1)}{T(p)} \times 100\%$.
+
+Configurations incompatible with the selected 2D process grid or divisibility requirements are reported and skipped. Missing data points are never fabricated.
 
 <a id="methodology"></a>
-## 10. Methodology and Reproducibility
+## 7. Ensure Reproducibility
 
-### 10.1 Samples and numerical validation
+### 7.1 Samples and numerical validation
 
 Warm-up runs are excluded from statistics. Each measured sample corresponds to one process launch; in 1D, it may represent the average of several inner iterations if requested. The default runner uses one iteration for both decompositions. A native 1D run without `MGXBENCH_INNER_LOOPS` retains ten iterations; set this variable to $1$ for comparable profiling.
 
@@ -486,13 +506,13 @@ The numerical validation described for this version uses constant-valued matrice
 
 The confidence interval uses a percentile bootstrap of the mean, with $2,000$ resamples and a fixed random seed; it is not computed for a single sample. A small number of repetitions yields fragile estimates. Three repetitions are useful for testing the workflow; increase this to $10$ or $30$ depending on the objective and observed variability. Additional repetitions do not fix an unstable environment.
 
-### 10.2 Grouping results
+### 7.2 Grouping results
 
 Reports group only data with compatible `environment_id`, `label`, and inner-iteration counts. Each comparison also accounts for decomposition, model, N, and p. Repeated runs of the same configuration combine their raw samples. Duplicate CSV summaries without samples are rejected because the underlying distribution cannot be reconstructed.
 
 JSON takes precedence over an adjacent CSV; overlapping entries are deduplicated. Older files without environment metadata are isolated by directory to avoid invalid comparisons. If a curve or comparison is missing, check these fields before assuming a plotting error.
 
-### 10.3 Record the environment
+### 7.3 Record the environment
 
 Use `examples/environment.json` as a template and fill in the GPU, CPU, nodes, interconnect, CUDA/MPI/NCCL/NVSHMEM versions, and build configuration:
 
@@ -512,388 +532,471 @@ The file must contain a JSON object. Example fields containing `null` must be re
 
 The environment identifier is strict: changes to the GPU, host, runtime, allocation, or binaries may split results into separate groups. Supplying the same JSON file does not force different environments to be treated as identical. For scaling studies, maintain a fixed allocation and controlled process placement whenever possible.
 
-### 10.4 GPU mapping and multi-node execution
+<a id="profiling"></a>
+## 8. Profile Execution
 
-The default `--device-map local` setting makes the runner pass `auto` to the executable. An MPI shared-memory communicator determines the local rank. If multiple GPUs are visible, the local index is selected; if only one is visible, device index zero is used.
-
-When each process can see only one GPU, the scheduler must ensure that these are distinct physical GPUs. The program does not verify exclusivity across separate CUDA visibility spaces. `--device-map explicit` restores selection by global rank and is appropriate only when the mapping has been planned accordingly.
-
-The default launcher is `mpirun`; placement options can be passed through `--launcher-args`. For multi-node execution, CUDA-aware MPI/NVSHMEM transport, symmetric heaps, affinity, and networking must be configured on the cluster. Local-rank support does not replace multi-node validation of each backend.
-
-<a id="validation"></a>
-## 11. Tool Validation
+To capture an execution profile within a GPU allocation, run:
 
 ```bash
-[username ~]$ python3 -m unittest discover -s tests -v
-[username ~]$ python3 -m py_compile benchmark.py configuration/*.py
-[username ~]$ bash -n tools/profile_rank.sh
-[username ~]$ bash -n tools/stats_rank.sh
+[username ~]$ export MGXBENCH_PROFILE_DIR="$PWD/results/profile-1d-N8192-p4-NNN-$(date -u +%Y%m%dT%H%M%S)"
+[username ~]$ export MGXBENCH_INNER_LOOPS=1
+[username ~]$ mpirun -np 4 bash tools/profile_rank.sh "$PWD/build/mm_1d" auto 8192 NNN
 ```
----
+
+The wrapper saves one capture per rank. For `.qdrep` captures:
+
+```bash
+[username ~]$ nsys stats "$MGXBENCH_PROFILE_DIR/rank-0.qdrep"
+[username ~]$ python3 configuration/plot_nsys_stats.py "$MGXBENCH_PROFILE_DIR/rank-0.qdrep" \
+              --output-dir "$MGXBENCH_PROFILE_DIR/stats/rank-0" \
+              --top 15
+```
+
+Use `.nsys-rep` instead of `.qdrep` when required by your Nsight version. The plotting script exports statistics and produces PNG/PDF charts without a GUI.
+
+### 8.1 Export CSV Manually, Then Generate Plots
+
+```bash
+[username ~]$ nsys stats --report gpukernsum --format csv --output "$MGXBENCH_PROFILE_DIR/rank-0" "$MGXBENCH_PROFILE_DIR/rank-0.qdrep"
+[username ~]$ python3 configuration/plot_nsys_stats.py "$MGXBENCH_PROFILE_DIR/rank-0_gpukernsum.csv" --top 15
+```
+
+The first command exports CSV; the second plots it. If needed, replace `gpukernsum` with `cuda_gpu_kern_sum` in both report names and paths.
+
+The script expects **a CSV kernel summary** with `Name` or `Kernel Name` and a column containing both `Time` and `%`. An aligned terminal table or multiple concatenated reports do not meet this format. Text preceding the CSV header is tolerated. Rows with invalid names or percentages are skipped with a warning; analysis fails if no valid data remains.
+
+Additional options: `--report gpukernsum`, `--report cuda_gpu_kern_sum`, `--nsys /path/to/nsys`, `--timeout 600`. Nsight does not need to be installed or run when the input is already a CSV file.
+
+For NVTX ranges, use the build in Section 2.3. They identify matrix distribution, panel preparation and DGEMM launches. Disable profiling during calibration.
+
 <a id="autotuning"></a>
-## 12. Predictive Autotuning
+## 9. Calibrate, Predict and Validate
 
-The autotuner predicts execution time from empirical calibration and ranks compatible candidates. It selects among configurations that were successfully calibrated; it does not search unmeasured libraries, grids, or BK values. The commands below describe the documented interface. Confirm that your installed version supports `--auto-validate` and `--auto-feedback` before running the extended workflows.
-
-### 12.1 Prerequisites and data flow
-
-Build MGXBench first, then run from the project root within a GPU allocation. Use the same GPU/runtime/build/allocation configuration for calibration and prediction. The signature includes GPU model and driver, ranks, decomposition, CUDA visibility, and recorded SLURM allocation fields. It is not a complete fingerprint of interconnect topology or every runtime setting.
+Build first and use compatible GPU, runtime, binary, and allocation settings for calibration and prediction. For cross-configuration selection, repeat calibration for each intended GPU count, node layout, memory mode and compute backend; save each model separately. The signature checks GPU model/driver, executable SHA256, ranks, decomposition, CUDA visibility, and recorded SLURM fields; it is not a complete topology fingerprint.
 
 ```bash
 [username ~]$ python3 -m autotuning.predictive calibrate --help
 [username ~]$ python3 -m autotuning.predictive auto --help
+
 ```
 
-### 12.2 `1D autotuning with four GPU` 
+Calibration accepts validated, positive, finite median times from matching reports without failures. Each candidate needs at least two distinct sizes. Candidates are libraries in 1D and `(library, grid_rows, grid_cols, summa_bk)` in 2D.
 
-#### 12.2.1 Calibration
+Save models by machine, architecture, and GPU count with `--model`, e.g. `autotuning/models/sdumont/v100/4gpus/calibration-2d-4gpu.json`. Prediction searches `autotuning/models/` recursively by default; `--auto-model` selects a file or directory.
+
+### 9.1 Calibrate 1D
 
 ```bash
 [username ~]$ python3 -m autotuning.predictive calibrate \
-              --decomposition 1d \
+              --decomposition 1d  \
               --ranks 4 \
-              --sizes 2048 4096 6144 8192 12288 \
+              --sizes 1024 2048 4096 8192 \
               --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup  2 \
+              --warmup 2  \
               --repeats 3 \
-              --output results/auto_calibration_1d_4gpu
+              --model autotuning/models/calibration-1d-4gpus.json \
+              --output results/auto_calibration_1d
+
 ```
 
-#### 12.2.2 Prediction: power-law extrapolation and Ridge regression
+Ensure N is divisible by ranks. This calibration requests 28 combinations, 84 measured launches and 56 warmups. N=16384 is outside the training range.
 
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --output results/prediction_extrapolation_1d
-```
+### 9.2 Calibrate 2D
 
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model ml \
-              --output results/prediction_ridge_1d
-```
-
-#### 12.2.3 Validation of the selected configuration
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --auto-validate \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/validation_extrapolation_1d
-
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model ml \
-              --auto-validate \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/validation_ridge_1d
-```
-
-#### 12.2.4 Ground truth across all seven implementations
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/ground_truth_1d_16384
-```
-
-#### 12.2.5 Adaptive feedback with power-law extrapolation
-
-Run this only after collecting independent validation results, because feedback may add N=$16384$ to the training set.
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --auto-validate \
-              --auto-feedback \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/prediction_ridge_feedback_1d
-```
-
-
-#### 12.2.6 Adaptive feedback with Ridge regression
-
-Run this only after collecting independent validation results, because feedback may add N=$16384$ to the training set.
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 1d \
-              --size 16384 \
-              --ranks 4 \
-              --libraries AUTO \
-              --prediction-model ml \
-              --auto-validate \
-              --auto-feedback \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/prediction_ridge_feedback_1d
-```
-
-### 12.3 `2D SUMMA autotuning with four GPUs`
-
-#### 12.3.1 Calibration
+Start with the following five-size campaign (90 configurations). Expand to all seven libraries and eleven sizes for the full 462-configuration study.
 
 ```bash
 [username ~]$ python3 -m autotuning.predictive calibrate \
               --decomposition 2d \
               --ranks 4 \
               --sizes 2048 4096 6144 8192 12288 \
-              --grids 1x4 2x2 4x1\
+              --grids 1x4 2x2 4x1 \
               --bks 128 256 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
+              --libraries MMM NNN SSS \
+              --compute-backend cublas \
+              --memory explicit \
               --warmup 2 \
               --repeats 3 \
-              --output results/auto_calibration_2d_4gpu
+              --model autotuning/models/topology-calibration-2d-4gpus.json \
+              --output results/topology-calibration
 ```
 
-#### 12.3.2 Prediction: power-law extrapolation and Ridge regression
+A valid grid satisfies `rows × cols = ranks`; all calibration sizes must be divisible by both dimensions. Without `--grids`, calibration enumerates valid factor grids. Alternatively, use `--grid-rows 2 --grid-cols 2` to calibrate one grid. Use either grid-selection form, not both.
 
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --output results/prediction_extrapolation_2d
+Prediction ranks all compatible calibrated grids and BK values by default. Add `--grid-rows 2 --grid-cols 2` to restrict the grid to 2×2 and `--summa-bk 256` to restrict the panel width.
 
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries AUTO \
-              --prediction-model ml \
-              --output results/prediction_ridge_2d
-```
-
-#### 12.3.3 Validation of the selected configuration
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --auto-validate \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/validation_extrapolation_2d
-
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries AUTO \
-              --prediction-model ml \
-              --auto-validate \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/validation_ridge_2d
-```
-
-#### 12.3.4 Ground truth for a fixed SUMMA block size
-
-This command tests **BK=128 only**. To establish ground truth across both calibrated block sizes, repeat the benchmark with `--summa-bk 256` and a distinct output directory.
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --summa-bk 128 \
-              --libraries MMM YYY CCC XXX NNN WWW SSS \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/ground_truth_2d_16384_bk128
-```
-
-#### 12.3.5 Adaptive feedback
-
-The autotuner should record the selected library, 2×2 process grid, and the **BK actually selected from calibration**. Do not assume that the ordinary `--summa-bk` flag restricts AUTO candidate selection.
-
-```bash
-[username ~]$ python3 benchmark.py \
-              --decomposition 2d \
-              --size 16384 \
-              --ranks 4 \
-              --grid-rows 2 \
-              --grid-cols 2 \
-              --libraries AUTO \
-              --prediction-model extrapolation \
-              --auto-validate \
-              --auto-feedback \
-              --warmup 2 \
-              --repeats 3 \
-              --output results/prediction_ridge_feedback_2d
-```
-
-```bash
-[username ~]$ python3 benchmark.py \
-                --decomposition 2d \
-                --size 16384 \
-                --ranks 4 \
-                --grid-rows 2 \
-                --grid-cols 2 \
-                --libraries AUTO \
-                --prediction-model ml \
-                --auto-validate \
-                --auto-feedback \
-                --warmup 2 \
-                --repeats 3 \
-                --output results/prediction_ridge_feedback_2d
-```
-
-### 12.4 What the prediction methods compute
+### 9.3 Choose a prediction method
 
 | Option | Data used per candidate | Model |
 |---|---|---|
-| `extrapolation` | Two neighboring points; the two endpoint sizes outside the measured interval | Local power law in log-log space |
-| `ml` | All valid calibration measurements | Ridge regression on log(time) |
-| `auto` | Checks the minimum distinct-size count across all stored candidates | Ridge if that minimum is at least four and imports succeed; otherwise power law |
+| `extrapolation`, `power-law` | Two or more sizes | Local power law in log-log space |
+| `ml` | Four or more sizes | Ridge regression on execution time |
+| `physical` | Four or more sizes | Least squares on execution time |
+| `AUTO` | Five or more sizes per candidate to compare methods | Selects among eligible methods using held-out sizes |
+| `topology` | Four or more sizes and measured latency and bandwidth | Communication cost plus a fitted compute term |
 
 For `extrapolation`, the implementation computes:
 
 $$
-p = \mathrm{clip}\left(
-\frac{\log(T_2/T_1)}{\log(N_2/N_1)}, 0, 4
-\right),
-\qquad
-\widehat{T}(N) = T_1\left(\frac{N}{N_1}\right)^p.
+p = \operatorname{clip}\left(\frac{\log(T_2/T_1)}{\log(N_2/N_1)},0,4\right),
+\qquad \widehat T(N)=T_1(N/N_1)^p.
 $$
 
-For an already measured size, it returns the stored time (or the median of duplicate measurements). For the 1D and 2D calibration commands above, extrapolation at N=$16384$ uses the two largest valid calibration sizes, N=$8192$ and N=$12288$, provided both measurements were accepted. If points are missing, the available endpoints are used. 
+For an already measured size, it returns the stored time or the median of duplicate measurements. For interpolation it uses the neighboring sizes. For extrapolation it uses the two smallest or the two largest available sizes. For the complete 1D example, prediction at 16384 uses 4096 and 8192. For the five-size 2D example, it uses 8192 and 12288.
 
-For Ridge, with candidate `c` and the minimum eligible measured size `Nref`:
+The `ml` and `physical` methods use the features $x^2$ and $x^3$, with $x = N/N_{\mathrm{max}}$ and $N_{\mathrm{max}}$ the largest fitted size for that candidate. Ridge uses standardized features, an intercept and `alpha=0.1`, and runs with the Python standard library. The `physical` least-squares implementation uses NumPy.
 
-$$
-\log \widehat T_c(N)=b_c+w_c\log(N/N_{\mathrm{ref}}),
-\qquad \widehat T_c(N)=e^{b_c}(N/N_{\mathrm{ref}})^{w_c}.
-$$
+Depending on available data, `AUTO` compares a log-log power law, a physical regression with N² and N³ terms, Ridge regression, and a topology model. It evaluates methods on common folds ordered by matrix size. Each fold trains on sizes smaller than its evaluation size. `power-law` is an alias for `extrapolation`. A common fold needs at least four training sizes and a fifth for evaluation. The four-size pilot used the log-log fallback. In the ranking, `model_selection` records the methods, errors, fold count, and reason for selection or fallback.
 
-The feature representation uses candidate-specific indicator and log-size interaction terms. The code uses `Ridge(alpha=0.05, fit_intercept=False)`, minimizing squared log-time error plus an L2 penalty on all coefficients, including the explicit candidate intercepts. Candidate coefficients are separate; the fit does not learn shared hardware/API features. Unlike the local method, Ridge has no explicit exponent bound and does not necessarily reproduce a calibration time exactly. 
+The version 2 calibration signature records the binary SHA-256 digest, GPU architecture and driver, environment versions and settings, allocation geometry, local topology, and measurement protocol. Prediction requires a compatible model. Legacy calibrations remain available as historical evidence. To recover an interrupted calibration, consult `python3 -m autotuning.predictive recover --help` and retain the original `benchmark.json` and `calibration-signature.json` files.
 
-The `auto` choice does not perform cross-validation or compare prediction errors. Neither method produces uncertainty intervals, learns performance across GPU counts, or guarantees correctness beyond the calibration range.
+For an uncalibrated target, the report includes `prediction_interval_s` when at least three rolling holdouts yield valid predictions. The bounds scale the point prediction by the empirical 90th percentile of absolute log errors observed when predicting successively larger held-out sizes. Coverage at the target depends on how well these calibration errors represent the target conditions.
 
-### 12.5 Read predictions and measure the selected configuration
+### 9.4 Predict an unseen size
 
-`--libraries AUTO` must be used alone. In prediction-only mode, it loads calibration data, checks the environment signature, ranks compatible candidates, and exits without running the target multiplication. The `--auto-validate` and `--auto-feedback` flags are intended to extend that behavior; their exact implementation must be verified.
+```bash
+[username ~]$ python3 benchmark.py \
+            --decomposition 1d \
+            --size 16384 \
+            --ranks 4 \
+            --libraries AUTO \
+            --compute-backend AUTO \
+            --memory AUTO \
+            --prediction-model ml \
+            --auto-model autotuning/models/calibration-1d-4gpus.json \
+            --output results/auto_prediction_ml_1d              
+```
 
-A prediction-only run writes `<output>/autotuning_prediction.json`:
+`--libraries AUTO` must be used alone. It loads calibration data, checks the environment signature, filters compatible candidates, predicts their times, sorts them, and returns the best candidate for the selected objective. By default, it exits without running the target multiplication.
+
+Each prediction writes `<output>/autotuning_prediction.json`:
 
 | Field | Meaning |
 |---|---|
 | `best` | Selected library, grid, BK, predicted seconds, and extrapolation flag |
-| `ranking` | All compatible predictions sorted by time |
-| `prediction_model` | Method actually used (`extrapolation` or `ml`) |
+| `ranking` | Compatible predictions ordered by the selected objective |
+| `prediction_model` | Prediction method actually used |
 | `speedup_vs_MPI_predicted` | Predicted MMM time / best time, using the best candidate's grid and BK; null if that baseline is absent |
 | `status`, `measured` | `PREDICTED`, `false` |
 | `architecture_id` | Matched calibration/environment signature identifier |
 
 The displayed improvement is `(1 - 1/speedup) × 100%`. These are predictions, not measured speedups. Both Ridge and the power-law method report `extrapolated=true` when the target lies outside a candidate's observed size range.
 
-These are conditional examples, not claims about the winning implementation. Replace the library/grid/BK with each model's actual selection. If the models select different candidates, measure both. Compare predicted seconds with measured `median_s`, since calibration uses medians:
+### 9.5 Validate predictions before feedback
 
-$$
-E_{\mathrm{rel}} = 100 \cdot \frac{|T_{\mathrm{pred}} - T_{\mathrm{measured}}|}{T_{\mathrm{measured}}}
-$$
+To evaluate predictions, freeze the calibration and run `benchmark.py` at the held-out size for all candidates in the comparison. Save these measurements in a separate output directory. `--auto-validate` runs the selected candidate. To compute selection regret, also measure the candidates needed to establish the fastest observed configuration in the comparison set. Use `--auto-feedback` when the goal is to update the calibration after evaluation.
 
-The ordinary benchmark's `speedup_vs_MMM` uses means, so distinguish it from a median-based comparison. Measuring only the selected candidate and MMM tests those configurations; establishing the actual fastest candidate requires measurements across the target-size candidate set. Reserve sizes not included in calibration for independent extrapolation evaluation.
+Evaluate:
 
-### 12.6 Manage calibration files and troubleshoot
+- Prediction error (%) = `100 × abs(T_predicted - T_measured) / T_measured`.
+- Selection regret (%) = `100 × (T_selected - T_best) / T_best`, using measured times.
+- Energy savings (%) = `100 × (1 - E_selected / E_baseline)`.
 
-The prediction entry point currently reads the fixed active path `autotuning/models/calibration.json`. Calibration supports `--model` to save elsewhere, but prediction has no model-path option in the supplied interface. To reuse the archived 1D model after the 2D example:
+Measuring the target problem size is optional and can be performed using `--auto-validate` within the corresponding resource allocation. The `--auto-feedback` option incorporates the measured results into the predictive model. Therefore, prediction accuracy experiments should use a copy of the model obtained before feedback is applied. Hardware topology, executable version, memory mode, and matrix C distribution metadata constrain the selection of eligible configurations.
 
-```bash
-[username ~]$ cp autotuning/models/calibration-1d-4gpu.json autotuning/models/calibration.json
-```
-
-Restore only a model compatible with the current allocation/build. Archive names here identify decomposition and ranks; use additional descriptive names for different hardware or builds. Changing `--output` separates reports but does not select another calibration model.
+### 9.6 Recover and troubleshoot
 
 | Symptom | Action |
 |---|---|
-| `AUTO model missing` | Calibrate, or restore a compatible model at the active path. |
+| `No compatible calibrated candidates` | Calibrate in the current allocation, or point `--auto-model` at compatible models. Verify sample count, decomposition, grid, and target divisibility. |
 | Signature mismatch | Restore the correct calibration or recalibrate under the current build/allocation. |
-| No compatible candidates | Inspect calibration logs, ensure two valid sizes per candidate, and check target/grid divisibility. |
-| Missing NumPy/scikit-learn with `ml` | Install compatible dependencies in the executing Python environment, or use `extrapolation`. Explicit `ml` does not silently fall back. |
+| Missing NumPy with `physical` | Install NumPy in the executing Python environment or select a different prediction method. |
 | Calibration produces no valid candidates | Inspect `<output>/calibration_logs/` and benchmark failures; the partial file preserves progress without replacing a previous valid model. |
 
 Calibration stores matching benchmark reports under `<output>/runs/`, launch commands/stdout/stderr under `<output>/calibration_logs/`, and accepted data in the model JSON. It writes a `.partial.json` checkpoint after each candidate and replaces the requested model only when at least one candidate is eligible. The JSON stores empirical samples; Ridge is fitted when prediction runs, rather than stored as a serialized estimator.
 
 For cluster launch placement, calibration accepts `--launcher`, `--launcher-args`, and `--build-dir`. Use scheduler-compatible placement for all calibration and validation runs. GPU-memory or transport failures are failed measurements, not evidence that a candidate is inherently slow.
 
----
+The measured runner's `--retries` covers launcher failures and timeouts. Use `autotuning.predictive recover` to rebuild a calibration from completed run reports after an interrupted campaign.
 
-### 12.7 Experimental workflow and validation strategy
+<a id="objectives"></a>
+## 10. Select Objectives and Apply Resource Constraints
 
-| Phase | Purpose | Training data modified? |
-|---|---|---|
-| Calibration | Measure candidates at known sizes and build the empirical model | Yes, creates/replaces calibration data |
-| Prediction | Rank compatible candidates at an unseen target size | No |
-| `--auto-validate` | Measure the selected candidate and compare predicted versus observed time, if implemented | Normally no |
-| Ground truth | Measure every specified library at the target size | No automatic autotuner update |
-| `--auto-feedback` | Measure a selected candidate and add a validated observation for later predictions, if implemented | Intended: yes |
+| Option | Effect |
+| --- | --- |
+| `--objective time` | Minimizes predicted execution time |
+| `--objective gpu-seconds` | Minimizes requested GPUs multiplied by predicted execution time |
+| `--objective pareto` | Finds the nondominated candidates for time and GPU-seconds |
+| `--pareto-policy balanced` | Selects a frontier point with equal weights on normalized time and GPU-seconds |
+| `--objective energy` | Minimizes predicted GPU energy using compatible power measurements |
+| `--max-gpus` and `--max-nodes` | Limit resources used for candidate selection |
+| `--deadline SECONDS` | Sets a deadline for the timed region used during calibration |
+
+The default Pareto policy selects the fastest point on the frontier. `--deadline-policy point` compares the point estimate to the deadline. `--deadline-policy upper-bound` requires independent, compatible evidence for the upper bound. The code requires at least ten allocations to construct the interval and ten separate allocations to evaluate it, all disjoint from training allocations. Descriptive intervals based on training sizes alone are ineligible.
+
+Run these commands from the project root. Assume `models/` contains compatible calibrations for the candidate GPU counts, node layouts, decompositions, compute backends, and memory modes. `AUTO` ranks calibrated candidates; it does not measure the target unless validation is requested. All numerical results below are illustrative, not measured MGXBench results.
+
+```bash
+[username ~]$ predict() {
+            python3 benchmark.py \
+                --size 16384 \
+                --libraries AUTO \
+                --decomposition AUTO \
+                --compute-backend AUTO \
+                --memory AUTO \
+                --ranks 4 \
+                --rank-options 1 4 \
+                --node-options 1 \
+                --gpus-per-node-options 1 4 \
+                --auto-model autotuning/models/ \
+                "$@"
+}
+
+[username ~]$ predict --objective time --output results/auto-time
+[username ~]$ predict --objective gpu-seconds --output results/auto-gpu-seconds
+[username ~]$ predict --objective pareto --output results/auto-pareto
+[username ~]$ predict --objective time --max-gpus 4 --max-nodes 1 --output results/auto-resource-limits
+[username ~]$ predict --objective gpu-seconds --deadline 2.0 --deadline-policy point --output results/auto-deadline
+```
 
 
+### 10.1 Combine objectives and constraints
 
-### 12.8 What changes after feedback?
+For `N=32768`, balance time and GPU-seconds with a five-second deadline, at most eight GPUs, two nodes, and distributed output.
 
-**Intended feedback lifecycle:** (1) predict the fastest compatible candidate; (2) execute and numerically validate that candidate; (3) obtain a valid observed execution time, preferably a median consistent with calibration; (4) append/update that candidate's empirical measurements in the matching calibration model; (5) save the updated calibration; (6) refit Ridge on a later prediction (or immediately if explicitly implemented).
+```bash
+[username ~]$ python3 benchmark.py \
+              --size 32768 \
+              --libraries AUTO \
+              --decomposition AUTO \
+              --compute-backend AUTO \
+              --memory AUTO \
+              --ranks 4 \
+              --rank-options 1 4 8 \
+              --node-options 1 2 \
+              --gpus-per-node-options 1 4 \
+              --auto-model models/ \
+              --output-distribution distributed \
+              --objective pareto \
+              --pareto-policy balanced \
+              --max-gpus 8 \
+              --max-nodes 2 \
+              --deadline 5.0 \
+              --deadline-policy point \
+              --output results/auto-constrained
+```
 
-The baseline guide documents **empirical measurements persisted in `autotuning/models/calibration.json`, not a serialized Ridge estimator**. Ridge is fitted when a prediction is requested. Therefore, if feedback writes a valid new measurement to the active calibration file, a subsequent prediction can refit Ridge using the expanded data. Do not claim that feedback updates a stored `.pkl` model unless code actually creates one.
+Inspect `results/auto-constrained/autotuning_prediction.json` for the selected candidate and ranking. If no candidate meets the constraints, revise the limits or obtain additional compatible calibrations. The example does not assume a measured result at this size.
 
-For 1D, the feedback observation must identify at least `(decomposition=1d, ranks, library, N, measured time, environment signature)`. For 2D it must additionally identify `(grid_rows, grid_cols, summa_bk)`. A measurement of `XXX` at BK 128 is **not** a measurement of `XXX` at BK 256, nor of `SSS`. A four-GPU measurement must not be mixed into an eight-GPU calibration.
+<a id="memory"></a>
+## 11. Apply Memory Capacity Constraints
 
-The documented Ridge model is **log-linear per candidate**, not cubic polynomial regression:
+`--max-hbm-occupancy`, `--hbm-safety-margin`, and `--gpu-memory-mib` apply the most restrictive HBM budget. `--max-host-memory-mib` limits estimated host memory use per node. Estimates cover fixed buffers, panels, managed memory, the NVSHMEM symmetric heap, and host buffers. `--allow-oversubscription` requires a known HBM capacity, a host-memory budget, and fixed allocations that fit on the GPU. Verify the job's available RAM and managed-memory migration support before running an oversubscription case.
 
-$$
-\log \widehat{T}_c(N)=b_c+w_c\log(N/N_{\mathrm{ref}}).
-$$
+| Option | Purpose |
+|---|---|
+| `--max-hbm-occupancy` | Limit estimated HBM occupancy |
+| `--hbm-safety-margin` | Reserve HBM headroom |
+| `--gpu-memory-mib` | GPU capacity in MiB |
+| `--max-host-memory-mib` | Host memory budget per node in MiB |
+| `--allow-oversubscription` | Consider investigational candidates exceeding HBM capacity |
 
-Adding a new measured `(N, T)` observation changes the training set. Upon refitting, the candidate coefficients may change, modifying future time estimates and potentially the selected library/grid/BK.  
+Check the installed CLI for the accepted units of occupancy and safety margin; this guide does not establish them.
 
----
+### 11.1 Santos Dumont: illustrative memory budget
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --size 65536 \
+              --libraries AUTO \
+              --decomposition AUTO \
+              --compute-backend AUTO \
+              --memory AUTO \
+              --ranks 4 \
+              --rank-options 4 8 16 \
+              --node-options 1 2 4 \
+              --gpus-per-node-options 4 \
+              --auto-model models/ \
+              --objective time \
+              --gpu-memory-mib 32768 \
+              --max-host-memory-mib 262144 \
+              --output results/auto-memory-sdumont
+```
+
+### 11.2 JUPITER: illustrative memory budget
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --size 131072 \
+              --libraries AUTO \
+              --decomposition AUTO \
+              --compute-backend AUTO \
+              --memory AUTO \
+              --ranks 4 \
+              --rank-options 4 8 16 \
+              --node-options 1 2 4 \
+              --gpus-per-node-options 4 \
+              --auto-model models/ \
+              --objective gpu-seconds \
+              --gpu-memory-mib 114440 \
+              --max-host-memory-mib 524288 \
+              --output results/auto-memory-jupiter
+```
+
+### 11.3 Investigate oversubscription
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --size 163840 \
+              --libraries AUTO \
+              --decomposition 2d \
+              --compute-backend cublas \
+              --memory managed \
+              --ranks 4 \
+              --rank-options 4 8 16 \
+              --node-options 1 2 4 \
+              --gpus-per-node-options 4 \
+              --auto-model models/ \
+              --objective time \
+              --gpu-memory-mib 114440 \
+              --max-host-memory-mib 524288 \
+              --allow-oversubscription \
+              --output results/auto-oversubscription
+```
+
+| Estimated HBM occupancy | Class |
+|---|---|
+| Up to 80% | Conventional |
+| Above 80% through 100% | Near-limit |
+| Above 100% | Investigational oversubscription |
+
+Oversubscription is not a guarantee of execution. Fixed allocations must fit and the host budget and migration support must be verified.
+
+Use the actual available memory in your allocation; the budgets above are illustrative.
+
+<a id="energy"></a>
+## 12. Measure and Optimize GPU Energy
+
+GPU energy is the integral of power over the timed region. With average power per GPU, `E ≈ p × P_avg × T` (joules). This excludes CPU and other system energy.
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --decomposition 2d \
+              --size 32768 \
+              --ranks 4 \
+              --libraries MMM NNN SSS \
+              --compute-backend cublas \
+              --memory explicit \
+              --warmup 2 \
+              --repeats 10 \
+              --output results/energy-calibration
+```
+
+Collect timestamped GPU power while running the benchmark, on every participating node. For example, start the following in a separate terminal on each node before the benchmark and stop it afterward.
+
+```bash
+[username ~]$ nvidia-smi --query-gpu=timestamp,index,power.draw --format=csv,nounits -lms 100 > "gpu-power-$(hostname).csv"
+```
+
+Collect on every participating node, identify each timed region, and associate samples with the candidate and calibration signature. The CSV is raw telemetry, not a ready-to-use metrics JSON. `autotuning.energy.integrate_gpu_power` integrates timestamped samples; ensure full interval coverage.
+
+For energy estimates, use `--energy-metrics` to provide measured average per-GPU power tied to the calibration signature and candidate configuration. Use `--gpu-power-w` when one measured power value applies to the candidates under comparison. `autotuning.energy.integrate_gpu_power` integrates timestamped samples per device and requires coverage from the start to the end of execution. The result describes GPU energy and uses measured power.
+
+The metrics JSON schema is not specified in this guide; confirm it in the installed source.
+
+### 12.1 Predict energy
+
+Using the Bash function from Section 10:
+
+```bash
+[username ~]$ predict --objective energy --gpu-power-w 220 --output results/auto-energy
+[username ~]$ predict --objective energy --energy-metrics models/energy-metrics.json --output results/auto-energy-measured
+```
+
+With identical power across candidates, energy ranking is equivalent to GPU-seconds ranking. Do not substitute TDP for measured power.
+
+Illustrative comparison (not measured results):
+
+| GPUs | Time (s) | W/GPU | GPU-seconds | Energy (J) |
+|---:|---:|---:|---:|---:|
+| 1 | 40 | 250 | 40 | 10000 |
+| 4 | 12 | 210 | 48 | 10080 |
+| 8 | 6 | 180 | 48 | 8640 |
+| 16 | 4 | 160 | 64 | 10240 |
+
+Time selects 16 GPUs, GPU-seconds selects 1 GPU, and energy selects 8 GPUs in this example.
+
+<a id="topology"></a>
+## 13. Use Topology-aware Prediction
+
+Use `--topology-metrics` to supply coefficients associated with the calibration signature. The version 1 schema accepts aggregate latency and bandwidth. Version 2 can represent the row and column axes of a SUMMA grid separately when compatible observations are available. The communication term is zero for a single rank. The local MPI probe measures broadcast with host buffers. NVLink, PCIe, and inter-node traffic require measurements of the corresponding paths.
+
+Conceptually, predicted time combines computation and communication. A classical communication model is `T_comm ≈ m × latency + volume / bandwidth`, where `m` is the number of communication operations. This is a conceptual explanation, not an exact specification of the implementation.
+
+| Path | Measurements |
+|---|---|
+| CPU–GPU | Latency and bandwidth |
+| GPU–GPU PCIe / NVLink | Latency and bandwidth |
+| Inter-node GPU communication | Network latency and bandwidth |
+| SUMMA row / column | Axis-specific collective costs |
+
+Control rank placement and buffer type. Host-buffer tests do not establish GPU-to-GPU performance. Adapt the launcher to the cluster.
+
+Prepare a compatible topology metrics JSON using the installed implementation; the exact schema is not provided here. Use the 2D calibration from Section 9.2.
+
+### 13.1 Compare prediction models
+
+```bash
+[username ~]$ for MODEL in extrapolation ml physical topology AUTO; do
+              python3 benchmark.py \
+                  --decomposition 2d \
+                  --size 16384 \
+                  --ranks 4 \
+                  --libraries AUTO \
+                  --compute-backend cublas \
+                  --memory explicit \
+                  --prediction-model "$MODEL" \
+                  --topology-metrics models/topology-metrics.json \
+                  --auto-model models/topology-calibration-4gpu.json \
+                  --objective time \
+                  --output "results/prediction/$MODEL"
+              done
+```
+
+### 13.2 Integrated memory, energy and topology selection
+
+Select a configuration for N=65536, minimizing GPU energy under memory, resource and deadline constraints:
+
+```bash
+[username ~]$ python3 benchmark.py \
+              --size 65536 \
+              --libraries AUTO \
+              --decomposition AUTO \
+              --compute-backend AUTO \
+              --memory AUTO \
+              --ranks 4 \
+              --rank-options 4 8 16 \
+              --node-options 1 2 4 \
+              --gpus-per-node-options 4 \
+              --auto-model models/ \
+              --output-distribution distributed \
+              --prediction-model topology \
+              --topology-metrics models/topology-metrics.json \
+              --energy-metrics models/energy-metrics.json \
+              --objective energy \
+              --gpu-memory-mib 114440 \
+              --max-host-memory-mib 524288 \
+              --max-gpus 16 \
+              --max-nodes 4 \
+              --deadline 30 \
+              --deadline-policy point \
+              --output results/auto-integrated
+```
 
 <a id="cleaning"></a>
-## 13. Cleaning the Build
+## 14. Advanced Build Options and Maintenance
+
+### 14.1 Experimental build and NVSHMEM options
+
+For experiments in which matrix A is generated in panel-major order, use `-DMGXBENCH_PANEL_MAJOR_A=ON`. The synthetic data generator populates matrix A directly in the selected memory layout. Transforming an external input matrix already stored in row-major order would introduce additional overhead.
+
+The experimental alternative `-DMGXBENCH_DIRECT_HOST_B=ON` reads the contiguous panel of matrix B directly from the root process's host matrix. Across five experimental runs with N = 8192 and explicit memory allocation on Santos Dumont, this alternative increased the median execution time of both MMM and NNN. Both layout options are disabled by default.
+
+For the 2D decomposition, the WWW and SSS communication backends support `MGXBENCH_NVSHMEM_SOURCE_SLOTS=2` , enabling panels k and k+1 to be published in two alternating symmetric memory regions. The default value is 1. All processing elements (PEs) receive the configuration selected by rank 0.
+
+The `MGXBENCH_VERIFY_PANEL_GENERATIONS=1` verification mechanism uses distinct values to differentiate panel generations and root processes, including the final partial panel. When two slots are enabled, the symmetric memory payload increases by one additional pair of A/B panels per rank.
+
+### 14.2 Clean and rebuild
 
 Remove compiled objects and binaries while retaining the CMake configuration:
 
@@ -901,7 +1004,7 @@ Remove compiled objects and binaries while retaining the CMake configuration:
 [username ~]$ cmake --build build --target clean
 ```
 
-If the project has been moved to another directory, `build/CMakeCache.txt` may contain outdated absolute paths. In that case, a normal `clean` target may fail; remove the old build directory and regenerate the configuration using the installer. This removes compiled artifacts and cached build settings, unlike `cmake --build build --target clean`.
+If the project moved, stale absolute paths in `build/CMakeCache.txt` may prevent cleaning. Delete `build/` and rebuild to reset cached settings and compiled artifacts.
 
 Remove the entire CMake build directory:
 
@@ -918,3 +1021,4 @@ To configure and build again after deleting `build/`, run:
 Neither cleaning method removes `results/`. Delete a specific result directory explicitly if you intend to discard its reports.
 
 ---
+

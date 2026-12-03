@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "compute_backend": "cublas",
+  "memory": "managed",
+  "signature": {
+    "gpu_models": [
+      "Tesla V100-SXM2-32GB"
+    ],
+    "ranks": 4,
+    "decomposition": "1d",
+    "binary_sha256": "6cff77d7335e0a5728b3ff12f5212b6cfe535c335f512304fac55d3b39900b11",
+    "slurm_nodes": "1",
+    "local_topology_sha256": "458393561846504a05de9280983c25f8e669fe3c197e095affe117b7704e808b",
+    "memory_mib": 32768,
+    "driver_versions": [
+      "560.35.03"
+    ],
+    "cuda_visible_devices": "0,1,2,3",
+    "gpus_per_node": "4",
+    "id": "f297b3b14bbeb894"
+  },
+  "sizes": [
+    1024,
+    1536,
+    2048,
+    3072,
+    4096
+  ],
+  "candidates": [
+    {
+      "library": "MMM",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.02925068
+        },
+        {
+          "size": 1536,
+          "median_s": 0.057877863
+        },
+        {
+          "size": 2048,
+          "median_s": 0.102849352
+        },
+        {
+          "size": 3072,
+          "median_s": 0.233928171
+        },
+        {
+          "size": 4096,
+          "median_s": 0.413644332
+        }
+      ]
+    }
+  ],
+  "warning": "Empirical calibration; predictions are estimates, not measured timings"
+}

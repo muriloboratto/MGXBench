@@ -20,7 +20,7 @@ class ConfigurationLayout(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);build=root/'build';build.mkdir();(build/'mm_1d').touch()
             launcher=root/'launcher.py'
-            launcher.write_text("import sys\nn=sys.argv[-2];lib=sys.argv[-1]\nprint(f'BENCHMARK_RESULT decomposition=1D library={lib} size={n} ranks=1 seconds=0.5 valid=1 loops=1')\n")
+            launcher.write_bytes((ROOT / 'tests/benchmark_launcher.py').read_bytes())
             command=[sys.executable,str(ROOT/'configuration/run_campaign.py'),'--decompositions','1d','--sizes','16','--ranks','1','--warmup','0','--repeats','2','--libraries','MMM','NNN','--launcher',sys.executable,'--launcher-args',str(launcher),'--build-dir',str(build),'--output',str(root/'out'),'--plot']
             result=subprocess.run(command,cwd=root,capture_output=True,text=True)
             self.assertEqual(result.returncode,0,result.stderr)

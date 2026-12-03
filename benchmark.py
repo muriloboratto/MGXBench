@@ -21,6 +21,7 @@ def print_summary(results, failures, args, dest):
     print('=' * width)
     print(f'Workload: Distributed Matrix Multiplication | Decomposition: {args.decomposition.upper()}')
     print(f'Matrix: {args.size} x {args.size} | MPI ranks / GPUs: {args.ranks} | Warmups: {args.warmup} | Repeats: {args.repeats}')
+    print(f'Memory allocation: {args.memory}')
     print('-' * width)
     print(f'{"Rank":>4}  {"Code":<4}  {"Communication backend":<22} {"Mean (s)":>10} {"GFLOP/s":>12} {"Speedup":>9} {"Status":>8}')
     print('-' * width)
@@ -49,12 +50,38 @@ def parse_result(output):
     values=dict(x.split('=',1) for x in matches[0].split())
     return values
 
+def build_command(args, exe, lib):
+    launcher = shlex.split(args.launcher)
+    prefix = launcher + shlex.split(args.launcher_args)
+    payload = [str(exe), 'auto', str(args.size), lib, '--memory', args.memory, '--compute-backend', args.compute_backend]
+    if pathlib.Path(launcher[0]).name == 'srun':
+        if args.device_map != 'local':
+            raise ValueError('srun requires --device-map local; use auto GPU mapping')
+        return prefix + ['--ntasks=' + str(args.ranks)] + payload
+    if args.device_map == 'local':
+        return prefix + ['-np', str(args.ranks)] + payload
+    command = prefix[:]
+    for rank in range(args.ranks):
+        if rank:
+            command.append(':')
+        rank_payload = payload[:]
+        rank_payload[1] = str(rank)
+        command += ['-np', '1'] + rank_payload
+    return command
+
+
 def main():
+    from autotuning.predictive import PREDICTION_MODELS, add_search_options, current_slots, normalize_auto
+
     ap=argparse.ArgumentParser(description='MGXBench — Multi-GPU Execution Benchmark')
-    ap.add_argument('--decomposition',choices=['1d','2d'],required=True)
+    ap.add_argument('--decomposition',type=normalize_auto, choices=['1d','2d','AUTO'],required=True)
     ap.add_argument('--size',type=int,required=True)
     ap.add_argument('--ranks',type=int,required=True)
-    ap.add_argument('--libraries',nargs='+',default=['MMM','YYY','CCC','XXX','NNN','WWW','SSS'])
+    ap.add_argument('--libraries',type=normalize_auto,nargs='+',default=['MMM','YYY','CCC','XXX','NNN','WWW','SSS'])
+    ap.add_argument('--compute-backend', type=normalize_auto, choices=['cuda','cublas','AUTO'], default='cuda',
+                    help='Local multiplication backend (default: CUDA tiled)')
+    ap.add_argument('--memory', type=normalize_auto, choices=['explicit','managed','unified','AUTO'], default='explicit',
+                    help='1D/2D CUDA memory strategy (default: explicit)')
     ap.add_argument('--warmup',type=int,default=2)
     ap.add_argument('--warmup-mode', choices=['external','internal'], default='external', help='Internal warmup is supported by 1D only')
     ap.add_argument('--retries', type=int, default=0, help='Retries for transient launch/timeout failures (not validation failures)')
@@ -71,20 +98,44 @@ def main():
     ap.add_argument('--device-map', choices=['local','explicit'], default='local')
     ap.add_argument('--grid-rows',type=int,default=None,help='2D SUMMA process-grid rows; default automatic')
     ap.add_argument('--grid-cols',type=int,default=None,help='2D SUMMA process-grid columns; default automatic')
-    ap.add_argument('--summa-bk',type=int,default=256,help='SUMMA reduction-panel width')
-    ap.add_argument('--prediction-model', choices=['extrapolation', 'ml', 'auto'],
-                    default='extrapolation', help='Prediction method when --libraries AUTO')
-    ap.add_argument('--auto-model', default=None, help='Calibration JSON; default per decomposition/ranks')
+    ap.add_argument('--summa-bk',type=int,default=None,help='SUMMA panel width (measured default: 256); optional prediction filter')
+    ap.add_argument('--prediction-model', type=normalize_auto, choices=PREDICTION_MODELS,
+                    help='Prediction method for AUTO search (default: extrapolation)')
+    ap.add_argument('--auto-model', default=None, help='Calibration JSON or model directory')
     ap.add_argument('--auto-validate', action='store_true', help='Measure the selected AUTO candidate')
     ap.add_argument('--auto-feedback', action='store_true', help='Add validated AUTO measurement to calibration (requires --auto-validate)')
+    add_search_options(ap)
     args=ap.parse_args()
+    prediction_requested = args.prediction_model is not None
+    args.prediction_model = args.prediction_model or 'extrapolation'
+    # Preserve the existing internal predictive API contract.
+    for field in ('decomposition', 'compute_backend', 'memory', 'prediction_model'):
+        if getattr(args, field) == 'AUTO':
+            setattr(args, field, 'auto')
+    if not shlex.split(args.launcher): ap.error("launcher must not be empty")
+    if pathlib.Path(shlex.split(args.launcher)[0]).name == "srun" and args.device_map != "local":
+        ap.error("srun requires --device-map local")
     if args.auto_feedback and not args.auto_validate:
         ap.error('--auto-feedback requires --auto-validate')
-    if args.libraries == ['AUTO']:
+    if args.deadline_policy == 'upper-bound' and args.deadline is None:
+        ap.error('--deadline-policy upper-bound requires --deadline')
+    if 'AUTO' in args.libraries and args.libraries != ['AUTO']:
+        ap.error('AUTO must be the only value of --libraries')
+    limits_requested = any(value is not None for value in (
+        args.gpu_memory_mib, args.max_hbm_occupancy, args.max_host_memory_mib, args.deadline,
+        args.max_gpus, args.max_nodes, args.gpu_power_w, args.topology_metrics, args.energy_metrics,
+    ))
+    if (args.libraries == ['AUTO'] or 'auto' in (args.decomposition, args.compute_backend, args.memory)
+            or prediction_requested or args.auto_model or args.auto_validate
+            or args.rank_options or args.objective != 'time' or args.node_options
+            or args.output_distribution or args.gpus_per_node_options
+            or getattr(args, 'pareto_policy', 'fastest') != 'fastest'
+            or getattr(args, 'hbm_safety_margin', 0) != 0
+            or args.allow_oversubscription or limits_requested):
         from autotuning.predictive import auto
         return auto(args)
-    if 'AUTO' in args.libraries:
-        ap.error('AUTO must be the only value of --libraries')
+    if args.summa_bk is None:
+        args.summa_bk = 256
     if args.retries < 0: ap.error('retries must be nonnegative')
     if args.warmup_mode == 'internal' and args.decomposition != '1d': ap.error('internal warmup currently supports 1D only')
     if args.inner_loops < 1 or (args.decomposition == '2d' and args.inner_loops != 1):
@@ -119,15 +170,12 @@ def main():
     child_env['MGXBENCH_INTERNAL_WARMUP'] = str(args.warmup if args.warmup_mode == 'internal' else 0)
     results=[]; failures=[]
     print('\nMGXBench — Multi-GPU Execution Benchmark')
-    print(f'Running {args.decomposition.upper()} matrix multiplication, N={args.size}, GPUs={args.ranks}\n', flush=True)
+    print(f'Running {args.decomposition.upper()} matrix multiplication, N={args.size}, GPUs={args.ranks}, memory={args.memory}\n', flush=True)
     for lib in args.libraries:
+        effective_memory = 'symmetric-only' if lib in ('WWW','SSS') else args.memory
         samples=[]; runs=[]
         for rep in range(-args.warmup if args.warmup_mode == 'external' else 0,args.repeats):
-            # Open MPI MPMD syntax preserves explicit rank->GPU mapping in original code.
-            command=shlex.split(args.launcher)+shlex.split(args.launcher_args)
-            for rank in range(args.ranks):
-                if rank:command+=[':']
-                command+=['-np','1',str(exe),('auto' if args.device_map == 'local' else str(rank)),str(args.size),lib]
+            command = build_command(args, exe, lib)
             stage = f'warmup {rep + args.warmup + 1}/{args.warmup}' if rep < 0 else f'run {rep + 1}/{args.repeats}'
             print(f'[{lib:3}] {LIBRARY_NAMES.get(lib, lib):<22} {stage:<15}', flush=True)
             output = ''
@@ -144,8 +192,21 @@ def main():
                         print(f'  launcher failure; retry {attempt + 1}/{args.retries}', file=sys.stderr)
                         continue
                     break
+                if proc.returncode != 0:
+                    raise RuntimeError(f"launcher/application exit={proc.returncode}: {output[-2000:].strip()}")
                 record=parse_result(output)
                 (dest / f'{lib}_{rep}.log').write_text(output)
+                memory_records = re.findall(r'MGX_MEMORY\s+requested=(\S+)\s+effective=(\S+)', output)
+                if not memory_records or any(requested != args.memory or effective != effective_memory
+                                             for requested, effective in memory_records):
+                    raise RuntimeError('memory mode metadata missing or mismatched')
+                slots = current_slots(args.decomposition, lib)
+                if slots is not None:
+                    reported = re.findall(r'^NVSHMEM source slots: (\d+)\s*$', output, re.MULTILINE)
+                    if reported != [str(slots)] and not (slots == 1 and not reported):
+                        raise RuntimeError('NVSHMEM source slot metadata missing or mismatched')
+                if record.get('compute_backend') != args.compute_backend:
+                    raise RuntimeError('compute backend metadata missing or mismatched; rebuild executable')
                 valid=proc.returncode==0 and record['valid']=='1'
                 if not valid:raise RuntimeError(f'validation/exit failed: exit={proc.returncode}, valid={record["valid"]}')
                 if int(record['size'])!=args.size or int(record['ranks'])!=args.ranks or record['library']!=lib:
@@ -160,7 +221,7 @@ def main():
             except Exception as exc:
                 log=dest/f'{args.decomposition}_{lib}_failed_{rep}.log'
                 log.write_text((' '.join(command)+'\n'+locals().get('output','')+'\n'+str(exc))[-100000:])
-                failures.append({'library':lib,'iteration':rep,'error':str(exc),'log':str(log)})
+                failures.append({'library':lib,'memory':args.memory,'effective_memory':effective_memory,'compute_backend':args.compute_backend,'iteration':rep,'error':str(exc),'log':str(log)})
                 print('ERROR:',exc,file=sys.stderr)
                 break
         if len(samples)!=args.repeats:continue
@@ -171,11 +232,11 @@ def main():
             return sorted_samples[low]+(sorted_samples[high]-sorted_samples[low])*(pos-low)
         # 2*N^3 FLOPs globally for one dense matrix multiplication.
         gflops=(2.0*args.size**3)/(avg*1e9)
-        results.append({'decomposition':args.decomposition,'library':lib,'size':args.size,
+        results.append({'decomposition':args.decomposition,'library':lib,'memory':args.memory,'effective_memory':effective_memory,'compute_backend':args.compute_backend,'size':args.size,
             'ranks':args.ranks,'mean_s':avg,'median_s':statistics.median(samples),
             'p95_s':pct(.95),'stddev_s':statistics.pstdev(samples),
             'gflops':gflops,'speedup_vs_MMM':None,'validated':True,
-            'samples_s':samples,'runs':runs,'original_inner_loops':args.inner_loops, 'seconds_semantics':'mean_seconds_per_multiplication', **sample_statistics(samples)})
+            'nvshmem_source_slots':current_slots(args.decomposition, lib),'samples_s':samples,'runs':runs,'original_inner_loops':args.inner_loops, 'seconds_semantics':'mean_seconds_per_multiplication', **sample_statistics(samples)})
     baseline=next((r['mean_s'] for r in results if r['library']=='MMM'),None)
     for r in results:
         if baseline:r['speedup_vs_MMM']=baseline/r['mean_s']
@@ -189,7 +250,7 @@ def main():
     for row in results:
         row.update(run_id=run_id, label=args.label, environment_id=environment['id'])
     (dest/'benchmark.json').write_text(json.dumps(metadata,indent=2))
-    cols=['run_id','label','environment_id','cv_pct','ci95_low_s','ci95_high_s','decomposition','library','size','ranks','mean_s','median_s','p95_s','stddev_s','gflops','speedup_vs_MMM','validated','original_inner_loops','seconds_semantics']
+    cols=['run_id','label','environment_id','cv_pct','ci95_low_s','ci95_high_s','decomposition','library','memory','effective_memory','compute_backend','nvshmem_source_slots','size','ranks','mean_s','median_s','p95_s','stddev_s','gflops','speedup_vs_MMM','validated','original_inner_loops','seconds_semantics']
     with (dest/'benchmark.csv').open('w',newline='') as f:
         w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows({k:r[k] for k in cols} for r in results)
     print_summary(results, failures, args, dest)
@@ -201,6 +262,7 @@ def main():
     if failures or not results:return 2
     return 0
 if __name__=='__main__':sys.exit(main())
+
 
 
 

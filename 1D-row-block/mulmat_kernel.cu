@@ -10,6 +10,81 @@
 #include <nvshmem.h>
 #include <nvshmemx.h>
 
+// Build flag controls cuBLAS availability; runtime selection defaults to CUDA tiles.
+#ifndef MGXBENCH_USE_CUBLAS
+#define MGXBENCH_USE_CUBLAS 0
+#endif
+
+#if MGXBENCH_USE_CUBLAS
+#include <cublas_v2.h>
+
+namespace {
+void mgxCublasCheck(cublasStatus_t status, const char *operation) {
+    if (status == CUBLAS_STATUS_SUCCESS) return;
+    fprintf(stderr, "MGXBench: %s failed, cuBLAS status=%d\n",
+            operation, (int)status);
+    fflush(stderr);
+    int initialized = 0, finalized = 0;
+    MPI_Initialized(&initialized);
+    if (initialized) MPI_Finalized(&finalized);
+    if (initialized && !finalized) MPI_Abort(MPI_COMM_WORLD, 2);
+    abort();
+}
+
+// One lazy handle per host thread. MGXBench uses one device per MPI rank.
+// The caller must keep that device current throughout the handle lifetime.
+struct MgxCublasHandle {
+    cublasHandle_t handle;
+    MgxCublasHandle() {
+        mgxCublasCheck(cublasCreate(&handle), "cublasCreate");
+        mgxCublasCheck(cublasSetPointerMode(handle, CUBLAS_POINTER_MODE_HOST),
+                       "cublasSetPointerMode");
+    }
+    ~MgxCublasHandle() { cublasDestroy(handle); }
+};
+
+MgxCublasHandle &mgxHandle() {
+    static thread_local MgxCublasHandle state;
+    return state;
+}
+static bool mgxUseCublas = false;
+
+void mgxDgemm(const double *a, const double *b, double *c,
+              int m, int n, int k, int lda, int ldb, int ldc,
+              double beta, cudaStream_t stream) {
+    MgxCublasHandle &state = mgxHandle();
+    mgxCublasCheck(cublasSetStream(state.handle, stream), "cublasSetStream");
+    const double alpha = 1.0;
+    // Row-major C=A*B is column-major C^T=B^T*A^T.
+    // Keep the original row strides, including padded/offset A panels.
+    mgxCublasCheck(cublasDgemm(state.handle, CUBLAS_OP_N, CUBLAS_OP_N,
+                              n, m, k, &alpha, b, ldb, a, lda,
+                              &beta, c, ldc), "cublasDgemm");
+}
+} // namespace
+#endif
+
+// Call once after selecting the device, before starting the benchmark timer.
+void mgxSetComputeBackend(const char *backend) {
+    if (!strcmp(backend, "cuda")) {
+#if MGXBENCH_USE_CUBLAS
+        mgxUseCublas = false;
+#endif
+        return;
+    }
+#if MGXBENCH_USE_CUBLAS
+    if (!strcmp(backend, "cublas")) {
+        (void)mgxHandle(); // Initialize outside the measured multiplication region.
+        mgxUseCublas = true;
+        return;
+    }
+#endif
+    fprintf(stderr, "MGXBench: unsupported/unavailable compute backend '%s'; "
+                    "build with -DMGXBENCH_USE_CUBLAS=ON for cuBLAS.\n", backend);
+    MPI_Abort(MPI_COMM_WORLD, 2);
+    abort();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Matrix multiplication CUDA kernels
 ////////////////////////////////////////////////////////////////////////////////
@@ -85,6 +160,12 @@ __global__ void sharedABMultiply(double *a, double *b, double *c, int m, int n, 
 
 void ABMultiply(double *a, double *b, double *c, int m, int n, int k, int lda, int ldb, int ldc, int w)
 {
+#if MGXBENCH_USE_CUBLAS
+    if (mgxUseCublas) {
+        mgxDgemm(a, b, c, m, n, k, lda, ldb, ldc, 0.0, nullptr);
+        return;
+    }
+#endif
     dim3 block(w, w);
     dim3 grid((n + w - 1) / w, (m + w - 1) / w);
 
@@ -151,6 +232,17 @@ void ABMultiplyAccumulateAsync(const double *a, const double *b_chunk, double *c
                                int lda, int ldb, int ldc, int w,
                                cudaStream_t stream)
 {
+#if MGXBENCH_USE_CUBLAS
+    if (mgxUseCublas) {
+    // Match the tiled kernel's zero padding at the end of K.
+    const int available = k_total > k_offset ? k_total - k_offset : 0;
+    const int effective_k = k_chunk < available ? k_chunk : available;
+    if (effective_k <= 0) return;
+    mgxDgemm(a + k_offset, b_chunk, c, m, n, effective_k,
+              lda, ldb, ldc, 1.0, stream);
+    return;
+    }
+#endif
     dim3 block(w, w);
     dim3 grid((n + w - 1) / w, (m + w - 1) / w);
     sharedABMultiplyAccumulate<<<grid, block, 2 * w * w * sizeof(double), stream>>>(a, b_chunk, c, m, n, k_total, k_offset, k_chunk,
@@ -324,3 +416,4 @@ int validate_matrix_C(const double *d_C,
 
     return (error_count == 0);
 }
+
