@@ -111,7 +111,8 @@ Architecture `70` matches the V100 GPUs used in the campaign. The `test_gemm_2d`
 This subsection describes the validation procedures for the Python and Bash tools responsible for configuring, orchestrating, profiling, and analyzing MGXBench experiments. These procedures include running automated Python unit tests, checking the syntactic correctness of the benchmark and configuration modules, and validating the shell scripts used for rank-level profiling and statistical analysis. Performing these checks before launching experimental campaigns helps identify software inconsistencies and potential regressions, contributing to the reliability, robustness, and reproducibility of the experimental workflow.
 
 ```bash
-[username ~]$ python3 -m unittest discover -s tests -v
+[username ~]$ python3 -m pip install -r configuration/requirements-test.txt
+[username ~]$ python3 -m pytest -v
 [username ~]$ python3 -m py_compile benchmark.py configuration/*.py
 [username ~]$ bash -n tools/profile_rank.sh
 [username ~]$ bash -n tools/stats_rank.sh

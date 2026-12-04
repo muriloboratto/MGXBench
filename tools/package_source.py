@@ -6,7 +6,7 @@ import zipfile
 
 
 ROOT_FILES = ('.gitignore', 'CMakeLists.txt', 'GUIDE.md', 'LICENSE', 'README.md',
-              'benchmark.py', 'install.sh', 'profile_range.hpp')
+              'benchmark.py', 'install.sh', 'profile_range.hpp', 'pytest.ini')
 SOURCE_DIRS = ('1D-row-block', '2D-block-matrix', 'autotuning', 'configuration',
                'examples', 'experiments', 'img', 'slurm', 'tests', 'tools')
 EXCLUDED_DIRS = {'__pycache__', '__MACOSX', 'build', 'results'}

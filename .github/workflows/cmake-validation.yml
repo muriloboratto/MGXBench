@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Show CMake version
         run: cmake --version
@@ -31,4 +31,5 @@ jobs:
           test -f 2D-block-matrix/mmb.cu
           test -f 1D-row-block/mulmat_kernel.cu
           test -f 2D-block-matrix/mulmat_kernel.cu
+          test -f 2D-block-matrix/tests/test_gemm.cu
           echo "CUDA source files found"

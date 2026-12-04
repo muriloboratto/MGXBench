@@ -1,6 +1,5 @@
 # Local backup directories
 /_bk*/
-/build/
 
 # Python cache
 __pycache__/
@@ -16,17 +15,12 @@ venv/
 build/
 dist/
 
-
-
-build/
+# Local results and editor files
 _results/
 *.log
-__pycache__/
 .ipynb_checkpoints/
 .DS_Store
 /__MACOSX/
 /_experiment*
 .agents/
 /_paper/
-
-

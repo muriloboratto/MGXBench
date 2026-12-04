@@ -74,13 +74,11 @@ MGXBench/
 │
 ├── 1D-row-block/
 │   ├── mmb.cu
-│   ├── mulmat_kernel.cu
-│   └── README.md
+│   └── mulmat_kernel.cu
 │
 ├── 2D-block-matrix/
 │   ├── mmb.cu
-│   ├── mulmat_kernel.cu
-│   └── README.md
+│   └── mulmat_kernel.cu
 │
 ├── configuration/
 │   ├── experiment.py
@@ -94,8 +92,8 @@ MGXBench/
 │   └── models/
 │
 ├── slurm/
-│
-├── workflows/
+│   └── sdumont/
+│       └── plan_campaign.py
 │
 ├── tools/
 │   ├── profile_rank.sh
@@ -110,6 +108,7 @@ MGXBench/
 ├── examples/
 ├── img/
 ├── benchmark.py
+├── pytest.ini
 ├── CMakeLists.txt
 ├── install.sh
 ├── LICENSE
@@ -245,8 +244,8 @@ results/sweep-4gpus/
 ### 📚 Documentation and tutorials
 
 - **[User Guide](GUIDE.md):** installation, benchmark campaigns, SLURM, profiling, visualization, scaling, and predictive autotuning.
-- **[1D implementation](1D-row-block/README.md):** row-block matrix decomposition and implementation details.
-- **[2D implementation](2D-block-matrix/README.md):** block decomposition and SUMMA execution.
+- **[1D benchmark](GUIDE.md#41-run-the-1d-benchmark)**
+- **[2D benchmark](GUIDE.md#42-run-the-2d-benchmark)**
 - **[Tests](tests/):** automated workflow and configuration checks.
 
 For hands-on experimentation, follow the command sequences in the user guide within an appropriately allocated HPC environment. GPU/MPI benchmark commands require a compatible cluster; they are not expected to execute on a CPU-only notebook session.
@@ -255,7 +254,8 @@ For hands-on experimentation, follow the command sequences in the user guide wit
 ### 🧩 Validation
 
 ```bash
-[username ~]$ python3 -m unittest discover -s tests -v
+[username ~]$ python3 -m pip install -r configuration/requirements-test.txt
+[username ~]$ python3 -m pytest -v
 ```
 
 ### ✅ Cleaning the build
