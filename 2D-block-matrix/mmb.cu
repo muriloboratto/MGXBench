@@ -1,9 +1,4 @@
 #include "../profile_range.hpp"
-/* MGXBench: rectangular 2D SUMMA with two panel buffers.
- * The communication of panel k+1 may overlap the computation of panel k.
- * Memory-efficient local validation; checked CUDA calls.
- * FP64, SUMMA panel pipeline and timing boundaries are preserved.
- */
 #include <mpi.h>
 #include <cuda_runtime.h>
 #include "memory_manager.cuh"

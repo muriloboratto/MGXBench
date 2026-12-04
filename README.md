@@ -64,10 +64,14 @@ The benchmark exposes the following library identifiers through `--libraries`:
 
 The terms *asynchronous* and *overlap* describe the implementations' **intended behavior**. Actual overlap depends on the hardware, runtime, synchronization, and problem size, and should be verified experimentally.
 
-##  Repository structure
+
+## Repository structure
 
 ```text
 MGXBench/
+├── .github/
+│   └── workflows/
+│
 ├── 1D-row-block/
 │   ├── mmb.cu
 │   ├── mulmat_kernel.cu
@@ -87,7 +91,11 @@ MGXBench/
 │
 ├── autotuning/
 │   ├── predictive.py
-│   └── models/          
+│   └── models/
+│
+├── slurm/
+│
+├── workflows/
 │
 ├── tools/
 │   ├── profile_rank.sh
@@ -100,13 +108,13 @@ MGXBench/
 │   └── test_v5_scope.py
 │
 ├── examples/
-├── notebooks/
 ├── img/
 ├── benchmark.py
 ├── CMakeLists.txt
 ├── install.sh
+├── LICENSE
 ├── README.md
-└── GUIDE.md      
+└── GUIDE.md
 ```
 
 The `build/` and `results/` directories are created locally and are not required in the source distribution.
@@ -170,27 +178,53 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
               --output results/2d
 ```
 
-#### Main command-line arguments
+#### `Main command-line arguments`
+
+#### ☆ Problem configuration and computational resources
 
 | Argument | Purpose |
-|---|---|
-| `--decomposition` | Select `1d` or `2d` |
-| `--size` | Matrix dimension **N** (for an N × N problem) |
+| --- | --- |
+| `--decomposition` | Matrix decomposition strategy: `1d`, `2d`, or `auto` |
+| `--size` | Matrix dimension **N** for an N × N problem |
 | `--ranks` | Number of MPI ranks / participating GPUs |
-| `--grid-rows` | Specifies the number of process rows in the 2D grid |
-| `--grid-cols` | Specifies the number of process columns in the 2D grid |
-| `--libraries` | Communication implementations to evaluate; use `AUTO` alone for prediction |
-| `--prediction-model` | With `AUTO`: `extrapolation` (default), `ml` (Ridge), or `auto` |
-| `--grid-rows`, `--grid-cols` | Explicit SUMMA grid; with `AUTO`, restrict the candidate grid |
-| `--summa-bk` | SUMMA panel width for measured runs; AUTO selects BK from calibrated candidates |
-| `--warmup` | Warm-up runs before recorded measurements |
-| `--repeats` | Number of recorded runs per implementation |
-| `--output` | Destination directory for reports |
-| `--build-dir` | Directory containing `mm_1d` and `mm_2d` |
-| `--launcher` | MPI launcher executable (default: `mpirun`) |
-| `--launcher-args` | Additional launcher arguments |
-| `--plot` | Generate figure and table with the experimental results |
-| `--timeout` | Execution timeout in seconds |
+| `--compute-backend` | Computational backend: `cuda`, `cublas`, or `auto` |
+| `--memory` | Memory management strategy: `explicit`, `managed`, `unified`, or `auto` |
+| `--libraries` | Communication implementations: `MMM`, `YYY`, `CCC`, `XXX`, `NNN`, `WWW`, `SSS`; use `AUTO` alone for predictive selection |
+| `--grid-rows` | Number of process rows in the 2D SUMMA grid |
+| `--grid-cols` | Number of process columns in the 2D SUMMA grid |
+| `--summa-bk` | SUMMA panel width; AUTO selects BK from calibrated candidates |
+| `--output-distribution` | Result matrix distribution: `root`, `distributed`, or `replicated` |
+| `--device-map` | Controls the mapping of MPI ranks to GPU devices |
+
+#### ☆ Predictive autotuning and optimization
+
+| Argument | Purpose |
+| --- | --- |
+| `--auto-model` | Path to the calibrated performance prediction model or model directory |
+| `--prediction-model` | Prediction strategy: `extrapolation`, `ml` (Ridge regression), `topology`, or `auto` |
+| `--objective` | Optimization objective: `time`, `gpu-seconds`, `pareto`, or `energy` |
+| `--rank-options` | Candidate numbers of MPI ranks / GPUs considered by the autotuner |
+| `--node-options` | Candidate numbers of compute nodes considered by the autotuner |
+| `--gpus-per-node-options` | Candidate numbers of GPUs per compute node |
+| `--max-gpus` | Maximum number of GPUs allowed during candidate selection |
+| `--max-nodes` | Maximum number of compute nodes allowed during candidate selection |
+| `--deadline` | Execution-time deadline for candidate selection |
+| `--deadline-policy` | Policy used to evaluate deadline feasibility |
+| `--pareto-policy` | Policy for selecting a configuration from the Pareto frontier: `fastest` or `balanced` |
+| `--gpu-power-w` | Estimated GPU power consumption in watts for energy prediction |
+| `--energy-metrics` | Path to energy metrics used by the energy-aware optimization model |
+| `--auto-validate` | Executes the configuration selected by the predictive autotuner to validate its prediction |
+| `--auto-feedback` | Incorporates measured performance results into the predictive model |
+
+#### ☆ Optimization objectives
+
+| Objective | Purpose |
+| --- | --- |
+| `time` | Minimizes predicted execution time |
+| `gpu-seconds` | Minimizes aggregate GPU resource usage |
+| `pareto` | Identifies non-dominated configurations considering execution time and GPU resource usage |
+| `energy` | Minimizes estimated energy consumption |
+
 
 ###  📊 Outputs and performance metrics
 

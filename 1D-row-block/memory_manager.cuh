@@ -2,7 +2,9 @@
 #define MGX_MEMORY_MANAGER_CUH
 #include <cuda_runtime.h>
 #include <cstring>
+
 enum class MgxMemoryMode { Explicit = 0, Managed = 1, Unified = 2 };
+
 inline bool mgxParseMemoryMode(int argc, char **argv, MgxMemoryMode *mode) {
     *mode = MgxMemoryMode::Explicit;
     if (argc < 4 || (argc - 4) % 2 != 0) return false;
@@ -22,19 +24,23 @@ inline bool mgxParseMemoryMode(int argc, char **argv, MgxMemoryMode *mode) {
     }
     return true;
 }
+
 inline const char *mgxComputeBackend(int argc, char **argv) {
     for (int i = 4; i + 1 < argc; i += 2)
         if (std::strcmp(argv[i], "--compute-backend") == 0) return argv[i+1];
     return "cuda";
 }
+
 inline const char *mgxMemoryModeName(MgxMemoryMode mode) {
     return mode == MgxMemoryMode::Unified ? "unified" :
            mode == MgxMemoryMode::Managed ? "managed" : "explicit";
 }
+
 inline cudaError_t mgxMalloc(void **ptr, size_t bytes, MgxMemoryMode mode) {
     return mode != MgxMemoryMode::Explicit
         ? cudaMallocManaged(ptr, bytes, cudaMemAttachGlobal)
         : cudaMalloc(ptr, bytes);
 }
+
 #endif
 

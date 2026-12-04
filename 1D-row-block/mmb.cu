@@ -1,68 +1,4 @@
 #include "../profile_range.hpp"
-#include <time.h>
-/******************************************************************************
- *
- * Distributed Multi-GPU Matrix Multiplication Benchmark using 1D row block decomposition 
- *
- * Description:
- *   Distributed matrix multiplication benchmark for evaluating different
- *   communication libraries in multi-GPU systems.
- *
- *   Supported communication libraries. The three-character argument specifies the communication library used
- *   by the benchmark. For example:
- *
- *     MMM = MPI synchronous
- *     YYY = MPI asynchronous (nonblocking collectives + B/GEMM overlap)
- *     CCC = CUDA-Aware MPI synchronous
- *     XXX = CUDA-Aware MPI asynchronous (nonblocking collectives + B/GEMM overlap)
- *     NNN = NCCL
- *     WWW = NVSHMEM synchronous (full B GET before GEMM)
- *     SSS = NVSHMEM
- *
- * Compilation:
- *
- *   [murilo.boratto@sdumont]$ module load nvshmem/3.1.7_cuda-11.2_sequana
- * 
- *   [murilo.boratto@sdumont]$ module list
- * 
- *   Currently Loaded Modules:
- *       1) xpmem/2.6.5_sequana          3) gcc/9.3_sequana                       5) cuda/11.2_sequana             7) nvshmem/3.1.7_cuda-11.2_sequana
- *       2) ucx/1.13+cuda-11.2_sequana   4) openmpi/gnu/4.1.4+cuda-11.2_sequana   6) nccl/2.13_cuda-11.2_sequana
- *
- *   [murilo.boratto@sdumont]$ make
- *
- * Execution:
- *
- *   Example using one node with four GPUs and one MPI process per GPU:
- *
- *   [murilo.boratto@sdumont]$ mpirun -np 1 ./mmb 0 2048 MMM \
- *                                  : -np 1 ./mmb 1 2048 MMM \
- *                                  : -np 1 ./mmb 2 2048 MMM \
- *                                  : -np 1 ./mmb 3 2048 MMM
- *
- *   Arguments:
- *
- *   ./mmb <device_id> <matrix_size> <libraries>
- *
- *   where:
- *
- *     device_id    = CUDA GPU device assigned to the MPI process
- *     matrix_size  = matrix dimension (e.g., 2048)
- *     libraries    = communication library combination (MMM, YYY, CCC, XXX, NNN, SSS, WWW)
- *
- *   In the example above:
- *
- *     MPI Rank 0 -> GPU 0
- *     MPI Rank 1 -> GPU 1
- *     MPI Rank 2 -> GPU 2
- *     MPI Rank 3 -> GPU 3
- *
- *   Therefore, four MPI processes are launched, each associated with one
- *   NVIDIA GPU.
- *
- *
- ******************************************************************************/
-
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -70,11 +6,13 @@
 #include <unistd.h>
 #include <cuda.h>
 #include <cuda_runtime.h>
-#include "memory_manager.cuh"
 #include <mpi.h>
 #include <nccl.h>
 #include <nvshmem.h>
 #include <nvshmemx.h>
+#include <time.h>
+#include "memory_manager.cuh"
+
 
 /* Check CUDA allocations and report the failing call explicitly. */
 #define MGX_CUDA_CHECK(call) do { \

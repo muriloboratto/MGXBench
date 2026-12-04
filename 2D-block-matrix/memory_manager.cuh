@@ -1,8 +1,11 @@
 #ifndef MGX_MEMORY_MANAGER_CUH
 #define MGX_MEMORY_MANAGER_CUH
+
 #include <cuda_runtime.h>
 #include <cstring>
+
 enum class MgxMemoryMode { Explicit = 0, Managed = 1, Unified = 2 };
+
 inline bool mgxParseMemoryMode(int argc, char **argv, MgxMemoryMode *mode) {
     *mode = MgxMemoryMode::Explicit;
     if (argc < 4 || (argc - 4) % 2 != 0) return false;

@@ -18,8 +18,11 @@
 #if MGXBENCH_USE_CUBLAS
 #include <cublas_v2.h>
 
-namespace {
-void mgxCublasCheck(cublasStatus_t status, const char *operation) {
+namespace 
+{
+
+void mgxCublasCheck(cublasStatus_t status, const char *operation) 
+{
     if (status == CUBLAS_STATUS_SUCCESS) return;
     fprintf(stderr, "MGXBench: %s failed, cuBLAS status=%d\n",
             operation, (int)status);
