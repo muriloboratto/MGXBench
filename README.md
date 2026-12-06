@@ -73,10 +73,12 @@ MGXBench/
 │   └── workflows/
 │
 ├── 1D-row-block/
+│   ├── memory_manager.cuh
 │   ├── mmb.cu
 │   └── mulmat_kernel.cu
 │
 ├── 2D-block-matrix/
+│   ├── memory_manager.cuh
 │   ├── mmb.cu
 │   └── mulmat_kernel.cu
 │
@@ -93,7 +95,8 @@ MGXBench/
 │
 ├── slurm/
 │   └── sdumont/
-│       └── plan_campaign.py
+│   └── jupiter/
+│   └── jureca/
 │
 ├── tools/
 │   ├── profile_rank.sh
@@ -108,7 +111,6 @@ MGXBench/
 ├── examples/
 ├── img/
 ├── benchmark.py
-├── pytest.ini
 ├── CMakeLists.txt
 ├── install.sh
 ├── LICENSE
