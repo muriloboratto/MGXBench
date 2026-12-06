@@ -5,6 +5,7 @@
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=4
 #SBATCH --gpus-per-node=4
+#SBATCH --time=02:00:00
 #SBATCH --output=mgx-jupiter-8GPUs-%j.out
 #SBATCH --error=mgx-jupiter-8GPUs-%j.err
 
@@ -29,6 +30,7 @@ cd "$SLURM_SUBMIT_DIR"
 # ==================================================
 
 export OMP_NUM_THREADS=1
+export UCX_TLS='^cma'
 
 echo "MGXBench | JUPITER Booster"
 echo "Job: $SLURM_JOB_ID | Node: $(hostname)"

@@ -29,6 +29,7 @@ cd "$SLURM_SUBMIT_DIR"
 # ==================================================
 
 export OMP_NUM_THREADS=1
+export UCX_TLS='^cma'
 
 echo "MGXBench | JUPITER Booster"
 echo "Job: $SLURM_JOB_ID | Node: $(hostname)"
