@@ -34,7 +34,7 @@ for executable in mm_1d mm_2d; do
     [[ -x "$build_dir/$executable" ]] || { echo "Missing executable: $build_dir/$executable" >&2; exit 1; }
 done
 
-echo "MGXBench | JURECA PAJ2636 | 8GPUs"
+echo "MGXBench | JURECA PAJ2636 | 16GPUs"
 echo "Job: $SLURM_JOB_ID | Node: $(hostname)"
 echo "Date: $(date)"
 echo "UCX_TLS=$UCX_TLS"
