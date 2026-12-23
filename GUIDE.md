@@ -1023,3 +1023,18 @@ Neither cleaning method removes `results/`. Delete a specific result directory e
 
 ---
 
+
+## Scientific integrity extension
+
+The historical protocols and primary FP64 GEMM workload remain the reference. The scientific integrity documentation records output placement, classification of evidence, independent prediction evaluation, estimated and measured energy, and the isolated SDumont validation campaign. See [Scientific methodology](docs/scientific_integrity/SCIENTIFIC_METHODOLOGY.md) and [Reproducibility](docs/scientific_integrity/REPRODUCIBILITY_REPORT.md).
+
+For a dedicated nonconstant validation run (four allocated GPUs):
+
+```bash
+python3 benchmark.py --decomposition 2d --size 1024 --ranks 4 \
+  --libraries MMM YYY CCC XXX NNN WWW SSS --compute-backend cublas \
+  --memory explicit --grid-rows 2 --grid-cols 2 --summa-bk 256 \
+  --warmup 1 --repeats 3 --validation-mode index --output results/index-validation
+```
+
+Use `--validation-mode seeded --validation-seed 42` for the separate reproducible seeded protocol. The historical default is `constant` and does not need additional arguments. The autotuner may require `--output-distribution root`, `distributed`, or `replicated`, plus a concrete decomposition or memory selection when the candidate set contains incompatible contracts. For a prospective evaluation, generate `autotuning.evaluation freeze` from calibration evidence before running the target, then use `score` against independent source reports.

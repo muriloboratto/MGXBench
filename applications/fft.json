@@ -1,0 +1,8 @@
+{
+  "schema_version": "1.0",
+  "application": {
+    "name": "Distributed FFT",
+    "workload_class": "W04",
+    "precision": "fp64"
+  }
+}

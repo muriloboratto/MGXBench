@@ -1,6 +1,6 @@
 # Local backup directories
 /_bk*/
-
+/_exper*/
 # Python cache
 __pycache__/
 *.pyc

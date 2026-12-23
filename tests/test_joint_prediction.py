@@ -50,7 +50,7 @@ class JointPredictionTest(unittest.TestCase):
         times = [(2, 1.), (4, 1.), (8, 1.), (16, 1.), (32, 2.)]
         candidate = dict(library='MMM', grid_rows=None, grid_cols=None, summa_bk=None,
                          measurements=[dict(size=n, median_s=t) for n, t in times])
-        sparse = dict(candidate, library='NNN', measurements=candidate['measurements'][:2])
+        sparse = dict(candidate, library='YYY', measurements=candidate['measurements'][:2])
         model = dict(signature=dict(ranks=1, decomposition='1d'), candidates=[candidate, sparse])
 
         def fit(points, target, method):
@@ -63,7 +63,7 @@ class JointPredictionTest(unittest.TestCase):
             explicit_ml = predict_ml(model, 64, 1, '1d')
         self.assertEqual(method, 'ml')
         self.assertEqual({r['library']: r['prediction_model'] for r in rows},
-                         {'MMM': 'ml', 'NNN': 'extrapolation'})
+                         {'MMM': 'ml', 'YYY': 'extrapolation'})
         self.assertEqual([r['library'] for r in explicit_ml], ['MMM'])
         regression.assert_any_call(times[:-1], 32, 'ml')
         regression.assert_any_call(times, 64, 'ml')
@@ -175,10 +175,16 @@ class JointPredictionTest(unittest.TestCase):
             alternate.write_text(json.dumps(other))
             alternate_before = alternate.read_bytes()
             pred = ['benchmark.py', *shared, '--decomposition', 'auto', '--compute-backend', 'auto',
-                    '--memory', 'auto', '--size', '128', '--libraries', 'AUTO',
+                    '--memory', 'managed', '--size', '128', '--libraries', 'AUTO',
                     '--auto-model', str(models), '--output', str(root / 'pred')]
+            mixed = subprocess.run([sys.executable, '-m', 'autotuning.predictive', 'auto', *shared,
+                                    '--decomposition', 'AUTO', '--compute-backend', 'AUTO', '--memory', 'AUTO',
+                                    '--size', '128', '--libraries', 'AUTO', '--auto-model', str(models),
+                                    '--output', str(root / 'mixed')], cwd=project, env=env, capture_output=True, text=True)
+            self.assertNotEqual(mixed.returncode, 0)
+            self.assertIn('different or unknown effective memory contracts', mixed.stderr)
             run('-m', 'autotuning.predictive', 'auto', *shared, '--decomposition', 'AUTO',
-                '--compute-backend', 'AUTO', '--memory', 'AUTO', '--size', '128', '--libraries', 'AUTO',
+                '--compute-backend', 'AUTO', '--memory', 'managed', '--size', '128', '--libraries', 'AUTO',
                 '--auto-model', str(models), '--prediction-model', 'AUTO', '--output', str(root / 'standalone'))
             standalone = json.loads((root / 'standalone/autotuning_prediction.json').read_text())
             self.assertEqual(standalone['calibration_file'], str(model))

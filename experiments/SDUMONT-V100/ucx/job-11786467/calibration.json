@@ -1,0 +1,3974 @@
+{
+  "schema": 2,
+  "compute_backend": "cublas",
+  "memory": "explicit",
+  "signature": {
+    "schema_version": 2,
+    "gpu_models": [
+      "Tesla V100-SXM2-32GB"
+    ],
+    "ranks": 8,
+    "decomposition": "1d",
+    "binary_sha256": "13f276ef78c1fe82145414c90e0b9abe8f3b6644a908d525ea0648a053259e29",
+    "slurm_nodes": "2",
+    "gpus_per_node": "4",
+    "driver_versions": [
+      "560.35.03"
+    ],
+    "gpu_compute_capabilities": [
+      "7.0"
+    ],
+    "local_topology_sha256": "b04e61412c58b5d10d06101a67aecd7e0c3708355e73567d26b47daa1a65ec67",
+    "memory_mib": 32768,
+    "cuda_visible_devices": "0,1,2,3",
+    "rank_placement": {
+      "SLURM_TASKS_PER_NODE": "4(x2)"
+    },
+    "software": {
+      "build_compilers": {
+        "CUDA": {
+          "ID": "NVIDIA",
+          "VERSION": "11.2.152"
+        },
+        "CXX": {
+          "ID": "GNU",
+          "VERSION": "9.3.0"
+        }
+      },
+      "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2021 NVIDIA Corporation\nBuilt on Sun_Feb_14_21:12:58_PST_2021\nCuda compilation tools, release 11.2, V11.2.152\nBuild cuda_11.2.r11.2/compiler.29618528_0",
+      "mpi": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "linked_runtime_libraries": {
+        "libcublas.so.11": "libcublas.so.11.4.1.1043",
+        "libmpi.so.40": "libmpi.so.40.30.4",
+        "libcudart.so.11.0": "libcudart.so.11.2.152",
+        "libnccl.so.2": "libnccl.so.2.13.4",
+        "libnvshmem_host.so.3": "libnvshmem_host.so.3.1.7",
+        "libcublasLt.so.11": "libcublasLt.so.11.4.1.1043",
+        "libucp.so.0": "libucp.so.0.0.0"
+      },
+      "loaded_modules": "xpmem/2.6.5_sequana:ucx/1.13+cuda-11.2_sequana:gcc/9.3_sequana:openmpi/gnu/4.1.4+cuda-11.2_sequana:cuda/11.2_sequana:nccl/2.13_cuda-11.2_sequana:nvshmem/3.1.7_cuda-11.2_sequana:anaconda3/2020.07_sequana:cmake/3.30.3_sequana"
+    },
+    "runtime_settings": {
+      "OMPI_MCA_pml": "ucx"
+    },
+    "ucx_platform": {
+      "schema_version": 1,
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "allocated_nodes": 2,
+      "ranks_per_node": "4(x2)",
+      "net_devices": null,
+      "nodes": [
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        },
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        }
+      ]
+    },
+    "ucx_inherited": {},
+    "measurement_protocol": {
+      "timing_scope": "application-gemm-mpi-wtime-per-inner-loop",
+      "warmup_mode": "external",
+      "warmup": 1,
+      "repeats": 2,
+      "inner_loops": 1,
+      "device_map": "local",
+      "launcher_args_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/"
+    },
+    "id": "4fdc70b182d0770a"
+  },
+  "sizes": [
+    4096,
+    8192
+  ],
+  "candidates": [
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": null,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.1857520385,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170819.867081Z-f2199b18/benchmark.json",
+          "source_sha256": "12cdddb3890ad98e611e68aeec85fcb427c222a5a73bdb130f97b382b478afde",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {},
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.685373398,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172302.252457Z-81337c5c/benchmark.json",
+          "source_sha256": "db3939c98209c93697a34a6a1104d6faa7adb7b4187e24251acea01f3d584582",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {},
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": null,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.18645750049999998,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170830.804337Z-d9307cdb/benchmark.json",
+          "source_sha256": "479af171a6ad1c1816f211e4a0d7069ea27ddbb42f0da7a0f5340cc949ed5a6c",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.6866384839999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172246.951057Z-443d53c9/benchmark.json",
+          "source_sha256": "075f7354deeffc2d92bd8679556b6bcbff1c815a8a408f06cff13a728e9c2bee",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": null,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.1495148625,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170843.553620Z-775ece56/benchmark.json",
+          "source_sha256": "09613d87ee41b227aad953f194ed839920ef5fd6884a25a12596d18fcffc049c",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.526836764,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172233.586520Z-5297de16/benchmark.json",
+          "source_sha256": "af6e415fcf62c5370dbdf42728f59a66e861fd7db87fd5da73e9ae73fd60166e",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 1,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.13973057249999998,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170854.377026Z-1f35578c/benchmark.json",
+          "source_sha256": "ab4e3cf5850af44bb987aa6194878faa83200ea5a99de4583ddc9b9d5665c401",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.403319152,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172221.255479Z-b32b884e/benchmark.json",
+          "source_sha256": "0becfe552175ef7642c65f4f0dd9e20eb8aeff9aa7d62a1fdca486efed53f38e",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 1,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.13877455300000002,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170904.937814Z-6bb416ac/benchmark.json",
+          "source_sha256": "ecc59f3d7e386671a174da57ca742bbadc29a57bcedbb3fb858fdbd170d63405",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.40180891799999996,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172207.271387Z-701a3c3d/benchmark.json",
+          "source_sha256": "a7afe88173b6acc9fcdf6c0ab77b6a15bec82614ce970c18bd7b227058810ef2",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 2,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.18598009399999998,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170926.528690Z-c7fb4ff5/benchmark.json",
+          "source_sha256": "af273893d84412eca145878e6201584631138e0cff82a54d246f8b4a769192e2",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.6878758805,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172138.610237Z-8c995aeb/benchmark.json",
+          "source_sha256": "4057821f6b386136b19ddc5e2bbe32e5797ae7c15229fa646a69f0bb643335bb",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 2,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.1883441925,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170937.441086Z-1be2543c/benchmark.json",
+          "source_sha256": "0349f426a5eb8cd915f2c2975b70426d67de82aef3bff9dc3c4856565828b56f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.687253068,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172121.286778Z-6080dfaa/benchmark.json",
+          "source_sha256": "f12526aff5123f00683e74156f3ae625bd4232396fb902428a9056784abc9283",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 2,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.14801054200000002,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170948.503866Z-534c933c/benchmark.json",
+          "source_sha256": "9d867dbffcfd1a923de73ebcabde950de757f76ae2fb369980ec20a31680c774",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.556223884,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172104.164528Z-7bdb25fd/benchmark.json",
+          "source_sha256": "61e896c16f39229ecf4824359eff4329b4b6190c07f944583575d53329d18837",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.258267323,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T170958.673089Z-500fb6c2/benchmark.json",
+          "source_sha256": "64e6c4d0327991d165c2de1c9971e34738e4c8019985a2684a07c7ee10f56dc2",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.97016782,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172049.902810Z-0d1d0b2f/benchmark.json",
+          "source_sha256": "79a589638b9cc201c48dfe881cdb515b5bc6a632a474a212898ac6078ce40152",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.257845966,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171009.802713Z-95567be7/benchmark.json",
+          "source_sha256": "5631fee64da4aead4c6c37fe9ed17001e8771229bc4eb62bba691911f1d0f2d8",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.9715839825,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172033.980315Z-7e617d87/benchmark.json",
+          "source_sha256": "f5e9556c1c109a07dd4d65e20beb3a1165069f462a394f0795b4df47b0428e38",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.230827636,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171020.896638Z-ce6fb016/benchmark.json",
+          "source_sha256": "f541ef03ec64c60ee9c53d518e8a464f4d164ec15be8becdbe128385246a387f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.8023689254999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T172018.618722Z-029651c7/benchmark.json",
+          "source_sha256": "fd736e5c917100a6280d321911b7ca09ba16e9f9097b70954e3a1f9d74ae2b10",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 1,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.140937904,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171034.079604Z-4e193e90/benchmark.json",
+          "source_sha256": "4d025c46e28bf25491be7056ec590bf9557af91e125d9fe78ed5ac309b4d9f7b",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.518659733,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171951.286549Z-9772b675/benchmark.json",
+          "source_sha256": "7eaa915b68cfb0451585a83511eec3e9ff3405fe637327fcb90de1ec002044f0",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 1,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.23744340549999998,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171045.755556Z-d876a000/benchmark.json",
+          "source_sha256": "df92e4957bb31cd2bf80dbef97e0b538342c4b8ac90da91a9e20474844227431",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.6559836889999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171937.720360Z-2739eb58/benchmark.json",
+          "source_sha256": "d03ea3a5dbe4b29c78adbab19d841b5dfa1f35625c8fcd773b0ff720fb14b08f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.258655499,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171056.040952Z-62c0926a/benchmark.json",
+          "source_sha256": "195a54c6a0349e8cc80d351546edc8f69d9d72b1731ce9db0867cabab5c058e9",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.9711706815000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171907.398073Z-66e607f3/benchmark.json",
+          "source_sha256": "64abfc9cfb190b61c1839c919d8cdda2092e38272d6107525a075d86798090ca",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.25657370150000003,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171107.193011Z-0229a3d3/benchmark.json",
+          "source_sha256": "03f47dd3155f3f3aac17e699e5f469df7eab4c6acb266dcbc19e0971e66df653",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.9731811375,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171852.063933Z-7e099799/benchmark.json",
+          "source_sha256": "70b53b57cab67c500bb93fae2369beef3d5ebfec485afb46a3e0c6f40fe2203a",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.230780049,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171118.322800Z-8f0419e7/benchmark.json",
+          "source_sha256": "74e0293345341ce368e21ec9e31f590033059b7e371c130ff48931dc60531ea8",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.8067269290000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171837.545531Z-dc0485df/benchmark.json",
+          "source_sha256": "701d306b633060af3417982c447d2bd4e1019b3e70b6d60f192fc3bf4c795af3",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": null,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.0955337195,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171131.158785Z-9b4f38ae/benchmark.json",
+          "source_sha256": "a0e74e9974d51ed15052e2a762d776c3f7b0d88e67c7214e4abc8aa6ecccf5b0",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {},
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.3301866215,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171823.164341Z-fb72f7c0/benchmark.json",
+          "source_sha256": "b70506191932d9cb174fbd17dbaea1c31d643f9f8b6191f82bc7c5dc3af23c47",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {},
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": null,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.09411285750000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171141.679842Z-0c4cb970/benchmark.json",
+          "source_sha256": "9e82f926f1dc1e2f6db9cf5c3dcb32230815f5ed231cc3563feea72149155491",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.332769582,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171810.831459Z-3700635c/benchmark.json",
+          "source_sha256": "711c63f2088501c6b97ea0f65c018cfee7472718dbfcc6c6537488360fc62267",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 1,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.090275524,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171153.968700Z-0d7ba90f/benchmark.json",
+          "source_sha256": "9824854c703fe7b2d34e51d0baa0db0d6f6e66122f24baad306bd5ced3f8ae9f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.319563446,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171745.062394Z-61065418/benchmark.json",
+          "source_sha256": "6cd15b47fd82c4696897646253280de14e21b5754aadf7763466e61c92b6ac23",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 1,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.090937796,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171206.046537Z-584e0ca8/benchmark.json",
+          "source_sha256": "9f54f7d5e353c97ef7b42b740fbd42d6d35c1591bd3ff850982de25a0518508b",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.319621044,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171732.948304Z-a239cc6f/benchmark.json",
+          "source_sha256": "0ca8a4671212fb26eed20f1700a00d8b75ec830d53f057160b61f10e02f68283",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 1,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.137883431,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171216.437075Z-841188bf/benchmark.json",
+          "source_sha256": "2a36227e5f121cbd3afbfea15fc58fe22202a13798b79b33cb7e5e1a050587d9",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.26401147950000003,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171720.791656Z-d48cbca2/benchmark.json",
+          "source_sha256": "d859f806ac573f58b2bbf34995891f07774e3631841b47f41cbf74bd9d54c58d",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 2,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.0937063765,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171230.289147Z-3b5dd4e8/benchmark.json",
+          "source_sha256": "b1ca0ff3d224f5f1710a8d0d00822010399d35fc4be890210fd05269d857ad50",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.3336017195,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171655.596921Z-a4a8ec7b/benchmark.json",
+          "source_sha256": "ffd8dd09141ea851657069beedcf36f62111fcac68136e045a73760775a108ba",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": null,
+        "rndv_rails": 2,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.117003548,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171241.216121Z-7ee3ba24/benchmark.json",
+          "source_sha256": "6411a4d38c3ff2c17e8ea4c38213a598f12bcf3a34cd2ac948d8f9cf4c87c6ad",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.2065403905,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171639.354645Z-0a5fdbdb/benchmark.json",
+          "source_sha256": "aa469f5aba53d3e2fa08a78b1c4899662208da5fdd646398da3dfd52742a22a1",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": null,
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.196852305,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171251.972145Z-9bdb71f2/benchmark.json",
+          "source_sha256": "96d6435a6f6d6501c467227ebfd4252aecb61fdafe4723d20c1bff89c99cba49",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.7922728560000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171625.679062Z-72b8c755/benchmark.json",
+          "source_sha256": "9dd91db07b455321ecb54f954b1224b969d744d6e83472321ed38ad9f64cae2b",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.194965195,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171303.148401Z-178b5af9/benchmark.json",
+          "source_sha256": "2761e125dd41657578293a79cb0cfface04c774edd5e5701b23fd5cc065bcd6e",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.7842593935,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171609.919717Z-89e53b9c/benchmark.json",
+          "source_sha256": "a1a99285fdd7f6294578263ee16cc10ccbc42a17b0c32cf423bb9f9869da481c",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": null,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.17675162100000003,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171316.925222Z-25d3dfc5/benchmark.json",
+          "source_sha256": "d5fe49fb092471cf895f655eae22a0494f26803cd0c4edcaa8b7cd01dc5f0fbc",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.477888788,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171556.961847Z-ae413d04/benchmark.json",
+          "source_sha256": "2837c850e7362e897e3c86724698aa7dc8d2fcef792b7308ed71082dbb6286a6",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": null,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 1,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.17526195,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171327.879865Z-f479b3d7/benchmark.json",
+          "source_sha256": "da9d3ef00a06b195cce35d3b2fe77eb9abf36b00fb79e14f31f651104c3b3395",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.6273316305,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171543.193236Z-3bc4b0b7/benchmark.json",
+          "source_sha256": "3787ecd244f39e2429b06b9a882719671e4e2ea11d7dc184956c538cdf97506e",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 1,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.1747453135,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171338.560761Z-191c96a7/benchmark.json",
+          "source_sha256": "f44f25c35cf7e3058e4c07b05d01466cf1fef40cad0a988d37587c70ab09a94e",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.627595743,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171529.989880Z-61ceff0d/benchmark.json",
+          "source_sha256": "eb227676d9a35927033b85cea367d0c817bad7bffee49658ff9ef0f6bfd967db",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 1,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.188021939,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171349.371613Z-168647da/benchmark.json",
+          "source_sha256": "871cc2eff9315e1370b90d42bf56bb7fd51f62897c508741832d691069b92f77",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.4461026725,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171517.212185Z-942b580a/benchmark.json",
+          "source_sha256": "3c65883658bce836fb13d25abd518ccbe6f702faddf80421d11d940992f3d775",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 1,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "1",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": null
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.19605753250000002,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171400.115799Z-f42bdcb1/benchmark.json",
+          "source_sha256": "ffeacf5a287ec3903985f5d86460f0810656399b93bcaf5321bb9d26c75b3607",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.808212449,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171501.148069Z-cd4e4ebe/benchmark.json",
+          "source_sha256": "a678c34942ffa43df17c1be108b2b687ce6342bc80132093563c8145a0589f3f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": null
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": "v1"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.19501060250000002,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171411.499818Z-7ff23cff/benchmark.json",
+          "source_sha256": "fbb1d12055f793afe1b1b7d1a8a80b7c83b181ac71778873ca296bb7c724933f",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.7687622249999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171447.922994Z-a5619c49/benchmark.json",
+          "source_sha256": "62646a483acf78ba6639bc12dca14321f8ecc62f403f3d9ac0a88f6afee19fab",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v1"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "n"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "ucx": {
+        "tls": "^cma,cuda_ipc",
+        "rndv_rails": 2,
+        "protocol": "v2"
+      },
+      "measurements": [
+        {
+          "size": 4096,
+          "median_s": 0.17889379649999998,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171422.566733Z-625a9f88/benchmark.json",
+          "source_sha256": "6dd0dfba68460c8114e5e443a0ae669797e2238ed45bd5ffbe4ff49d7c413f63",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        },
+        {
+          "size": 8192,
+          "median_s": 0.477137669,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/pilot-2/job-11786467/calibration/output/runs/20261214T171433.396255Z-3492c4a4/benchmark.json",
+          "source_sha256": "0aa3a043b4cff021deb1d6c4be115f8c745e67b679e8e7238f866a34f3f9dd00",
+          "allocation_id": "11786467",
+          "ucx_evidence": {
+            "configuration": {
+              "tls": "^cma,cuda_ipc",
+              "rndv_rails": 2,
+              "protocol": "v2"
+            },
+            "pml": "ucx",
+            "environment": {
+              "UCX_TLS": "^cma,cuda_ipc",
+              "UCX_MAX_RNDV_RAILS": "2",
+              "UCX_PROTO_ENABLE": "y"
+            },
+            "status": "rank-environment-verified",
+            "observed": {
+              "pml": {
+                "status": "unavailable"
+              },
+              "endpoint_configurations": [],
+              "endpoint_configurations_truncated": false,
+              "rndv_rails": {
+                "status": "unavailable"
+              },
+              "protocol": {
+                "status": "unavailable"
+              },
+              "rank_environment_verified": true,
+              "rank_hosts": {
+                "0": "sdumont8054",
+                "1": "sdumont8054",
+                "2": "sdumont8054",
+                "3": "sdumont8054",
+                "4": "sdumont8055",
+                "5": "sdumont8055",
+                "6": "sdumont8055",
+                "7": "sdumont8055"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "warning": "Empirical calibration; predictions are estimates, not measured timings",
+  "ucx_calibration": {
+    "request": {
+      "tls": "AUTO",
+      "rndv_rails": "AUTO",
+      "protocol": "AUTO"
+    },
+    "discovery": {
+      "schema_version": 1,
+      "status": "available",
+      "pml": {
+        "requested": "ucx",
+        "source": "environment",
+        "selection": "unverified",
+        "conflict": null
+      },
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "allocated_nodes": 2,
+      "ranks_per_node": "4(x2)",
+      "nodes": [
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "hostname": "sdumont8054",
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        },
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "hostname": "sdumont8055",
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        }
+      ],
+      "inherited": {},
+      "net_devices": null,
+      "diagnostics": []
+    },
+    "exclusions": []
+  }
+}

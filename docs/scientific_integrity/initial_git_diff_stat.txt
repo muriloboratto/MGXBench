@@ -1,0 +1,30 @@
+ .gitignore                                         |  26 -
+ 1D-row-block/mmb.cu                                | 539 +++++++------
+ 1D-row-block/mulmat_kernel.cu                      | 254 +++----
+ 2D-block-matrix/mmb.cu                             | 405 ++++++----
+ 2D-block-matrix/mulmat_kernel.cu                   | 253 +++----
+ 2D-block-matrix/tests/test_gemm.cu                 |  95 ---
+ CMakeLists.txt                                     | 306 +++++++-
+ README.md                                          |   4 -
+ autotuning/memory.py                               | 305 +++++++-
+ autotuning/predictive.py                           | 842 +++++++++++++++++----
+ benchmark.py                                       | 358 ++++++++-
+ configuration/plot_benchmark.py                    |  35 +-
+ configuration/plot_nsys_stats.py                   |   8 +-
+ configuration/sample_gpu_telemetry.py              | 102 ++-
+ examples/environment.json                          |  13 -
+ img/1D.png                                         | Bin 1865119 -> 0 bytes
+ img/2D.png                                         | Bin 1767400 -> 0 bytes
+ pytest.ini                                         |   2 +-
+ .../jupiter/slurm-memory-cublas-jupiter-16GPUs.sh  | 197 -----
+ slurm/jupiter/slurm-memory-cublas-jupiter-1GPU.sh  | 197 -----
+ slurm/jupiter/slurm-memory-cublas-jupiter-4GPUs.sh | 198 -----
+ slurm/jupiter/slurm-memory-cublas-jupiter-8GPUs.sh | 198 -----
+ slurm/jureca/slurm-memory-cublas-jureca-1GPU.sh    | 188 -----
+ slurm/sdumont/plan_campaign.py                     | 379 ----------
+ slurm/sdumont/slurm-environment-sdumont.sh         | 402 ----------
+ slurm/sdumont/slurm-memory-cublas-sdumont-8GPUs.sh |  14 +-
+ tests/test_energy_integration.py                   |  19 +
+ tests/test_workflow.py                             |  14 +
+ tools/profile_rank.sh                              |  14 +-
+ 29 files changed, 2452 insertions(+), 2915 deletions(-)

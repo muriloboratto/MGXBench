@@ -1,3 +1,6 @@
+#include "../common/checked_arithmetic.hpp"
+#include <algorithm>
+#include <cmath>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -21,12 +24,13 @@
 namespace {
 void mgxCublasCheck(cublasStatus_t status, const char *operation) {
     if (status == CUBLAS_STATUS_SUCCESS) return;
-    fprintf(stderr, "MGXBench: %s failed, cuBLAS status=%d\n",
-            operation, (int)status);
-    fflush(stderr);
     int initialized = 0, finalized = 0;
     MPI_Initialized(&initialized);
     if (initialized) MPI_Finalized(&finalized);
+    int rank = -1;
+    if (initialized && !finalized) MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+    fprintf(stderr, "CUDA_ERROR: cuBLAS rank=%d %s failed, status=%d\n", rank, operation, (int)status);
+    fflush(stderr);
     if (initialized && !finalized) MPI_Abort(MPI_COMM_WORLD, 2);
     abort();
 }
@@ -40,7 +44,7 @@ struct MgxCublasHandle {
         mgxCublasCheck(cublasSetPointerMode(handle, CUBLAS_POINTER_MODE_HOST),
                        "cublasSetPointerMode");
     }
-    ~MgxCublasHandle() { cublasDestroy(handle); }
+    ~MgxCublasHandle() { mgxCublasCheck(cublasDestroy(handle), "cublasDestroy"); }
 };
 
 MgxCublasHandle &mgxHandle() {
@@ -57,9 +61,40 @@ void mgxDgemm(const double *a, const double *b, double *c,
     const double alpha = 1.0;
     // Row-major C=A*B is column-major C^T=B^T*A^T.
     // Keep the original row strides, including padded/offset A panels.
-    mgxCublasCheck(cublasDgemm(state.handle, CUBLAS_OP_N, CUBLAS_OP_N,
-                              n, m, k, &alpha, b, ldb, a, lda,
-                              &beta, c, ldc), "cublasDgemm");
+    constexpr int max_int = std::numeric_limits<int>::max();
+    const auto rows_in_int_span = [max_int](int stride, int columns) {
+        return 1 + (max_int - columns) / stride;
+    };
+    const int row_limit = std::min(rows_in_int_span(lda, k), rows_in_int_span(ldc, n));
+    const int k_limit = rows_in_int_span(ldb, n);
+    if (m <= row_limit && k <= k_limit) {
+        mgxCublasCheck(cublasDgemm(state.handle, CUBLAS_OP_N, CUBLAS_OP_N,
+                                  n, m, k, &alpha, b, ldb, a, lda,
+                                  &beta, c, ldc), "cublasDgemm");
+        return;
+    }
+#if CUDA_VERSION >= 12000
+    mgxCublasCheck(cublasDgemm_64(state.handle, CUBLAS_OP_N, CUBLAS_OP_N,
+                                 n, m, k, &alpha, b, ldb, a, lda,
+                                 &beta, c, ldc), "cublasDgemm_64");
+#else
+    // Keep every address relative to its tile inside the signed int range.
+    for (int row = 0; row < m;) {
+        const int rows = std::min(row_limit, m - row);
+        const double *a_row = a + static_cast<size_t>(row) * lda;
+        double *c_row = c + static_cast<size_t>(row) * ldc;
+        for (int offset = 0; offset < k;) {
+            const int width = std::min(k_limit, k - offset);
+            const double *b_panel = b + static_cast<size_t>(offset) * ldb;
+            const double panel_beta = offset ? 1.0 : beta;
+            mgxCublasCheck(cublasDgemm(state.handle, CUBLAS_OP_N, CUBLAS_OP_N,
+                                      n, rows, width, &alpha, b_panel, ldb, a_row + offset, lda,
+                                      &panel_beta, c_row, ldc), "cublasDgemm tile");
+            offset += width;
+        }
+        row += rows;
+    }
+#endif
 }
 } // namespace
 #endif
@@ -93,15 +128,15 @@ void mgxSetComputeBackend(const char *backend) {
 
 __global__ void simpleMultiply(double *a, double *b, double *c, int n)
 {
-    const int row = blockIdx.y * blockDim.y + threadIdx.y;
-    const int col = blockIdx.x * blockDim.x + threadIdx.x;
+    const size_t row = static_cast<size_t>(blockIdx.y) * blockDim.y + threadIdx.y;
+    const size_t col = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 
     if (row < n && col < n) 
     {
         double sum = 0.0;
 
         for (int i = 0; i < n; ++i)
-            sum += a[row * n + i] * b[i * n + col];
+            sum += a[row * n + i] * b[static_cast<size_t>(i) * n + col];
 
         c[row * n + col] = sum;
     }
@@ -118,17 +153,17 @@ __global__ void sharedABMultiply(double *a, double *b, double *c, int m, int n, 
     double *aTile = (double *)shared_memory_space;
     double *bTile = (double *)&shared_memory_space[w * w * sizeof(double)];
 
-    const int row = blockIdx.y * blockDim.y + threadIdx.y;
-    const int col = blockIdx.x * blockDim.x + threadIdx.x;
+    const size_t row = static_cast<size_t>(blockIdx.y) * blockDim.y + threadIdx.y;
+    const size_t col = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
 
     double sum = 0.0;
 
-    const int num_tiles = (k + w - 1) / w;
+    const int num_tiles = k / w + (k % w != 0);
 
     for (int tile = 0; tile < num_tiles; ++tile) 
     {
-        const int a_col = tile * w + threadIdx.x;
-        const int b_row = tile * w + threadIdx.y;
+        const size_t a_col = static_cast<size_t>(tile) * w + threadIdx.x;
+        const size_t b_row = static_cast<size_t>(tile) * w + threadIdx.y;
 
         if (row < m && a_col < k)
             aTile[threadIdx.y * w + threadIdx.x] =
@@ -167,7 +202,7 @@ void ABMultiply(double *a, double *b, double *c, int m, int n, int k, int lda, i
     }
 #endif
     dim3 block(w, w);
-    dim3 grid((n + w - 1) / w, (m + w - 1) / w);
+    dim3 grid(mgx::ceil_div(n, w), mgx::ceil_div(m, w));
 
     sharedABMultiply<<< grid, block, 2 * w * w * sizeof(double)>>>(a, b, c, m, n, k, lda, ldb, ldc, w);
 }
@@ -189,26 +224,26 @@ __global__ void sharedABMultiplyAccumulate(const double *a,
     double *aTile = (double *)shared_memory_space;
     double *bTile = (double *)&shared_memory_space[w * w * sizeof(double)];
 
-    const int row = blockIdx.y * blockDim.y + threadIdx.y;
-    const int col = blockIdx.x * blockDim.x + threadIdx.x;
+    const size_t row = static_cast<size_t>(blockIdx.y) * blockDim.y + threadIdx.y;
+    const size_t col = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
     double partial = 0.0;
 
-    const int num_tiles = (k_chunk + w - 1) / w;
+    const int num_tiles = k_chunk / w + (k_chunk % w != 0);
     
     for (int tile = 0; tile < num_tiles; ++tile) 
     {
-        const int kk_a = tile * w + threadIdx.x;
-        const int kk_b = tile * w + threadIdx.y;
+        const size_t kk_a = static_cast<size_t>(tile) * w + threadIdx.x;
+        const size_t kk_b = static_cast<size_t>(tile) * w + threadIdx.y;
 
-        if (row < m && kk_a < k_chunk && (k_offset + kk_a) < k_total)
+        if (row < m && kk_a < k_chunk && (static_cast<size_t>(k_offset) + kk_a) < k_total)
             aTile[threadIdx.y * w + threadIdx.x] =
-                a[(size_t)row * lda + k_offset + kk_a];
+                a[row * lda + k_offset + kk_a];
         else
             aTile[threadIdx.y * w + threadIdx.x] = 0.0;
 
         if (kk_b < k_chunk && col < n)
             bTile[threadIdx.y * w + threadIdx.x] =
-                b_chunk[(size_t)kk_b * ldb + col];
+                b_chunk[kk_b * ldb + col];
         else
             bTile[threadIdx.y * w + threadIdx.x] = 0.0;
 
@@ -219,7 +254,7 @@ __global__ void sharedABMultiplyAccumulate(const double *a,
     }
 
     if (row < m && col < n)
-        c[(size_t)row * ldc + col] += partial;
+        c[row * ldc + col] += partial;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -244,7 +279,7 @@ void ABMultiplyAccumulateAsync(const double *a, const double *b_chunk, double *c
     }
 #endif
     dim3 block(w, w);
-    dim3 grid((n + w - 1) / w, (m + w - 1) / w);
+    dim3 grid(mgx::ceil_div(n, w), mgx::ceil_div(m, w));
     sharedABMultiplyAccumulate<<<grid, block, 2 * w * w * sizeof(double), stream>>>(a, b_chunk, c, m, n, k_total, k_offset, k_chunk,
                                                                                     lda, ldb, ldc, w);
 }
@@ -254,63 +289,38 @@ void ABMultiplyAccumulateAsync(const double *a, const double *b_chunk, double *c
 ////////////////////////////////////////////////////////////////////////////////
 
 
-__global__ void validate_C_kernel(const double *C,
-                       size_t num_elements,
-                       double expected,
-                       double abs_tol,
-                       double rel_tol,
-                       unsigned long long *error_count,
-                       double *max_abs_error,
-                       double *max_rel_error)
+struct ValidationStats {
+    unsigned long long error_count;
+    double max_abs_error;
+    double max_rel_error;
+};
+
+__global__ void validate_C_kernel(const double *values, size_t num_elements,
+                                  double expected, double abs_tol, double rel_tol,
+                                  ValidationStats *stats)
 {
-    size_t idx = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
-
-    if (idx >= num_elements)
-        return;
-
-    double value = C[idx];
-    double abs_error = fabs(value - expected);
-    double rel_error = 0.0;
-
-    if (fabs(expected) > 0.0)
-        rel_error = abs_error / fabs(expected);
-
-    if ((abs_error > abs_tol) && (rel_error > rel_tol))
-        atomicAdd(error_count, 1ULL);
-
-    unsigned long long *addr_abs = (unsigned long long *)max_abs_error;
-    unsigned long long old_abs = *addr_abs;
-    unsigned long long assumed_abs;
-
-    do
-    {
-        assumed_abs = old_abs;
-
-        if (__longlong_as_double(assumed_abs) >= abs_error)
-            break;
-
-        old_abs = atomicCAS(addr_abs,
-                            assumed_abs,
-                            __double_as_longlong(abs_error));
-
-    } while (assumed_abs != old_abs);
-
-    unsigned long long *addr_rel = (unsigned long long *)max_rel_error;
-    unsigned long long old_rel = *addr_rel;
-    unsigned long long assumed_rel;
-
-    do
-    {
-        assumed_rel = old_rel;
-
-        if (__longlong_as_double(assumed_rel) >= rel_error)
-            break;
-
-        old_rel = atomicCAS(addr_rel,
-                            assumed_rel,
-                            __double_as_longlong(rel_error));
-
-    } while (assumed_rel != old_rel);
+    const size_t first = static_cast<size_t>(blockIdx.x) * blockDim.x + threadIdx.x;
+    const size_t stride = static_cast<size_t>(gridDim.x) * blockDim.x;
+    unsigned long long errors = 0;
+    double max_abs_error = 0.0;
+    double max_rel_error = 0.0;
+    for (size_t idx = first; idx < num_elements; idx += stride) {
+        const double value = values[idx];
+        const bool finite = isfinite(value);
+        const double abs_error = finite ? fabs(value - expected) : INFINITY;
+        const double rel_error = expected != 0.0 ? abs_error / fabs(expected) : 0.0;
+        if (!finite || (abs_error > abs_tol && rel_error > rel_tol)) ++errors;
+        max_abs_error = fmax(max_abs_error, abs_error);
+        max_rel_error = fmax(max_rel_error, rel_error);
+    }
+    if (errors) atomicAdd(&stats->error_count, errors);
+    // Nonnegative doubles have the same order as their unsigned bit patterns.
+    if (max_abs_error > 0.0)
+        atomicMax(reinterpret_cast<unsigned long long *>(&stats->max_abs_error),
+                  static_cast<unsigned long long>(__double_as_longlong(max_abs_error)));
+    if (max_rel_error > 0.0)
+        atomicMax(reinterpret_cast<unsigned long long *>(&stats->max_rel_error),
+                  static_cast<unsigned long long>(__double_as_longlong(max_rel_error)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -325,67 +335,38 @@ int validate_matrix_C(const double *d_C,
                       double rel_tol,
                       int rank)
 {
-    size_t num_elements = (size_t)rows * (size_t)cols;
-
-    unsigned long long *d_error_count;
-    double *d_max_abs_error;
-    double *d_max_rel_error;
-
-    cudaMalloc((void **)&d_error_count, sizeof(unsigned long long));
-    cudaMalloc((void **)&d_max_abs_error, sizeof(double));
-    cudaMalloc((void **)&d_max_rel_error, sizeof(double));
-
-    cudaMemset(d_error_count, 0, sizeof(unsigned long long));
-    cudaMemset(d_max_abs_error, 0, sizeof(double));
-    cudaMemset(d_max_rel_error, 0, sizeof(double));
-
-    const int threads = 256;
-    size_t blocks = (num_elements + threads - 1) / threads;
-
-    validate_C_kernel<<<blocks, threads>>>(d_C,
-                                           num_elements,
-                                           expected,
-                                           abs_tol,
-                                           rel_tol,
-                                           d_error_count,
-                                           d_max_abs_error,
-                                           d_max_rel_error);
-
-    cudaError_t err = cudaGetLastError();
-
-    if (err != cudaSuccess)
-    {
-        fprintf(stderr,
-                "Rank %d: validation kernel error: %s\n",
-                rank,
-                cudaGetErrorString(err));
-
-        cudaFree(d_error_count);
-        cudaFree(d_max_abs_error);
-        cudaFree(d_max_rel_error);
+    size_t bytes;
+    if (rows <= 0 || cols <= 0 ||
+        !mgx::checked_matrix_bytes(rows, cols, sizeof(double), bytes)) {
+        fprintf(stderr, "Rank %d: invalid matrix span for validation\n", rank);
         return 0;
     }
-
-    cudaDeviceSynchronize();
-
-    unsigned long long error_count = 0;
-    double max_abs_error = 0.0;
-    double max_rel_error = 0.0;
-
-    cudaMemcpy(&error_count,
-               d_error_count,
-               sizeof(unsigned long long),
-               cudaMemcpyDeviceToHost);
-
-    cudaMemcpy(&max_abs_error,
-               d_max_abs_error,
-               sizeof(double),
-               cudaMemcpyDeviceToHost);
-
-    cudaMemcpy(&max_rel_error,
-               d_max_rel_error,
-               sizeof(double),
-               cudaMemcpyDeviceToHost);
+    const size_t num_elements = bytes / sizeof(double);
+    ValidationStats *device_stats = nullptr;
+    ValidationStats stats{};
+    auto status = cudaMalloc(reinterpret_cast<void **>(&device_stats), sizeof(stats));
+    if (status == cudaSuccess) status = cudaMemset(device_stats, 0, sizeof(stats));
+    if (status == cudaSuccess) {
+        constexpr size_t threads = 256;
+        const auto blocks = std::min(mgx::ceil_div(num_elements, threads), size_t{65535});
+        validate_C_kernel<<<static_cast<unsigned int>(blocks), threads>>>(
+            d_C, num_elements, expected, abs_tol, rel_tol, device_stats);
+        status = cudaGetLastError();
+    }
+    if (status == cudaSuccess)
+        status = cudaMemcpy(&stats, device_stats, sizeof(stats), cudaMemcpyDeviceToHost);
+    if (device_stats) {
+        const auto released = cudaFree(device_stats);
+        if (status == cudaSuccess) status = released;
+    }
+    if (status != cudaSuccess) {
+        fprintf(stderr, "%s: rank=%d CUDA validation failed: %s\n",
+                status == cudaErrorMemoryAllocation ? "GPU_OUT_OF_MEMORY" : "CUDA_ERROR", rank, cudaGetErrorString(status));
+        return 0;
+    }
+    const auto error_count = stats.error_count;
+    const auto max_abs_error = stats.max_abs_error;
+    const auto max_rel_error = stats.max_rel_error;
 
     if (rank == 0)
     {
@@ -410,9 +391,6 @@ int validate_matrix_C(const double *d_C,
         printf("============================================================\n");
     }
 
-    cudaFree(d_error_count);
-    cudaFree(d_max_abs_error);
-    cudaFree(d_max_rel_error);
 
     return (error_count == 0);
 }

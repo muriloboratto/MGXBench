@@ -1,0 +1,86 @@
+## main...origin/main
+ D .gitignore
+ M 1D-row-block/mmb.cu
+ M 1D-row-block/mulmat_kernel.cu
+ M 2D-block-matrix/mmb.cu
+ M 2D-block-matrix/mulmat_kernel.cu
+ D 2D-block-matrix/tests/test_gemm.cu
+ M CMakeLists.txt
+ M README.md
+ M autotuning/memory.py
+ M autotuning/predictive.py
+ M benchmark.py
+ M configuration/plot_benchmark.py
+ M configuration/plot_nsys_stats.py
+ M configuration/sample_gpu_telemetry.py
+ D examples/environment.json
+ D img/1D.png
+ D img/2D.png
+ M pytest.ini
+ D slurm/jupiter/slurm-memory-cublas-jupiter-16GPUs.sh
+ D slurm/jupiter/slurm-memory-cublas-jupiter-1GPU.sh
+ D slurm/jupiter/slurm-memory-cublas-jupiter-4GPUs.sh
+ D slurm/jupiter/slurm-memory-cublas-jupiter-8GPUs.sh
+ D slurm/jureca/slurm-memory-cublas-jureca-1GPU.sh
+ D slurm/sdumont/plan_campaign.py
+ D slurm/sdumont/slurm-environment-sdumont.sh
+ M slurm/sdumont/slurm-memory-cublas-sdumont-8GPUs.sh
+ M tests/test_energy_integration.py
+ M tests/test_workflow.py
+ M tools/profile_rank.sh
+?? .DS_Store
+?? .ipynb_checkpoints/
+?? advisor.py
+?? application_advisor/
+?? applications/
+?? autotuning/memory_constraints.py
+?? autotuning/models/.DS_Store
+?? autotuning/ucx.py
+?? common/
+?? configuration/runtime.py
+?? configuration/sample_multinode_gpu_telemetry.py
+?? dashboard/
+?? docs/
+?? experiments/.DS_Store
+?? experiments/JUPITER-GH200/
+?? experiments/JURECA-A100/
+?? experiments/SDUMONT-V100/
+?? slurm/.DS_Store
+?? slurm/jupiter/BASELINE_CAMPAIGN.md
+?? slurm/jupiter/CAMPAIGN.md
+?? slurm/jupiter/EVIDENCE_CAMPAIGN.md
+?? slurm/jupiter/baseline_campaign.py
+?? slurm/jupiter/baseline_job.sh
+?? slurm/jupiter/build_smoke.sbatch
+?? slurm/jupiter/campaign_environment.sh
+?? slurm/jupiter/campaign_evidence.py
+?? slurm/jupiter/compare_platforms.py
+?? slurm/jupiter/continue_baseline.sh
+?? slurm/jupiter/evidence_job.sh
+?? slurm/jupiter/follow_on.sh
+?? slurm/jupiter/jupiter_evidence.sh
+?? slurm/jupiter/jupiter_predictive.py
+?? slurm/jupiter/measured_objectives.py
+?? slurm/jupiter/predictive_job.sh
+?? slurm/jupiter/slurm-memory-cublas-jupiter-1GPU_ucx.sh
+?? slurm/jupiter/sync_campaign.py
+?? slurm/jureca/campaign_environment.sh
+?? slurm/jureca/deploy_campaign.sh
+?? slurm/jureca/slurm-memory-cublas-jureca-1GPU-ucx.sh
+?? slurm/jureca/submit_campaign.sh
+?? slurm/sdumont/ucx_campaign.py
+?? slurm/sdumont/ucx_job.sh
+?? tests/memory_model_fixture.cpp
+?? tests/test_auto_preflight.py
+?? tests/test_jupiter_evidence.py
+?? tests/test_jupiter_predictive.py
+?? tests/test_memory_preflight.py
+?? tests/test_mpi_large_count.cpp
+?? tests/test_nvshmem_memory.py
+?? tests/test_preflight_log_validator.py
+?? tests/test_runtime_diagnostics.py
+?? tests/test_sdumont_ucx_campaign.py
+?? tests/test_ucx_benchmark.py
+?? tests/test_ucx_predictive.py
+?? tests/test_ucx_runtime.py
+?? tools/validate_preflight_log.py

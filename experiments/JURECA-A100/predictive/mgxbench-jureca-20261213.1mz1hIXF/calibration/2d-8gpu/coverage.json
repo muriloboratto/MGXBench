@@ -1,0 +1,14 @@
+{
+  "experiment": "objective-support-calibration",
+  "ranks": 8,
+  "decomposition": "2d",
+  "allocation_id": "16005380",
+  "counts": {
+    "expected": 42,
+    "measured": 42
+  },
+  "missing": [],
+  "model": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/models/2d-8gpu.json",
+  "sha256": "26a152cb6192a3d45f82813c60fe6bad7855fc3637809a3bc5bb474a9cbf7036",
+  "classification": "MEASURED_CALIBRATION"
+}

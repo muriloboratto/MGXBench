@@ -1,0 +1,121 @@
+{
+  "discovery": {
+    "exit_code": 0,
+    "wall_seconds": 3.6130607360973954,
+    "directory": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466/discovery"
+  },
+  "smoke": [
+    {
+      "exit_code": 0,
+      "wall_seconds": 12.082995604723692,
+      "directory": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466/smoke-CCC",
+      "samples_s": [
+        0.022931553
+      ],
+      "report": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466/smoke-CCC/output/runs/20261214T170630.933232Z-eb3ee1da/benchmark.json",
+      "ucx": {
+        "configuration": {
+          "tls": null,
+          "rndv_rails": null,
+          "protocol": null
+        },
+        "pml": "ucx",
+        "environment": {},
+        "status": "rank-environment-verified",
+        "observed": {
+          "pml": {
+            "status": "unavailable"
+          },
+          "endpoint_configurations": [
+            "[1797267991.871885] [sdumont8046:3316889:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_1:1 rc_mlx5/mlx5_0:1 cuda_copy/cuda)",
+            "[1797267991.871856] [sdumont8046:3316890:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_0:1 rc_mlx5/mlx5_1:1 cuda_copy/cuda)",
+            "[1797267991.871843] [sdumont8046:3316888:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_0:1 rc_mlx5/mlx5_1:1 cuda_copy/cuda)",
+            "[1797267991.871870] [sdumont8046:3316893:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_1:1 rc_mlx5/mlx5_0:1 cuda_copy/cuda)",
+            "[1797267991.900622] [sdumont8046:3316889:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267991.900710] [sdumont8046:3316893:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267991.901617] [sdumont8046:3316888:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267991.901603] [sdumont8046:3316890:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267991.903980] [sdumont8046:3316888:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267991.903980] [sdumont8046:3316890:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267991.904080] [sdumont8046:3316893:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267991.904080] [sdumont8046:3316889:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267991.907389] [sdumont8046:3316893:a]      ucp_worker.c:1763 UCX  INFO    ep_cfg[5]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267991.907394] [sdumont8046:3316889:a]      ucp_worker.c:1763 UCX  INFO    ep_cfg[5]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)"
+          ],
+          "endpoint_configurations_truncated": false,
+          "rndv_rails": {
+            "status": "unavailable"
+          },
+          "protocol": {
+            "status": "unavailable"
+          },
+          "rank_environment_verified": true,
+          "rank_hosts": {
+            "0": "sdumont8046",
+            "1": "sdumont8046",
+            "2": "sdumont8046",
+            "3": "sdumont8046"
+          }
+        }
+      },
+      "library": "CCC"
+    },
+    {
+      "exit_code": 0,
+      "wall_seconds": 3.4272986287251115,
+      "directory": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466/smoke-XXX",
+      "samples_s": [
+        0.015660964
+      ],
+      "report": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466/smoke-XXX/output/runs/20261214T170637.474418Z-99d42eb7/benchmark.json",
+      "ucx": {
+        "configuration": {
+          "tls": null,
+          "rndv_rails": null,
+          "protocol": null
+        },
+        "pml": "ucx",
+        "environment": {},
+        "status": "rank-environment-verified",
+        "observed": {
+          "pml": {
+            "status": "unavailable"
+          },
+          "endpoint_configurations": [
+            "[1797267998.011189] [sdumont8046:3317021:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_0:1 rc_mlx5/mlx5_1:1 cuda_copy/cuda)",
+            "[1797267998.011191] [sdumont8046:3317023:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_0:1 rc_mlx5/mlx5_1:1 cuda_copy/cuda)",
+            "[1797267998.011586] [sdumont8046:3317022:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_1:1 rc_mlx5/mlx5_0:1 cuda_copy/cuda)",
+            "[1797267998.011572] [sdumont8046:3317026:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[2]: tag(self/memory0 cma/memory rc_mlx5/mlx5_1:1 rc_mlx5/mlx5_0:1 cuda_copy/cuda)",
+            "[1797267998.036946] [sdumont8046:3317023:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267998.036945] [sdumont8046:3317021:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267998.037773] [sdumont8046:3317026:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267998.037773] [sdumont8046:3317022:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[3]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267998.039144] [sdumont8046:3317021:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267998.039144] [sdumont8046:3317023:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_0:1 cuda_ipc/cuda)",
+            "[1797267998.039707] [sdumont8046:3317022:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267998.039700] [sdumont8046:3317026:0]      ucp_worker.c:1763 UCX  INFO    ep_cfg[4]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267998.042514] [sdumont8046:3317026:a]      ucp_worker.c:1763 UCX  INFO    ep_cfg[5]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)",
+            "[1797267998.042619] [sdumont8046:3317022:a]      ucp_worker.c:1763 UCX  INFO    ep_cfg[5]: tag(sysv/memory cma/memory rc_mlx5/mlx5_1:1 cuda_ipc/cuda)"
+          ],
+          "endpoint_configurations_truncated": false,
+          "rndv_rails": {
+            "status": "unavailable"
+          },
+          "protocol": {
+            "status": "unavailable"
+          },
+          "rank_environment_verified": true,
+          "rank_hosts": {
+            "0": "sdumont8046",
+            "1": "sdumont8046",
+            "2": "sdumont8046",
+            "3": "sdumont8046"
+          }
+        }
+      },
+      "library": "XXX"
+    }
+  ],
+  "cases": [],
+  "status": "SMOKE_PASSED"
+}

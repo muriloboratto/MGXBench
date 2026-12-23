@@ -1,0 +1,171 @@
+{
+  "metrics": {
+    "MAE (s)": 0.016212913771611066,
+    "RMSE (s)": 0.036770869488371744,
+    "MAPE (%)": 2.112409945183276,
+    "Median APE (%)": 1.4864519278108128,
+    "Top-1 accuracy (%)": 100,
+    "Top-3 accuracy (%)": 100,
+    "Selection regret (%)": 0.0,
+    "Calibration cost (s)": null,
+    "Prediction overhead (s)": 0.0001396669540554285,
+    "Search-space reduction (%)": 0.0
+  },
+  "pairs": [
+    {
+      "rank": 1,
+      "strategy": "YYY",
+      "GPUs": 8,
+      "predicted_s": 0.0246463539189447,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 0.025018237999999998,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.0003718840810552973,
+      "absolute_error_percent": 1.4864519278108128,
+      "measured_gpu_seconds": 0.20014590399999999,
+      "evidence": [
+        {
+          "path": "YYY/runs/20261214T184617.718315Z-81bfca09/benchmark.json",
+          "sha256": "aba8ad625ef1d309c25540c6b0960a77d42d07c2648e3a36a3f8c9f4cd8e691b",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184617.718315Z-81bfca09",
+          "median_s": 0.025018237999999998,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 2,
+      "strategy": "MMM",
+      "GPUs": 8,
+      "predicted_s": 0.027137844262528604,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 0.0276264855,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.0004886412374713947,
+      "absolute_error_percent": 1.7687419468227137,
+      "measured_gpu_seconds": 0.221011884,
+      "evidence": [
+        {
+          "path": "MMM/runs/20261214T184600.240557Z-adc49536/benchmark.json",
+          "sha256": "675a4dafc0f0c06d20c7a3a88afc3a9e1ae1ba240228061f31082b6e9bdf55a5",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184600.240557Z-adc49536",
+          "median_s": 0.0276264855,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 3,
+      "strategy": "XXX",
+      "GPUs": 8,
+      "predicted_s": 0.03843075147912553,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 0.038438967000000004,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 8.215520874474413e-06,
+      "absolute_error_percent": 0.021372897129296978,
+      "measured_gpu_seconds": 0.30751173600000004,
+      "evidence": [
+        {
+          "path": "XXX/runs/20261214T184640.610802Z-9c2eec0a/benchmark.json",
+          "sha256": "32658eddf62e0444f27f2b839ad8417f3565dc9fea5f6a7ffb3d8f9999ae88fb",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184640.610802Z-9c2eec0a",
+          "median_s": 0.038438967000000004,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 4,
+      "strategy": "CCC",
+      "GPUs": 8,
+      "predicted_s": 0.04027128625358422,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 0.040580721,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.00030943474641578067,
+      "absolute_error_percent": 0.762516630534437,
+      "measured_gpu_seconds": 0.324645768,
+      "evidence": [
+        {
+          "path": "CCC/runs/20261214T184627.434061Z-c8ef9ac7/benchmark.json",
+          "sha256": "0e697d05fc12dab8f07bf5dc1d73eb22cf9a1d743f5f80474e5bca130a5f41f2",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184627.434061Z-c8ef9ac7",
+          "median_s": 0.040580721,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 5,
+      "strategy": "NNN",
+      "GPUs": 8,
+      "predicted_s": 0.18395880311017612,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 0.191260337,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.00730153388982388,
+      "absolute_error_percent": 3.817589158500688,
+      "measured_gpu_seconds": 1.530082696,
+      "evidence": [
+        {
+          "path": "NNN/runs/20261214T184651.150904Z-bfa96fc0/benchmark.json",
+          "sha256": "9148bc881ed8135b98545e7630941c37c1b2035b0e067af859e16e5727a450a3",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184651.150904Z-bfa96fc0",
+          "median_s": 0.191260337,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 6,
+      "strategy": "WWW",
+      "GPUs": 8,
+      "predicted_s": 1.4931435510377715,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 1.5015055460000002,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.00836199496222867,
+      "absolute_error_percent": 0.5569073643787039,
+      "measured_gpu_seconds": 12.012044368000002,
+      "evidence": [
+        {
+          "path": "WWW/runs/20261214T184710.756262Z-42811ced/benchmark.json",
+          "sha256": "0dab04abe73a0d94715768b7e59de04fe2680b63c247eb65ddbc46aec38ad387",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184710.756262Z-42811ced",
+          "median_s": 1.5015055460000002,
+          "provenance": "MEASURED"
+        }
+      ]
+    },
+    {
+      "rank": 7,
+      "strategy": "SSS",
+      "GPUs": 8,
+      "predicted_s": 1.613113447963408,
+      "forecast_provenance": "PREDICTED",
+      "measured_s": 1.516464756,
+      "measurement_provenance": "MEASURED",
+      "absolute_error_s": 0.09664869196340797,
+      "absolute_error_percent": 6.373289691106279,
+      "measured_gpu_seconds": 12.131718048,
+      "evidence": [
+        {
+          "path": "SSS/runs/20261214T184729.808222Z-bb8d8056/benchmark.json",
+          "sha256": "c1e284859789b4038343308bbf0403515ac3f9ab4022985da5cffd8e0ed2c821",
+          "allocation_id": "11786584",
+          "run_id": "20261214T184729.808222Z-bb8d8056",
+          "median_s": 1.516464756,
+          "provenance": "MEASURED"
+        }
+      ]
+    }
+  ],
+  "rejected": {}
+}

@@ -1,0 +1,91 @@
+{
+  "platform": "jureca",
+  "allocation_id": "16005384",
+  "n": 32768,
+  "classification": "MEASURED",
+  "rows": [
+    {
+      "library": "MMM",
+      "size": 32768,
+      "median_s": 14.012565113,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/MMM/runs/20261214T122123.577852Z-3775a804/benchmark.json",
+      "source_sha256": "d936d2cb2f6bb7a60856177b450cd7b135811de1acba8f0c0975402ecd051cbf",
+      "output_distribution": "root"
+    },
+    {
+      "library": "YYY",
+      "size": 32768,
+      "median_s": 8.040635169,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/YYY/runs/20261214T122539.643656Z-de41eaf0/benchmark.json",
+      "source_sha256": "0eeccea76b16e132d8a5a6193fcc2f392c49cd2a64321d72ef46c761dd9e0402",
+      "output_distribution": "root"
+    },
+    {
+      "library": "CCC",
+      "size": 32768,
+      "median_s": 1.4008695375,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/CCC/runs/20261214T122854.580306Z-e37b7d29/benchmark.json",
+      "source_sha256": "3c5bc8cc57688f9723a4adc0adf4501b4586b48ea5d27098d4a22eb8e0a9ed8d",
+      "output_distribution": "root"
+    },
+    {
+      "library": "XXX",
+      "size": 32768,
+      "median_s": 1.0773048215,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/XXX/runs/20261214T123039.505294Z-6aa4923a/benchmark.json",
+      "source_sha256": "04c795979e709db71b0f711f9dea4b5b872c320d50ca610138be6debd542d9cc",
+      "output_distribution": "root"
+    },
+    {
+      "library": "NNN",
+      "size": 32768,
+      "median_s": 1.406673208,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/NNN/runs/20261214T123221.225365Z-482616f3/benchmark.json",
+      "source_sha256": "b3775ac0084fd27153fc88d46b51bbe3d19f487b8e250088508e24f5403a670b",
+      "output_distribution": "replicated"
+    },
+    {
+      "library": "WWW",
+      "size": 32768,
+      "median_s": 1.124406203,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/WWW/runs/20261214T123416.708855Z-036506d2/benchmark.json",
+      "source_sha256": "d6c761aee403cd717adc11985d1cb52fda61d86aca6b9ca0bb9a680cf8d1336a",
+      "output_distribution": "root"
+    },
+    {
+      "library": "SSS",
+      "size": 32768,
+      "median_s": 0.9608463780000001,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/SSS/runs/20261214T123625.587552Z-7b307abe/benchmark.json",
+      "source_sha256": "b299bccccd44916f89563031b924dd7927db761401e0ad5542398e094bc2db6e",
+      "output_distribution": "distributed"
+    }
+  ],
+  "failures": [],
+  "fastest_measured_by_output_distribution": {
+    "distributed": {
+      "library": "SSS",
+      "size": 32768,
+      "median_s": 0.9608463780000001,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/SSS/runs/20261214T123625.587552Z-7b307abe/benchmark.json",
+      "source_sha256": "b299bccccd44916f89563031b924dd7927db761401e0ad5542398e094bc2db6e",
+      "output_distribution": "distributed"
+    },
+    "root": {
+      "library": "XXX",
+      "size": 32768,
+      "median_s": 1.0773048215,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/XXX/runs/20261214T123039.505294Z-6aa4923a/benchmark.json",
+      "source_sha256": "04c795979e709db71b0f711f9dea4b5b872c320d50ca610138be6debd542d9cc",
+      "output_distribution": "root"
+    },
+    "replicated": {
+      "library": "NNN",
+      "size": 32768,
+      "median_s": 1.406673208,
+      "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/ground-truth/EXP-06/16005384/NNN/runs/20261214T123221.225365Z-482616f3/benchmark.json",
+      "source_sha256": "b3775ac0084fd27153fc88d46b51bbe3d19f487b8e250088508e24f5403a670b",
+      "output_distribution": "replicated"
+    }
+  }
+}

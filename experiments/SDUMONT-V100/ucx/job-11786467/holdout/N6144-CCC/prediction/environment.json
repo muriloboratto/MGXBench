@@ -1,0 +1,11 @@
+{
+  "UCX_TLS": null,
+  "UCX_MAX_RNDV_RAILS": null,
+  "UCX_PROTO_ENABLE": null,
+  "UCX_LOG_LEVEL": null,
+  "UCX_NET_DEVICES": null,
+  "OMPI_MCA_pml": "ucx",
+  "OMPI_MCA_pml_base_verbose": null,
+  "LOADEDMODULES": "xpmem/2.6.5_sequana:ucx/1.13+cuda-11.2_sequana:gcc/9.3_sequana:openmpi/gnu/4.1.4+cuda-11.2_sequana:cuda/11.2_sequana:nccl/2.13_cuda-11.2_sequana:nvshmem/3.1.7_cuda-11.2_sequana:anaconda3/2020.07_sequana:cmake/3.30.3_sequana",
+  "CUDA_VISIBLE_DEVICES": "0,1,2,3"
+}

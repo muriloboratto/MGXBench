@@ -1,0 +1,43 @@
+{
+  "platform": "sdumont",
+  "job_id": "11786635",
+  "ranks": 8,
+  "nodes": 2,
+  "node_list": "sdumont[8054-8055]",
+  "partition": "sequana_gpu_dev",
+  "settings": {
+    "output": "/scratch/treinamento/murilo.boratto2/mgxbench-followon.tx91Xljm/ucx/job-11786635",
+    "build_dir": "/scratch/treinamento/murilo.boratto2/mgxbench-followon.tx91Xljm/source/build",
+    "launcher": "mpirun",
+    "launcher_args": "",
+    "decomposition": "2d",
+    "grid_rows": 2,
+    "grid_cols": 4,
+    "summa_bk": 256,
+    "calibration_sizes": [
+      2048,
+      4096
+    ],
+    "holdout_sizes": [
+      3072
+    ],
+    "libraries": [
+      "CCC",
+      "XXX"
+    ],
+    "smoke_size": 1024,
+    "smoke_only": false,
+    "calibration_only": false,
+    "calibration_model": "/scratch/treinamento/murilo.boratto2/mgxbench-followon.tx91Xljm/ucx/job-11786628/calibration.json",
+    "warmup": 0,
+    "repeats": 2,
+    "blocks": 2,
+    "max_regret_percent": null,
+    "memory_preflight": "auto"
+  },
+  "acceptance": {
+    "required_cases": 2,
+    "max_regret_percent": null,
+    "must_validate_all_trials": true
+  }
+}

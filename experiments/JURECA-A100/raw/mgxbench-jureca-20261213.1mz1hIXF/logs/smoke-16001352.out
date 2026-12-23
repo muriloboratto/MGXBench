@@ -1,0 +1,175 @@
+-- The CXX compiler identification is GNU 14.3.0
+-- The CUDA compiler identification is NVIDIA 13.0.48 with host compiler GNU 14.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /p/software/default/stages/2026/software/GCCcore/14.3.0/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Detecting CUDA compiler ABI info
+-- Detecting CUDA compiler ABI info - done
+-- Check for working CUDA compiler: /p/software/default/stages/2026/software/CUDA/13/bin/nvcc - skipped
+-- Detecting CUDA compile features
+-- Detecting CUDA compile features - done
+-- Found CUDAToolkit: /p/software/default/stages/2026/software/CUDA/13/targets/x86_64-linux/include;/p/software/default/stages/2026/software/CUDA/13/targets/x86_64-linux/include/cccl (found version "13.0.48")
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Found MPI_CXX: /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so (found version "3.1")
+-- Found MPI: TRUE (found version "3.1") found components: CXX
+-- Performing Test MGXBENCH_MPI_LARGE_COUNT_FOUND
+-- Performing Test MGXBENCH_MPI_LARGE_COUNT_FOUND - Failed
+-- ========================================
+-- MGXBench Build Configuration
+-- ========================================
+-- CUDA Architecture   : 80
+-- C++ Standard        : 17
+-- CUDA C++ Standard   : 17
+-- CUDA Toolkit        : 13.0.48
+-- CUDA Compiler       : NVIDIA
+-- CUDA Compiler Ver.  : 13.0.48
+-- MPI CXX Compiler    : /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/bin/mpicxx
+-- MPI large counts    : 0
+-- NCCL Library        : /p/software/default/stages/2026/software/NCCL/default-GCCcore-14.3.0-CUDA-13/lib/libnccl.so
+-- NVSHMEM Host        : /p/software/default/stages/2026/software/NVSHMEM/3.3.20-gompi-2025b-CUDA-13/lib/libnvshmem_host.so
+-- NVSHMEM Device      : /p/software/default/stages/2026/software/NVSHMEM/3.3.20-gompi-2025b-CUDA-13/lib/libnvshmem_device.a
+-- 1D/2D cuBLAS support: ON
+-- NVCC suppress #177  : OFF
+-- Runtime default     : CUDA tiled
+-- ========================================
+-- Configuring done (9.4s)
+-- Generating done (0.1s)
+-- Build files have been written to: /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/build
+[ 12%] Building CUDA object CMakeFiles/mm_1d.dir/1D-row-block/mmb.cu.o
+[ 25%] Building CUDA object CMakeFiles/mm_2d.dir/2D-block-matrix/mulmat_kernel.cu.o
+[ 50%] Building CUDA object CMakeFiles/mm_2d.dir/2D-block-matrix/mmb.cu.o
+[ 50%] Building CUDA object CMakeFiles/mm_1d.dir/1D-row-block/mulmat_kernel.cu.o
+[ 62%] Linking CUDA device code CMakeFiles/mm_2d.dir/cmake_device_link.o
+[ 75%] Linking CUDA device code CMakeFiles/mm_1d.dir/cmake_device_link.o
+[ 87%] Linking CUDA executable mm_2d
+[100%] Linking CUDA executable mm_1d
+[100%] Built target mm_2d
+[100%] Built target mm_1d
+
+MGXBench — Multi-GPU Execution Benchmark
+Running 1D matrix multiplication, N=4096, GPUs=1, memory=explicit
+
+[MMM] MPI-SYNC               run 1/1        
+[CCC] CUDA-AWARE-SYNC        run 1/1        
+[NNN] NCCL-ASYNC             run 1/1        
+[WWW] NVSHMEM-CHUNKED-SYNC   run 1/1        
+[SSS] NVSHMEM-ASYNC          run 1/1        
+
+===========================================================================================
+                          MGXBench | Multi-GPU Execution Benchmark                         
+===========================================================================================
+Workload: Distributed Matrix Multiplication | Decomposition: 1D
+Matrix: 4096 x 4096 | MPI ranks / GPUs: 1 | Warmups: 0 | Repeats: 1
+Memory allocation: explicit
+-------------------------------------------------------------------------------------------
+Rank  Code  Communication backend    Mean (s)      GFLOP/s   Speedup   Status
+-------------------------------------------------------------------------------------------
+   1  WWW   NVSHMEM-CHUNKED-SYNC     0.052894      2598.40     1.74x     PASS
+   2  NNN   NCCL-ASYNC               0.068076      2018.91     1.35x     PASS
+   3  CCC   CUDA-AWARE-SYNC          0.068221      2014.62     1.35x     PASS
+   4  SSS   NVSHMEM-ASYNC            0.071670      1917.68     1.28x     PASS
+   5  MMM   MPI-SYNC                 0.091775      1497.57     1.00x     PASS
+-------------------------------------------------------------------------------------------
+Fastest result: WWW (NVSHMEM-CHUNKED-SYNC) | 0.052894 s | 2598.40 GFLOP/s
+Validated: 5/5 | Failed: 0 | Skipped: 0
+Metric: application-reported computation/communication time (MPI_Wtime).
+GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.
+Results: /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/1d/cuda/runs/20261213T122853.422499Z-c22cb4e4/benchmark.csv | /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/1d/cuda/runs/20261213T122853.422499Z-c22cb4e4/benchmark.json
+===========================================================================================
+
+MGXBench — Multi-GPU Execution Benchmark
+Running 1D matrix multiplication, N=4096, GPUs=1, memory=explicit
+
+[MMM] MPI-SYNC               run 1/1        
+[CCC] CUDA-AWARE-SYNC        run 1/1        
+[NNN] NCCL-ASYNC             run 1/1        
+[WWW] NVSHMEM-CHUNKED-SYNC   run 1/1        
+[SSS] NVSHMEM-ASYNC          run 1/1        
+
+===========================================================================================
+                          MGXBench | Multi-GPU Execution Benchmark                         
+===========================================================================================
+Workload: Distributed Matrix Multiplication | Decomposition: 1D
+Matrix: 4096 x 4096 | MPI ranks / GPUs: 1 | Warmups: 0 | Repeats: 1
+Memory allocation: explicit
+-------------------------------------------------------------------------------------------
+Rank  Code  Communication backend    Mean (s)      GFLOP/s   Speedup   Status
+-------------------------------------------------------------------------------------------
+   1  WWW   NVSHMEM-CHUNKED-SYNC     0.038136      3603.91     2.38x     PASS
+   2  SSS   NVSHMEM-ASYNC            0.038161      3601.52     2.38x     PASS
+   3  NNN   NCCL-ASYNC               0.040986      3353.29     2.22x     PASS
+   4  CCC   CUDA-AWARE-SYNC          0.041161      3339.05     2.21x     PASS
+   5  MMM   MPI-SYNC                 0.090904      1511.92     1.00x     PASS
+-------------------------------------------------------------------------------------------
+Fastest result: WWW (NVSHMEM-CHUNKED-SYNC) | 0.038136 s | 3603.91 GFLOP/s
+Validated: 5/5 | Failed: 0 | Skipped: 0
+Metric: application-reported computation/communication time (MPI_Wtime).
+GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.
+Results: /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/1d/cublas/runs/20261213T122908.059278Z-d4c0b8e4/benchmark.csv | /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/1d/cublas/runs/20261213T122908.059278Z-d4c0b8e4/benchmark.json
+===========================================================================================
+
+MGXBench — Multi-GPU Execution Benchmark
+Running 2D matrix multiplication, N=4096, GPUs=1, memory=explicit
+
+[MMM] MPI-SYNC               run 1/1        
+[CCC] CUDA-AWARE-SYNC        run 1/1        
+[NNN] NCCL-ASYNC             run 1/1        
+[WWW] NVSHMEM-CHUNKED-SYNC   run 1/1        
+[SSS] NVSHMEM-ASYNC          run 1/1        
+
+===========================================================================================
+                          MGXBench | Multi-GPU Execution Benchmark                         
+===========================================================================================
+Workload: Distributed Matrix Multiplication | Decomposition: 2D
+Matrix: 4096 x 4096 | MPI ranks / GPUs: 1 | Warmups: 0 | Repeats: 1
+Memory allocation: explicit
+-------------------------------------------------------------------------------------------
+Rank  Code  Communication backend    Mean (s)      GFLOP/s   Speedup   Status
+-------------------------------------------------------------------------------------------
+   1  NNN   NCCL-ASYNC               0.084213      1632.04     1.00x     PASS
+   2  MMM   MPI-SYNC                 0.084437      1627.70     1.00x     PASS
+   3  CCC   CUDA-AWARE-SYNC          0.085230      1612.57     0.99x     PASS
+   4  WWW   NVSHMEM-CHUNKED-SYNC     0.109880      1250.81     0.77x     PASS
+   5  SSS   NVSHMEM-ASYNC            0.115915      1185.69     0.73x     PASS
+-------------------------------------------------------------------------------------------
+Fastest result: NNN (NCCL-ASYNC) | 0.084213 s | 1632.04 GFLOP/s
+Validated: 5/5 | Failed: 0 | Skipped: 0
+Metric: application-reported computation/communication time (MPI_Wtime).
+GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.
+Results: /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/2d/cuda/runs/20261213T122922.606502Z-6319a634/benchmark.csv | /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/2d/cuda/runs/20261213T122922.606502Z-6319a634/benchmark.json
+===========================================================================================
+
+MGXBench — Multi-GPU Execution Benchmark
+Running 2D matrix multiplication, N=4096, GPUs=1, memory=explicit
+
+[MMM] MPI-SYNC               run 1/1        
+[CCC] CUDA-AWARE-SYNC        run 1/1        
+[NNN] NCCL-ASYNC             run 1/1        
+[WWW] NVSHMEM-CHUNKED-SYNC   run 1/1        
+[SSS] NVSHMEM-ASYNC          run 1/1        
+
+===========================================================================================
+                          MGXBench | Multi-GPU Execution Benchmark                         
+===========================================================================================
+Workload: Distributed Matrix Multiplication | Decomposition: 2D
+Matrix: 4096 x 4096 | MPI ranks / GPUs: 1 | Warmups: 0 | Repeats: 1
+Memory allocation: explicit
+-------------------------------------------------------------------------------------------
+Rank  Code  Communication backend    Mean (s)      GFLOP/s   Speedup   Status
+-------------------------------------------------------------------------------------------
+   1  NNN   NCCL-ASYNC               0.069573      1975.47     1.01x     PASS
+   2  MMM   MPI-SYNC                 0.070496      1949.60     1.00x     PASS
+   3  CCC   CUDA-AWARE-SYNC          0.078258      1756.22     0.90x     PASS
+   4  WWW   NVSHMEM-CHUNKED-SYNC     0.085622      1605.19     0.82x     PASS
+   5  SSS   NVSHMEM-ASYNC            0.085851      1600.91     0.82x     PASS
+-------------------------------------------------------------------------------------------
+Fastest result: NNN (NCCL-ASYNC) | 0.069573 s | 1975.47 GFLOP/s
+Validated: 5/5 | Failed: 0 | Skipped: 0
+Metric: application-reported computation/communication time (MPI_Wtime).
+GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.
+Results: /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/2d/cublas/runs/20261213T122937.909611Z-706c1af7/benchmark.csv | /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/smoke/2d/cublas/runs/20261213T122937.909611Z-706c1af7/benchmark.json
+===========================================================================================

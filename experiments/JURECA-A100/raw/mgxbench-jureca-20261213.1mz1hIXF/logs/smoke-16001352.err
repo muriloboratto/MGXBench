@@ -1,0 +1,6 @@
+/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/source/2D-block-matrix/mmb.cu(37): warning #177-D: function "fail" was declared but never referenced
+  static void fail(const char *message, int rank) {
+              ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+

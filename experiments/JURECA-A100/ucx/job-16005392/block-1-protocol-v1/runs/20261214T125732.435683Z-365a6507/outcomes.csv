@@ -1,0 +1,44 @@
+library,iteration,error,log,memory_requested,memory_effective,gpu_memory_total_bytes,gpu_memory_free_bytes,estimated_gpu_memory_bytes,estimated_peak_memory_bytes,estimated_host_memory_bytes,estimated_symmetric_heap_bytes,memory_pressure_percent,memory_capacity_class,oversubscription_supported,mpi_large_count_supported,mpi_large_count_required,mpi_chunking_enabled,execution_path,communication_backend,timeout_policy,timeout_seconds,failure_category,failure_phase,failure_reason
+CCC,-2,"launcher/application exit=143: 037eac6]
+[jrc0228:1056766] [ 9] /p/software/default/stages/2026/software/UCX/default-GCCcore-14.3.0/lib/libucp.so.0(ucp_worker_progress+0x5a)[0x14b639edca4a]
+[jrc0228:1056766] [10] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libopen-pal.so.80(opal_progress+0x33)[0x14b639f9ca33]
+[jrc0228:1056766] [11] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_request_default_wait_all+0x295)[0x14b663c11d35]
+[jrc0228:1056766] [12] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_coll_base_bcast_intra_basic_linear+0x11a)[0x14b663c7c87a]
+[jrc0228:1056766] [13] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_coll_tuned_bcast_intra_dec_fixed+0x3c)[0x14b663cb53cc]
+[jrc0228:1056766] [14] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(+0x1595ab)[0x14b663cd65ab]
+[jrc0228:1056766] [15] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(mca_coll_han_bcast_intra+0x4a8)[0x14b663cd6b78]
+[jrc0228:1056766] [16] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(MPI_Bcast+0x140)[0x14b663c272d0]
+[jrc0228:1056766] [17] /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/build/mm_1d[0x408360]
+[jrc0228:1056766] [18] /usr/lib64/libc.so.6(+0x2a610)[0x14b63a33b610]
+[jrc0228:1056766] [19] /usr/lib64/libc.so.6(__libc_start_main+0x80)[0x14b63a33b6c0]
+[jrc0228:1056766] [20] /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/build/mm_1d[0x40ae35]
+[jrc0228:1056766] *** End of error message ***
+srun: error: jrc0250: task 8: Aborted (core dumped)
+srun: error: jrc0250: tasks 9-11: Terminated
+srun: error: jrc0228: tasks 5-7: Terminated
+srun: error: jrc0228: task 4: Aborted (core dumped)
+srun: error: jrc0311: task 12: Aborted (core dumped)
+srun: error: jrc0311: tasks 13-15: Terminated
+srun: error: jrc0195: tasks 0-3: Terminated
+srun: Force Terminated StepId=16005392.46",/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/ucx/job-16005392/block-1-protocol-v1/runs/20261214T125732.435683Z-365a6507/1d_CCC_failed_-2.log,explicit,explicit,42434232320,41989505024,26843545624,26843545624,17179869184,0,63.9292,CONVENTIONAL,False,False,False,False,distributed,,fixed,600,UNKNOWN_ERROR,COMMUNICATION,"launcher/application exit=143: 037eac6]
+[jrc0228:1056766] [ 9] /p/software/default/stages/2026/software/UCX/default-GCCcore-14.3.0/lib/libucp.so.0(ucp_worker_progress+0x5a)[0x14b639edca4a]
+[jrc0228:1056766] [10] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libopen-pal.so.80(opal_progress+0x33)[0x14b639f9ca33]
+[jrc0228:1056766] [11] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_request_default_wait_all+0x295)[0x14b663c11d35]
+[jrc0228:1056766] [12] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_coll_base_bcast_intra_basic_linear+0x11a)[0x14b663c7c87a]
+[jrc0228:1056766] [13] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(ompi_coll_tuned_bcast_intra_dec_fixed+0x3c)[0x14b663cb53cc]
+[jrc0228:1056766] [14] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(+0x1595ab)[0x14b663cd65ab]
+[jrc0228:1056766] [15] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(mca_coll_han_bcast_intra+0x4a8)[0x14b663cd6b78]
+[jrc0228:1056766] [16] /p/software/default/stages/2026/software/OpenMPI/5.0.8-GCC-14.3.0/lib/libmpi.so.40(MPI_Bcast+0x140)[0x14b663c272d0]
+[jrc0228:1056766] [17] /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/build/mm_1d[0x408360]
+[jrc0228:1056766] [18] /usr/lib64/libc.so.6(+0x2a610)[0x14b63a33b610]
+[jrc0228:1056766] [19] /usr/lib64/libc.so.6(__libc_start_main+0x80)[0x14b63a33b6c0]
+[jrc0228:1056766] [20] /p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/build/mm_1d[0x40ae35]
+[jrc0228:1056766] *** End of error message ***
+srun: error: jrc0250: task 8: Aborted (core dumped)
+srun: error: jrc0250: tasks 9-11: Terminated
+srun: error: jrc0228: tasks 5-7: Terminated
+srun: error: jrc0228: task 4: Aborted (core dumped)
+srun: error: jrc0311: task 12: Aborted (core dumped)
+srun: error: jrc0311: tasks 13-15: Terminated
+srun: error: jrc0195: tasks 0-3: Terminated
+srun: Force Terminated StepId=16005392.46"

@@ -1,0 +1,396 @@
+{
+  "schema_version": 1,
+  "reference_root": "experiments/SDUMONT-V100/raw/campaign-20261211",
+  "references": {},
+  "rejected_references": [
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/1d/N1024/runs/20261211T204603.974170Z-4326ee2a/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/1d/N1536/runs/20261211T204624.690247Z-fe805b23/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/1d/N2048/runs/20261211T204645.238329Z-c1aa1e1c/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/1d/N3072/runs/20261211T204706.224596Z-808661c5/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/1d/N32768/runs/20261211T204358.937130Z-02d4f4a9/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/2d/N1024/runs/20261211T204728.014499Z-005b0c25/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/2d/N1536/runs/20261211T204748.485245Z-c119a1d8/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/2d/N2048/runs/20261211T204809.706618Z-9d913446/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782338/2d/N3072/runs/20261211T204831.556984Z-07d5f3c6/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/1d/N1024/runs/20261211T204943.249422Z-327d8d6a/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/1d/N1536/runs/20261211T205012.444397Z-86ff4f9f/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/1d/N2048/runs/20261211T205041.231719Z-c4cbc439/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/1d/N3072/runs/20261211T205110.373577Z-82a0777d/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/1d/N32768/runs/20261211T204910.227254Z-4f927eec/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/2d/N1024/runs/20261211T205140.537815Z-158bd866/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/2d/N1536/runs/20261211T205209.513221Z-a490022f/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/2d/N2048/runs/20261211T205237.978570Z-f1654733/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782366/2d/N3072/runs/20261211T205306.729794Z-21356e54/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/1d/N1024/runs/20261211T205443.565924Z-89b7d97c/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/1d/N1536/runs/20261211T205532.287679Z-812a4491/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/1d/N2048/runs/20261211T205616.343584Z-a841b6b9/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/1d/N3072/runs/20261211T205659.424748Z-c93c8bfe/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/1d/N32768/runs/20261211T205349.994465Z-ac805038/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/2d/N1024/runs/20261211T205743.424898Z-a2d903a1/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/2d/N1536/runs/20261211T205827.674727Z-bd22b632/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/2d/N2048/runs/20261211T205910.807266Z-3f8e0c7c/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782390/2d/N3072/runs/20261211T205952.692491Z-1603d9a3/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/1d/N1024/runs/20261211T213850.054446Z-e37f84e0/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/1d/N1536/runs/20261211T213930.366746Z-5c4f51e8/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/1d/N2048/runs/20261211T214011.149601Z-0b73136c/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/1d/N3072/runs/20261211T214053.006892Z-14cf0b86/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/1d/N32768/runs/20261211T213818.052493Z-9ec3fce7/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/2d/N1024/runs/20261211T214135.167537Z-76a57a9a/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/2d/N1536/runs/20261211T214214.977177Z-7925673c/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/2d/N2048/runs/20261211T214256.813271Z-4d2f573a/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    },
+    {
+      "source": "experiments/SDUMONT-V100/raw/campaign-20261211/11782571/2d/N3072/runs/20261211T214338.091242Z-3c06695e/benchmark.json",
+      "reason": "No independently measured comparable candidate"
+    }
+  ],
+  "scores": [],
+  "summaries": [
+    {
+      "method": "extrapolation",
+      "split": "independent-holdout",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "extrapolation",
+      "split": "rolling-origin",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "extrapolation",
+      "split": "interpolation",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "ml",
+      "split": "independent-holdout",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "ml",
+      "split": "rolling-origin",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "ml",
+      "split": "interpolation",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "physical",
+      "split": "independent-holdout",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "physical",
+      "split": "rolling-origin",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "physical",
+      "split": "interpolation",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "topology",
+      "split": "independent-holdout",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "topology",
+      "split": "rolling-origin",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "topology",
+      "split": "interpolation",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "AUTO",
+      "split": "independent-holdout",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "AUTO",
+      "split": "rolling-origin",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    },
+    {
+      "method": "AUTO",
+      "split": "interpolation",
+      "metrics": {
+        "mae_s": null,
+        "rmse_s": null,
+        "mape_percent": null,
+        "median_ape_percent": null,
+        "mpe_percent": null,
+        "folds": 0,
+        "matched_pairs": 0,
+        "top1_accuracy_percent": null,
+        "top3_accuracy_percent": null,
+        "selection_regret_percent": null
+      }
+    }
+  ],
+  "cost_scope": "Sum of recorded timed launch durations; warmups, setup, allocation and failed attempts excluded; full calibration/validation accounting unavailable",
+  "snapshot_sha256": "fa54143e9b665552920b329999282b85de42f701ac9756b17f347c1ec632bef0"
+}
