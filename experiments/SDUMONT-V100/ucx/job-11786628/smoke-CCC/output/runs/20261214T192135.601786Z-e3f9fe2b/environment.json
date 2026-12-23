@@ -1,0 +1,70 @@
+{
+  "hostname": "sdumont8046",
+  "platform": "Linux-4.18.0-477.27.1.el8_8.x86_64-x86_64-with-glibc2.10",
+  "python": "3.8.3",
+  "gpu": "Tesla V100-SXM2-32GB, GPU-3c03cbb9-3dbf-10a2-db75-da50a18314a9, 560.35.03, 32768 MiB\nTesla V100-SXM2-32GB, GPU-528259c7-25a4-731d-5e85-e0457358c7f1, 560.35.03, 32768 MiB\nTesla V100-SXM2-32GB, GPU-70a8008b-b293-5c8a-f048-1ecc6cd220fe, 560.35.03, 32768 MiB\nTesla V100-SXM2-32GB, GPU-9c974904-7c30-c0e3-c6f7-deed240c1935, 560.35.03, 32768 MiB",
+  "gpu_topology": "\u001b[4mGPU0\tGPU1\tGPU2\tGPU3\tNIC0\tNIC1\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nGPU0\t X \tNV2\tNV2\tNV2\tPIX\tSYS\t0-23\t0\t\tN/A\nGPU1\tNV2\t X \tNV2\tNV2\tPIX\tSYS\t0-23\t0\t\tN/A\nGPU2\tNV2\tNV2\t X \tNV2\tSYS\tPIX\t24-47\t1\t\tN/A\nGPU3\tNV2\tNV2\tNV2\t X \tSYS\tPIX\t24-47\t1\t\tN/A\nNIC0\tPIX\tPIX\tSYS\tSYS\t X \tSYS\t\t\t\t\nNIC1\tSYS\tSYS\tPIX\tPIX\tSYS\t X \t\t\t\t\n\nLegend:\n\n  X    = Self\n  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)\n  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node\n  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)\n  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)\n  PIX  = Connection traversing at most a single PCIe bridge\n  NV#  = Connection traversing a bonded set of # NVLinks\n\nNIC Legend:\n\n  NIC0: mlx5_0\n  NIC1: mlx5_1",
+  "gpu_inventory": [
+    {
+      "index": "0",
+      "name": "Tesla V100-SXM2-32GB",
+      "uuid": "GPU-3c03cbb9-3dbf-10a2-db75-da50a18314a9",
+      "driver_version": "560.35.03",
+      "memory_mib": "32768",
+      "pci_bus_id": "00000000:60:00.0"
+    },
+    {
+      "index": "1",
+      "name": "Tesla V100-SXM2-32GB",
+      "uuid": "GPU-528259c7-25a4-731d-5e85-e0457358c7f1",
+      "driver_version": "560.35.03",
+      "memory_mib": "32768",
+      "pci_bus_id": "00000000:61:00.0"
+    },
+    {
+      "index": "2",
+      "name": "Tesla V100-SXM2-32GB",
+      "uuid": "GPU-70a8008b-b293-5c8a-f048-1ecc6cd220fe",
+      "driver_version": "560.35.03",
+      "memory_mib": "32768",
+      "pci_bus_id": "00000000:88:00.0"
+    },
+    {
+      "index": "3",
+      "name": "Tesla V100-SXM2-32GB",
+      "uuid": "GPU-9c974904-7c30-c0e3-c6f7-deed240c1935",
+      "driver_version": "560.35.03",
+      "memory_mib": "32768",
+      "pci_bus_id": "00000000:89:00.0"
+    }
+  ],
+  "library_versions": {
+    "nccl_header_version": "2.13.4",
+    "nccl_header_path": "/scratch/app_sequana/nccl/2.13_cuda-11.2/include/nccl.h",
+    "nvshmem_header_version": null,
+    "nvshmem_header_path": "/scratch/app/nvshem/3.1.7_cuda-11.2/include/nvshmem.h",
+    "note": "Header versions are compile-time hints, not proof of the dynamically loaded runtime versions."
+  },
+  "cuda": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2021 NVIDIA Corporation\nBuilt on Sun_Feb_14_21:12:58_PST_2021\nCuda compilation tools, release 11.2, V11.2.152\nBuild cuda_11.2.r11.2/compiler.29618528_0",
+  "mpi": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+  "interconnect": "CA 'mlx5_0'\n\tCA type: MT4115\n\tNumber of ports: 1\n\tFirmware version: 12.28.2006\n\tHardware version: 0\n\tNode GUID: 0x0800380300b4c5b0\n\tSystem image GUID: 0x0800380300b4c5b0\n\tPort 1:\n\t\tState: Active\n\t\tPhysical state: LinkUp\n\t\tRate: 100\n\t\tBase lid: 482\n\t\tLMC: 0\n\t\tSM lid: 154\n\t\tCapability mask: 0x2651e848\n\t\tPort GUID: 0x0800380300b4c5b0\n\t\tLink layer: InfiniBand\nCA 'mlx5_1'\n\tCA type: MT4115\n\tNumber of ports: 1\n\tFirmware version: 12.28.2006\n\tHardware version: 0\n\tNode GUID: 0x0800380300b4c570\n\tSystem image GUID: 0x0800380300b4c570\n\tPort 1:\n\t\tState: Active\n\t\tPhysical state: LinkUp\n\t\tRate: 100\n\t\tBase lid: 488\n\t\tLMC: 0\n\t\tSM lid: 154\n\t\tCapability mask: 0x2651e848\n\t\tPort GUID: 0x0800380300b4c570\n\t\tLink layer: InfiniBand",
+  "modules": "xpmem/2.6.5_sequana:ucx/1.13+cuda-11.2_sequana:gcc/9.3_sequana:openmpi/gnu/4.1.4+cuda-11.2_sequana:cuda/11.2_sequana:nccl/2.13_cuda-11.2_sequana:nvshmem/3.1.7_cuda-11.2_sequana:anaconda3/2020.07_sequana:cmake/3.30.3_sequana",
+  "runtime": {
+    "NCCL_DIR": "/scratch/app_sequana/nccl/2.13_cuda-11.2",
+    "NCCL_HOME": "/scratch/app_sequana/nccl/2.13_cuda-11.2",
+    "NVSHMEM_HOME": "/scratch/app/nvshem/3.1.7_cuda-11.2",
+    "UCX_LOG_LEVEL": "info",
+    "UCX_PROTO_INFO": "y"
+  },
+  "allocation": {
+    "SLURM_JOB_NODELIST": "sdumont[8046,8051]",
+    "SLURM_NNODES": "2",
+    "SLURM_GPUS_ON_NODE": "4"
+  },
+  "software_note": "NCCL/NVSHMEM header versions are hints; capture linked/runtime versions separately for publication.",
+  "binaries": {
+    "mm_1d": "78822b862e6566d2c1abfea17e7628a49b85e28c4c4427b139ed006c7b040858",
+    "mm_2d": "29c3ff00fe41b0383cd362422a34e232afd87db607a3cdd6ba66c6f5c98eecf4"
+  },
+  "id": "74bec1474061e7d2"
+}

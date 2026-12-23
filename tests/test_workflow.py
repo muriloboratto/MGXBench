@@ -59,10 +59,24 @@ class Workflow(unittest.TestCase):
             self.assertEqual(consolidate(data).iloc[0].run_count, 1)
             report = generate(data, root / 'plots')
             self.assertTrue(report.exists())
-            self.assertEqual(len(list((root / 'plots').glob('*.png'))), 5)
-            self.assertEqual(len(list((root / 'plots').glob('*.pdf'))), 5)
+            self.assertEqual(len(list((root / 'plots').glob('*.png'))), 11)
+            self.assertEqual(len(list((root / 'plots').glob('*.pdf'))), 11)
             doubled = consolidate(pd.concat([data, data]))
             self.assertEqual(len(doubled.iloc[0].samples_s), 6)
+
+    def test_fast_path_and_memory_modes_stay_separate_in_plot_data(self):
+        with tempfile.TemporaryDirectory() as d:
+            report = Path(d) / 'benchmark.json'
+            row = dict(decomposition='2d', library='MMM', size=16, ranks=1,
+                       mean_s=2., stddev_s=0., validated=True, samples_s=[2.])
+            report.write_text(json.dumps({'results': [
+                row, dict(row, execution_path='local-gemm'), dict(row, memory='managed'),
+            ]}))
+            data = consolidate(load_results([report]))
+            self.assertEqual(len(data), 3)
+            self.assertEqual(set(data.memory_requested), {'explicit', 'managed'})
+            self.assertTrue(data[data.execution_path == 'local-gemm'].speedup_vs_MMM.isna().all())
+            self.assertTrue((data[data.execution_path == 'distributed'].speedup_vs_MMM == 1.).all())
 
     def test_benchmark_cli_with_simulated_launcher(self):
         with tempfile.TemporaryDirectory() as d:
@@ -86,7 +100,10 @@ class Workflow(unittest.TestCase):
             self.assertEqual(len(files), 2)
             doc = json.loads(files[0].read_text())
             self.assertEqual(doc['results'][0]['samples_s'], [.5, .5])
-            self.assertEqual(doc['results'][1]['speedup_vs_MMM'], 1)
+            self.assertEqual(doc['results'][0]['speedup_vs_MMM'], 1)
+            self.assertEqual(doc['results'][0]['output_distribution'], 'root')
+            self.assertEqual(doc['results'][1]['output_distribution'], 'replicated')
+            self.assertIsNone(doc['results'][1]['speedup_vs_MMM'])
             launcher.write_text(
                 "print('MGX_MEMORY requested=explicit effective=explicit')\n"
                 "print('BENCHMARK_RESULT decomposition=1D compute_backend=cuda library=MMM "

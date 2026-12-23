@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0",
+  "application": {
+    "name": "Reverse Time Migration",
+    "workload_class": "W03",
+    "precision": "fp32"
+  },
+  "problem": {
+    "nx": 1024,
+    "ny": 1024,
+    "nz": 512,
+    "time_steps": 1000
+  },
+  "compute": {
+    "flops_per_grid_point": 50.0
+  },
+  "memory": {
+    "number_of_fields": 8,
+    "bytes_per_element": 4
+  },
+  "communication": {
+    "pattern": "halo_exchange",
+    "halo_width": 4,
+    "frequency": "every_time_step"
+  },
+  "capabilities": {
+    "decompositions": [
+      "2d",
+      "3d"
+    ],
+    "communication_backends": [
+      "mpi"
+    ],
+    "memory_modes": [
+      "explicit"
+    ]
+  },
+  "provenance": {
+    "classification": "illustrative",
+    "source": "Application Advisor RTM example"
+  }
+}

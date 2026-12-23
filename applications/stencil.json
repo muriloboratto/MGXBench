@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "application": {
+    "name": "Distributed 3D Stencil",
+    "workload_class": "W03",
+    "precision": "fp64",
+    "adapter": "distributed_3d_stencil"
+  },
+  "problem": {
+    "nx": 256,
+    "ny": 256,
+    "nz": 128,
+    "time_steps": 100
+  },
+  "compute": {
+    "flops_per_grid_point": 50.0
+  },
+  "memory": {
+    "number_of_fields": 2,
+    "bytes_per_element": 8
+  },
+  "communication": {
+    "pattern": "halo_exchange",
+    "halo_width": 1,
+    "halo_fields": 1,
+    "frequency": "every_time_step"
+  },
+  "capabilities": {
+    "decompositions": [
+      "3d"
+    ],
+    "communication_backends": [
+      "mpi"
+    ],
+    "memory_modes": [
+      "explicit"
+    ]
+  },
+  "provenance": {
+    "classification": "illustrative",
+    "source": "Studio stencil template"
+  }
+}

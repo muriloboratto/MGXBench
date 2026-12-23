@@ -1,0 +1,379 @@
+{
+  "schema": 2,
+  "compute_backend": "cublas",
+  "memory": "explicit",
+  "signature": {
+    "schema_version": 2,
+    "gpu_models": [
+      "Tesla V100-SXM2-32GB"
+    ],
+    "ranks": 16,
+    "decomposition": "1d",
+    "binary_sha256": "2d323fb5dda6fe66d40a0598b9ed2c32a1dfdc85d0e3a089bfbe23028c71be09",
+    "slurm_nodes": "4",
+    "gpus_per_node": "4",
+    "driver_versions": [
+      "560.35.03"
+    ],
+    "gpu_compute_capabilities": [
+      "7.0"
+    ],
+    "local_topology_sha256": "b04e61412c58b5d10d06101a67aecd7e0c3708355e73567d26b47daa1a65ec67",
+    "memory_mib": 32768,
+    "cuda_visible_devices": "0,1,2,3",
+    "rank_placement": {
+      "SLURM_TASKS_PER_NODE": "4(x4)"
+    },
+    "software": {
+      "build_compilers": {
+        "CUDA": {
+          "ID": "NVIDIA",
+          "VERSION": "11.2.152"
+        },
+        "CXX": {
+          "ID": "GNU",
+          "VERSION": "9.3.0"
+        }
+      },
+      "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2021 NVIDIA Corporation\nBuilt on Sun_Feb_14_21:12:58_PST_2021\nCuda compilation tools, release 11.2, V11.2.152\nBuild cuda_11.2.r11.2/compiler.29618528_0",
+      "mpi": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "linked_runtime_libraries": {
+        "libcublas.so.11": "libcublas.so.11.4.1.1043",
+        "libmpi.so.40": "libmpi.so.40.30.4",
+        "libcudart.so.11.0": "libcudart.so.11.2.152",
+        "libnccl.so.2": "libnccl.so.2.13.4",
+        "libnvshmem_host.so.3": "libnvshmem_host.so.3.1.7",
+        "libcublasLt.so.11": "libcublasLt.so.11.4.1.1043",
+        "libucp.so.0": "libucp.so.0.0.0"
+      },
+      "loaded_modules": "xpmem/2.6.5_sequana:ucx/1.13+cuda-11.2_sequana:gcc/9.3_sequana:openmpi/gnu/4.1.4+cuda-11.2_sequana:cuda/11.2_sequana:nccl/2.13_cuda-11.2_sequana:nvshmem/3.1.7_cuda-11.2_sequana:anaconda3/2020.07_sequana:cmake/3.30.3_sequana"
+    },
+    "runtime_settings": {
+      "NVSHMEM_DISABLE_GDRCOPY": "1",
+      "NVSHMEM_SYMMETRIC_SIZE": "1G"
+    },
+    "measurement_protocol": {
+      "timing_scope": "application-gemm-mpi-wtime-per-inner-loop",
+      "warmup_mode": "internal",
+      "warmup": 1,
+      "repeats": 2,
+      "inner_loops": 1,
+      "device_map": "local",
+      "launcher_args_sha256": "54039c2ff3091a2faf99e789de2b43d6cdda722a384e0d17ba807b0080be53c2",
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/"
+    },
+    "id": "26d83f7117a6a883"
+  },
+  "sizes": [
+    1024,
+    1536,
+    2048,
+    3072,
+    4096
+  ],
+  "candidates": [
+    {
+      "library": "MMM",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.01396823,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222411.534176Z-ba977c47/benchmark.json",
+          "source_sha256": "02fb481d189a5f781ee7792d0a90e09460fe225b450343553b8b1f615629a7d9",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.032014888500000005,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222418.704361Z-33619a0e/benchmark.json",
+          "source_sha256": "fa619f99d025740c410116d7656d365ba31743e101f84080354b53583a7dc978",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.0461316125,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222424.613587Z-09b35ba3/benchmark.json",
+          "source_sha256": "0015fbde800e85deb14c0bec13f65aff6de7962906521ad91f4c66e37da62744",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.10436749649999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222433.775247Z-fae1a888/benchmark.json",
+          "source_sha256": "3a56fcd5e3611879abe2ca70bd12b19cc39df92448d6ee2849ac306927f1ee77",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.1795481665,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222451.603333Z-4c7c0b44/benchmark.json",
+          "source_sha256": "aa0aea0a74de3e470638203e8c4da2dd1ed1c8cf4687a4d9893d7c45d37cdd27",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "YYY",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.012162405500000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222500.256435Z-d9fbc2b0/benchmark.json",
+          "source_sha256": "f12abd908c76c9ed0b03c0ced3ddb8e4b1f0566ab0bf33b2533aa6d77fbe43d6",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.027934177,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222508.161616Z-6dfda44c/benchmark.json",
+          "source_sha256": "4b9ca8d4fedd8e32033ce57228e350a562d3d44a41f5955738fe4b99aa00b88b",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.0467889565,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222514.720249Z-84fbbac3/benchmark.json",
+          "source_sha256": "1765c37d89d9b9c5a02fde517f3aa06e7ee645240968bf7cb1cac720114fecb6",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.09716048099999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222522.170516Z-122ce5c2/benchmark.json",
+          "source_sha256": "0e5a96bcb5a9009af928f4e4a43eb007ec8b2eeb0c4cc7e9224d936ed28f52bb",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.1622808445,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222529.369621Z-d6333cfd/benchmark.json",
+          "source_sha256": "80868237cfcb7e4812a174076ee7ca53472d36553e0173cccefd25ddce990c20",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.012850845,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222538.071606Z-6c082fd3/benchmark.json",
+          "source_sha256": "c6caaca6002a01918b471cb632dc49f5ed8782697334ebece6905d0c1b5b6f7f",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.0281883965,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222545.832168Z-7b674d91/benchmark.json",
+          "source_sha256": "73042260236763240f015ad82cd8cbd32603e6b651ce0a41784d9affdf0582dc",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.045283623499999995,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222553.502652Z-8a473ef5/benchmark.json",
+          "source_sha256": "c5d5ea7ed9be0b8a6e85e31e2be3515e72e81757c1b74b51d374eb66d13d7045",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.104189095,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222600.600703Z-8265d793/benchmark.json",
+          "source_sha256": "a1b1bc8091b03206ff0d878843ef4a5018756e2580fe99a374fe51379496b3e1",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.178778438,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222607.716292Z-60cccc01/benchmark.json",
+          "source_sha256": "e191ff2ddac9fbfb56fef937227eaee530273d1b987f846fd1f88d97085895b0",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.011458618,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222615.170194Z-43315bc8/benchmark.json",
+          "source_sha256": "97685cbbcca35fa4d048b3ce6af6e6e9a6cf6c0dfbcd3195a047507a64fa678f",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.026023973,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222622.012001Z-aa39556e/benchmark.json",
+          "source_sha256": "1b62a04baf572ba9eae4c66cf1f1cabda8a1028998ea1aac599f398ff61dc323",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.0461300075,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222629.419116Z-d14e4598/benchmark.json",
+          "source_sha256": "9f799570e87222a65c84b4c09f40603ed659525eef475e2d31c78390ffc8b503",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.09164712450000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222636.445498Z-a852765a/benchmark.json",
+          "source_sha256": "090813a86532f1953a188ac3ebb22cb4fa81b43ce343768d6cf216d63a8c77dc",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.1625109455,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222644.845604Z-91b6b01b/benchmark.json",
+          "source_sha256": "70fedfd14976dbdce6625b7e9425683653fa57a67ee739bab83d003894c3add1",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "NNN",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.0694797375,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222653.410690Z-6a056ba4/benchmark.json",
+          "source_sha256": "81c59e57458e8375715759fce6c26f57e36b05825b7d8a0e9dff92e927b68b66",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.07716031400000001,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222708.828054Z-daaf0eaa/benchmark.json",
+          "source_sha256": "58cf693fb8806c2399e6472665063636f0a3a2845a585d777fbda08ca7399df5",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.120013359,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222724.578312Z-46e4b436/benchmark.json",
+          "source_sha256": "9a8d90343678aaada8a417d59593d3c0393c7d3a62ac49c5ff55f54168b8570c",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.115473665,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222739.972611Z-074de56e/benchmark.json",
+          "source_sha256": "cfe0a31ce4f59da8b049ad9491ab20ea54bd6f394b346cf1faf9db2448d9b704",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.2002711435,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222755.630875Z-e8730262/benchmark.json",
+          "source_sha256": "ba5e5b60f52ee56071343955cf1d892bf3df65b19113047701f517c1a9e7abd4",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "WWW",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.25533679649999996,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222813.098351Z-6317b00c/benchmark.json",
+          "source_sha256": "bbf4e25c304bc35fffa225db9b94ae725590f158a69732b0b8504a425d255adb",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.3196325595,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222825.477613Z-67357065/benchmark.json",
+          "source_sha256": "07cec353c020c822fbec09f3cb1693acef2d95a5ce47ae22f9204c999b9c937f",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.2629116425,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222838.392501Z-88c69a0e/benchmark.json",
+          "source_sha256": "1f84161e7699bff12d8c854f6bdf8f48dc6718e9b1e6687321d23c4f5facb288",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.290489188,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222850.615594Z-af1bfb64/benchmark.json",
+          "source_sha256": "46fcca5de9f20897db9dd7d585d86a8d4b8670bfebd476c975579f3394898269",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.3737254965,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222903.395430Z-9758a2f2/benchmark.json",
+          "source_sha256": "abaf525d337b0ac7fd7a90bdd6daa0fcf9d9822565cf15897a5e9ad554ae572a",
+          "allocation_id": "11782620"
+        }
+      ]
+    },
+    {
+      "library": "SSS",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 1024,
+          "median_s": 0.11171706349999999,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222921.852422Z-55cc1a71/benchmark.json",
+          "source_sha256": "acec2599f7928bd3e0cf3d734d1d4a8627f26e0f5bb5bec00be25432a0cd7f49",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 1536,
+          "median_s": 0.1117950905,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222933.578258Z-1cd49a1a/benchmark.json",
+          "source_sha256": "71942b3197c051d80a5562a4519943a72a2f8a287a2ed595f3fab1a51ff2954d",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 2048,
+          "median_s": 0.126628158,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222946.950848Z-ab4e1f8e/benchmark.json",
+          "source_sha256": "4e78608f204a7b9406f2953afd8defb8dd046773f2b6c0119b9118367af1a8bd",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 3072,
+          "median_s": 0.176497695,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T222959.562753Z-8e02b97d/benchmark.json",
+          "source_sha256": "a10b9097c47fb4e87c44d1817bbfbfb5de28d31e6c55144bc4c44ba412c6f1d5",
+          "allocation_id": "11782620"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.207768299,
+          "source": "/scratch/treinamento/murilo.boratto2/MGXBench/results/studio-validation-20261211.vh1vmRPB/11782620/calibration/1d/runs/20261211T223011.652423Z-9e56dba0/benchmark.json",
+          "source_sha256": "0409a8f6f3d0c4cce70b066d14d42faa88308a343b143cdd5febb196a469bde4",
+          "allocation_id": "11782620"
+        }
+      ]
+    }
+  ],
+  "warning": "Empirical calibration; predictions are estimates, not measured timings"
+}

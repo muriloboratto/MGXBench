@@ -1,0 +1,3 @@
+cd41a3c2178eaf6d44f0a6ab5148c5fab3a6438a5300cbe8a42168fd5bea0a2d  /scratch/treinamento/murilo.boratto2/MGXBench-scientific-integrity-20261223.gCTXVPmt/scientific_integrity_followup.sh
+467cf1b6c4131456e2580085f6bc62b2ceaaa78430937e542a15f71b6ea1d1ea  /scratch/treinamento/murilo.boratto2/MGXBench-scientific-integrity-20261223.gCTXVPmt/scientific_integrity_job.sh
+11797520

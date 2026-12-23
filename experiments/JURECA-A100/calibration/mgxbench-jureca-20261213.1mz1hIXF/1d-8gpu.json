@@ -1,0 +1,432 @@
+{
+  "schema": 2,
+  "compute_backend": "cublas",
+  "memory": "explicit",
+  "signature": {
+    "schema_version": 2,
+    "gpu_models": [
+      "NVIDIA A100-SXM4-40GB"
+    ],
+    "ranks": 8,
+    "decomposition": "1d",
+    "binary_sha256": "33548f5a7d6449aabc8685f85c63b31f7bf77566066fcf936e4b417bafefb08c",
+    "slurm_nodes": "2",
+    "gpus_per_node": "4",
+    "driver_versions": [
+      "620.70.10"
+    ],
+    "gpu_compute_capabilities": [
+      "8.0"
+    ],
+    "local_topology_sha256": "b8c494354c1e3d1f9fcc3c484d764048415fec7628e4f6a095ebf4eddc874137",
+    "memory_mib": 40960,
+    "cuda_visible_devices": "0,1,2,3     ",
+    "rank_placement": {
+      "SLURM_TASKS_PER_NODE": "4(x2)",
+      "SLURM_TRES_BIND": "gres/gpu:per_task:1"
+    },
+    "software": {
+      "build_compilers": {
+        "CUDA": {
+          "ID": "NVIDIA",
+          "VERSION": "13.0.48"
+        },
+        "CXX": {
+          "ID": "GNU",
+          "VERSION": "14.3.0"
+        }
+      },
+      "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2025 NVIDIA Corporation\nBuilt on Wed_Jul_16_07:30:01_PM_PDT_2025\nCuda compilation tools, release 13.0, V13.0.48\nBuild cuda_13.0.r13.0/compiler.36260728_0",
+      "mpi": null,
+      "linked_runtime_libraries": {
+        "libcublas.so.13": "libcublas.so.13.0.0.19",
+        "libmpi.so.40": "libmpi.so.40.40.7",
+        "libcudart.so.13": "libcudart.so.13.0.48",
+        "libnccl.so.2": "libnccl.so.2.29.7",
+        "libnvshmem_host.so.3": "libnvshmem_host.so.3.3.20",
+        "libcublasLt.so.13": "libcublasLt.so.13.0.0.19",
+        "libucp.so.0": "libucp.so.0.0.0"
+      },
+      "loaded_modules": "Stages/2026:GCCcore/14.3.0:zlib/1.3.1:binutils/2.44:GCC/14.3.0:numactl/2.0.19:XZ/5.8.1:libxml2/2.14.3:libpciaccess/0.18.1:hwloc/2.12.1:OpenSSL/3:libevent/2.1.12:UCX/default:PMIx/5.0.8:NCCL/default-CUDA-13:UCC/default:OpenMPI/5.0.8:CUDA/13:UCX-settings/RC-CUDA:MPI-settings/CUDA:NVSHMEM/3.3.20-CUDA-13:ncurses/6.5:bzip2/1.0.8:libidn2/2.3.8:libiconv/1.18:libunistring/1.3:libpsl/0.21.5:cURL/8.14.1:gzip/1.14:lz4/1.10.0:zstd/1.5.7:libarchive/3.8.1:CMake/3.31.8"
+    },
+    "runtime_settings": {
+      "NVSHMEM_SYMMETRIC_SIZE": "32G",
+      "UCX_TLS": "rc_x,self,sm,cuda_ipc,gdr_copy,cuda_copy",
+      "OMPI_MCA_pml": "ucx",
+      "OMPI_MCA_btl": "^uct,openib"
+    },
+    "measurement_protocol": {
+      "timing_scope": "application-gemm-mpi-wtime-per-inner-loop",
+      "warmup_mode": "external",
+      "warmup": 2,
+      "repeats": 10,
+      "inner_loops": 1,
+      "device_map": "local",
+      "launcher_args_sha256": "76fe8863e34c90034ff448f514f20ab6b9ab74fd51e356735697ae80c5d40cd6",
+      "launcher": "srun",
+      "launcher_version": "slurm 25.11.9-2.20261203git6fd1c40.el9"
+    },
+    "id": "93715024b22cb2c9"
+  },
+  "sizes": [
+    2048,
+    4096,
+    6144,
+    8192,
+    12288,
+    16384
+  ],
+  "candidates": [
+    {
+      "library": "MMM",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.5036835104999999,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T104740.888114Z-c4fa5ddc/benchmark.json",
+          "source_sha256": "0e1789edaa8177dd53f9c3804d302bb27d9490e52bd551d46b89223159d92f69",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 1.840994929,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T104837.570591Z-e5ba26b2/benchmark.json",
+          "source_sha256": "45a23186911fc626767efbc88a7c66d62d7897154335560233a971ac22624e9d",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 4.0383749555,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T104956.765292Z-b9705386/benchmark.json",
+          "source_sha256": "8072950c6c1972e38e66f0ee963f783e143a9e09942a8d9e5b30a41bd8ed20e8",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 7.1576457575,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T105157.221405Z-c2c05ff7/benchmark.json",
+          "source_sha256": "36d70d52088d3105a7b6bf6dec1d577567bb17a90f44cebb674923f7dc0e5541",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 16.1891602325,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T105453.943235Z-cda0dd22/benchmark.json",
+          "source_sha256": "8239031629ac9a581e37b7894250b4aca0a6370c696f8ffcc917f62baad97dca",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 29.2978080345,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T110039.308889Z-a187e58e/benchmark.json",
+          "source_sha256": "a765cea61d94deedf43f36ae5f8044322f1efb21ee3bb2639b4c7f23661ce34d",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "YYY",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.0963604075,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111015.555518Z-4490d6a8/benchmark.json",
+          "source_sha256": "8326e2e50e78e1b5edceff4eee2ce2f13ee7168f66935158aa1372a5e16fed56",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.213164929,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111106.475726Z-2470a005/benchmark.json",
+          "source_sha256": "797c481e6b76494fc710e045e147d7102fbaed9e4aae2e558a49c4a8d7925e9c",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.357190754,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111200.240595Z-4831abff/benchmark.json",
+          "source_sha256": "6bcd80a0fb527ea9eb996de5e08b31f40d2813a973c145e86b9b9a1683aefb7d",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.5750931189999999,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111257.542790Z-05bad476/benchmark.json",
+          "source_sha256": "13f5c6aaf35a667072a6fb6cfae5e452a99b6c530b952df1482064c1b941b012",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 1.1916738905,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111359.368055Z-92fae454/benchmark.json",
+          "source_sha256": "578cf5f530700d8934ac3700fc2fc95e546358c04c1e10a795fc9bd01ef5927f",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 2.0642184969999997,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111512.802792Z-37f5bcf8/benchmark.json",
+          "source_sha256": "72afab82bc1eca4710645c202b45761500a66edd4eb1957337803f852596fec0",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "CCC",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.11390925,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111643.014215Z-0e7f71ed/benchmark.json",
+          "source_sha256": "96f636556f5553e91a776745a7dfb000eb79f2ee71dc09e68238d1ae44cabb2e",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.1753039995,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111733.244136Z-94ce5b9e/benchmark.json",
+          "source_sha256": "f67b0eafea9b157ce5cc4031b6126df6b494858d1531842a5309955f6e3fc7e6",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.2790541815,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111824.951005Z-9d418518/benchmark.json",
+          "source_sha256": "872ac0c9e8041cdd88456e2ccccc2c818437a2d17ba797cb78232021a3ee1e5a",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.429488136,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T111918.945421Z-78035e8a/benchmark.json",
+          "source_sha256": "c07cb15238f3a27ca111b886c23319f235b6960d419278c610acc0b79bada64b",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 0.8473232534999999,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112015.841164Z-ca714dbe/benchmark.json",
+          "source_sha256": "5918ac7dd3b1504c3f1e7aabad97c180261ebecdde462df9cefce36006e05f85",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 1.4608188365,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112120.755292Z-716b97ea/benchmark.json",
+          "source_sha256": "5e88bef0f8d693407cee3199e5d16b6aea6c881da81d5b5a2fee66f59516dd83",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "XXX",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.0778248785,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112237.629297Z-cdbe1bf3/benchmark.json",
+          "source_sha256": "fec69d26aa99bd2c891bd56f6d974474c65b36450df20827dbcef46de1c9dcbd",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.08681201499999999,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112327.740729Z-d962b854/benchmark.json",
+          "source_sha256": "9f75e5135f5bfd784b5dc1e2c13e4c3550d975e17c2604a5e55e0c93bdc67000",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.100689528,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112418.201301Z-30bb7016/benchmark.json",
+          "source_sha256": "8d585ccfa45ce9771109cea9e30129ed9e088c12d295422b92d29553e7d882e7",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.12762482600000002,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112510.097438Z-2c6bfd4e/benchmark.json",
+          "source_sha256": "8ddd66ec8d16a56ede10fc2607a74ccf9347cc66e5a1b7ad6cdade27fc6641c4",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 0.2053915385,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112603.669703Z-8d4d6a8f/benchmark.json",
+          "source_sha256": "b2c62bd8f92a39a34d56f9a071d58b62e67e68711c309065616e634afdbd196a",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 0.3207213375,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112700.900218Z-be4ee19b/benchmark.json",
+          "source_sha256": "b6952ef23bbe0336e685aab80b40c90718431c335ed5c7ff54fb6a5c27ba8482",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "NNN",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.181030022,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112803.944059Z-346883ab/benchmark.json",
+          "source_sha256": "3224334fe04bfd66bc0049a1bd182dd3ebdd9b646613a0a8a0e2185e0ad2117d",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.1960930695,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T112904.832114Z-bbd09394/benchmark.json",
+          "source_sha256": "eb958b026866077129fd9de00a0c69e9caf02bdb9492dd7a595e42e3f3016052",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.207016896,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113005.883143Z-da113e5b/benchmark.json",
+          "source_sha256": "657d7b6f22c21c426bd6c054e6a11c250f42e4e7ba8d61ace84d4532af1142a3",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.238384437,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113107.894816Z-55aa0d0a/benchmark.json",
+          "source_sha256": "4d07f0d6769335ffa2baf552322aa7b4779a92d1a45ab549dfcb1947b23edb77",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 0.316546569,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113211.051247Z-27c958d3/benchmark.json",
+          "source_sha256": "5b751512484bc272fb707ff27299dec436aa36bc2d9a992fca13f8f9a5ac641c",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 0.41826075549999997,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113316.088022Z-2d0d6284/benchmark.json",
+          "source_sha256": "9ac4cba46eee811b9dba751cf2522dc15a7521d20f42e2ddf2fcef23cf372a27",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "WWW",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.0551814095,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113426.070250Z-9848186f/benchmark.json",
+          "source_sha256": "4a90d72a341bd535ce0b44511bfc9ce0c99d3c1fe199d5d54ba4f50aef04c46d",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.133960915,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113533.392642Z-ceaf3abc/benchmark.json",
+          "source_sha256": "fc8643e02f868e4e470680217104643ab2b6db88658ef999ed9a8f7f7bbfd223",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.2651439585,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113647.386784Z-6a3fe5fe/benchmark.json",
+          "source_sha256": "a9914b13e26f506bfa0bbf81be6161ee946010fca97c381df65ba06da4edf962",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.450598388,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113800.119691Z-9c8ac8f8/benchmark.json",
+          "source_sha256": "255810032a0cd8ec677637dbc46b12cc73e6ed3b661a281ce5c7e3fc3cbdee30",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 0.982990284,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T113919.084186Z-6f85c486/benchmark.json",
+          "source_sha256": "76a310b3ef6d5457a11802c0c74d6d0036a343cc435066ce7b3bb3d3d95d22f6",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 1.7419691965,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114044.248913Z-1149a05b/benchmark.json",
+          "source_sha256": "2ba4ffb159cd5bbbd274997beb1e6e75b94e78eb89b8be3cd6ceba48ba452407",
+          "allocation_id": "16005380"
+        }
+      ]
+    },
+    {
+      "library": "SSS",
+      "grid_rows": null,
+      "grid_cols": null,
+      "summa_bk": null,
+      "measurements": [
+        {
+          "size": 2048,
+          "median_s": 0.029552663,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114222.783008Z-b70d25c1/benchmark.json",
+          "source_sha256": "4bd7ec39e2888799d46e707d5c7f904a45e088610eeff7de66e6f8a21c2e0ca7",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 4096,
+          "median_s": 0.084588128,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114329.653500Z-6b171056/benchmark.json",
+          "source_sha256": "5c22f17fc4fff2a2125f0051673ce829858b782d3031a1f90894ddb122bc818d",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 6144,
+          "median_s": 0.190041541,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114437.036887Z-0ab45611/benchmark.json",
+          "source_sha256": "e66e45cb8ff9d7bfe96d1451b2eb35ac7dcfb109940f5ff556856dad1144665f",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 8192,
+          "median_s": 0.3373882455,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114549.930956Z-3f2dc8c1/benchmark.json",
+          "source_sha256": "86bee695a82c7ddc6f85b44749443a5b038d62d9fe74d73a51052151cbc91b58",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 12288,
+          "median_s": 0.757032768,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114702.797546Z-c5f306f1/benchmark.json",
+          "source_sha256": "5de9c3960f63463d6219ea44fba7f7c079121d4a032f25b3f8f5974708479a57",
+          "allocation_id": "16005380"
+        },
+        {
+          "size": 16384,
+          "median_s": 1.3712754985,
+          "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/calibration/1d-8gpu/16005380/runs/20261214T114822.769606Z-cf70797c/benchmark.json",
+          "source_sha256": "f78ebcd505e96884a202e759ea57dcd6286a5390b63ce18411b335113c47b628",
+          "allocation_id": "16005380"
+        }
+      ]
+    }
+  ],
+  "warning": "Empirical calibration; predictions are estimates, not measured timings"
+}

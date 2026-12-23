@@ -1,0 +1,9 @@
+{
+  "platform": "sdumont",
+  "campaign_id": "scientific-integrity-20261223",
+  "allocation_id": "11797520",
+  "phase": "heap-validation",
+  "git_commit": "b4c7fb38c1b924943a572a20538e9a9a4daa7c00",
+  "git_dirty": true,
+  "code_manifest_sha256": "7549557f9942f8708f0e7a4e77e4c4b18652124db703d3e645d149ce23a811dd"
+}

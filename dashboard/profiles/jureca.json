@@ -1,0 +1,27 @@
+{
+  "id": "jureca",
+  "name": "JURECA",
+  "institution": "Jülich Supercomputing Centre",
+  "location": "Germany",
+  "gpu_model": "NVIDIA A100-SXM4-40GB",
+  "hardware": {
+    "Accelerator": "A100",
+    "GPU architecture": "NVIDIA Ampere",
+    "GPU memory": "40 GB HBM per GPU",
+    "GPUs per node": 4,
+    "CPU architecture": "x86_64, 2 × AMD EPYC 7742 (Rome, 64 cores each)",
+    "Host memory": "512 GB DDR4-3200 per node",
+    "Network interconnect": "2 × InfiniBand HDR200 per node (200 Gb/s per port, Mellanox ConnectX-6)",
+    "Intra-node communication": "NVIDIA NVLink 3 full mesh (four links per GPU pair, NV4)"
+  },
+  "software_examples": {"CUDA module": "13", "MPI module": "OpenMPI 5.0.8", "NVSHMEM module": "3.3.20-CUDA-13", "UCX_TLS": "^cma"},
+  "partitions": ["dc-gpu-devel"],
+  "calibration_paths": ["experiments/JURECA-A100/calibration", "autotuning/models/jureca"],
+  "references": [
+    "[Jülich Supercomputing Centre hardware documentation for JURECA-DC accelerated nodes](https://apps.fz-juelich.de/jsc/hps/jureca/configuration.html)",
+    "[Jülich Supercomputing Centre JURECA-DC GPU node overview (NVLink topology)](https://indico3-jsc.fz-juelich.de/event/252/attachments/282/532/2025_11_10_JSC_HPC_Systems___Damian_Alvarez.pdf#page=25)",
+    "[NVIDIA A100 and Ampere architecture](https://developer.nvidia.com/blog/nvidia-ampere-architecture-in-depth/)",
+    "MGXBench JURECA topology job 16005391 (experiments/JURECA-A100/topology/job-16005391/gpu-topology.txt)",
+    "slurm/jureca/slurm-memory-cublas-jureca-4GPUs-ucx.sh"
+  ]
+}

@@ -1,0 +1,2 @@
+JobID|State|ExitCode|Elapsed|NodeList|ReqTRES|AllocTRES
+11786502|COMPLETED|0:0|00:17:25|sdumont[8054-8055]|billing=8,cpu=8,gres/gpu=8,mem=62.50G,node=2|billing=96,cpu=96,gres/gpu=8,mem=752000M,node=2

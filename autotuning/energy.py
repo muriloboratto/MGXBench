@@ -43,8 +43,13 @@ def integrate_gpu_power(samples, device_ids, start_s, finish_s, *, max_sample_ga
             average = watts_left + slope * ((begin + end) / 2 - left)
             joules += average * (end - begin)
             gaps.append(gap)
+        in_window_count = sum(start_s <= stamp <= finish_s for stamp, _ in trace)
         per_device[device] = {'energy_j': joules, 'mean_power_w': joules / duration,
-                              'max_sample_gap_s': max(gaps), 'interval_segments': len(gaps)}
+                              'max_sample_gap_s': max(gaps), 'mean_sample_interval_s': sum(gaps) / len(gaps),
+                              'effective_sampling_hz': len(gaps) / sum(gaps),
+                              'samples_in_window': in_window_count, 'interval_segments': len(gaps)}
     total = sum(trace['energy_j'] for trace in per_device.values())
-    return {'scope': 'gpu-only', 'duration_s': duration, 'gpu_energy_j': total,
+    return {'scope': 'gpu-only', 'energy_provenance': 'MEASURED', 'integration': 'trapezoidal-linear-interpolation',
+            'window_start_s': start_s, 'window_end_s': finish_s, 'max_allowed_sample_gap_s': max_sample_gap_s,
+            'gpu_count': len(devices), 'duration_s': duration, 'gpu_energy_j': total,
             'mean_gpu_power_w': total / (duration * len(devices)), 'devices': per_device}

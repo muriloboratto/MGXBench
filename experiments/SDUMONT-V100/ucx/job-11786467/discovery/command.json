@@ -1,0 +1,12 @@
+[
+  "srun",
+  "--nodes",
+  "2",
+  "--ntasks",
+  "2",
+  "--ntasks-per-node=1",
+  "--label",
+  "bash",
+  "-c",
+  "hostname; ucx_info -v && ucx_info -f && ucx_info -d && ompi_info --param pml ucx && nvidia-smi -L && nvidia-smi topo -m"
+]

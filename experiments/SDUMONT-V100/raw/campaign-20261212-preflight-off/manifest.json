@@ -1,0 +1,3609 @@
+[
+  {
+    "batch": "01",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N4096-1d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-2d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-1d-cuda-managed-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-2d-cuda-managed-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-1d-cuda-unified-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-2d-cuda-unified-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-1d-cublas-managed-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-2d-cublas-managed-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-1d-cublas-unified-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N4096-2d-cublas-unified-1",
+        "ranks": 1,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "02",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N4096-2d-cuda-explicit-1",
+        "ranks": 4,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N4096-2d-cuda-managed-1",
+        "ranks": 4,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N4096-2d-cuda-unified-1",
+        "ranks": 4,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N4096-2d-cublas-managed-1",
+        "ranks": 4,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N4096-2d-cublas-unified-1",
+        "ranks": 4,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "03",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N4096-1d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-2d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-1d-cuda-managed-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-2d-cuda-managed-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-1d-cuda-unified-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-2d-cuda-unified-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-1d-cublas-managed-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-2d-cublas-managed-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-1d-cublas-unified-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N4096-2d-cublas-unified-1",
+        "ranks": 8,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "04",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N4096-1d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-2d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-1d-cuda-managed-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-2d-cuda-managed-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-1d-cuda-unified-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-2d-cuda-unified-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-1d-cublas-managed-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-2d-cublas-managed-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-1d-cublas-unified-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N4096-2d-cublas-unified-1",
+        "ranks": 16,
+        "size": 4096,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "05",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N8192-1d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-2d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-1d-cuda-managed-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-2d-cuda-managed-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-1d-cuda-unified-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-2d-cuda-unified-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-1d-cublas-managed-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-2d-cublas-managed-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-1d-cublas-unified-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N8192-2d-cublas-unified-1",
+        "ranks": 1,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "06",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N8192-2d-cuda-explicit-1",
+        "ranks": 4,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N8192-2d-cuda-managed-1",
+        "ranks": 4,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N8192-2d-cuda-unified-1",
+        "ranks": 4,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N8192-2d-cublas-managed-1",
+        "ranks": 4,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N8192-2d-cublas-unified-1",
+        "ranks": 4,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "07",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N8192-1d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-2d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-1d-cuda-managed-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-2d-cuda-managed-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-1d-cuda-unified-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-2d-cuda-unified-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-1d-cublas-managed-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-2d-cublas-managed-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-1d-cublas-unified-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N8192-2d-cublas-unified-1",
+        "ranks": 8,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "08",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N8192-1d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-2d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-1d-cuda-managed-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-2d-cuda-managed-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-1d-cuda-unified-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-2d-cuda-unified-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-1d-cublas-managed-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-2d-cublas-managed-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-1d-cublas-unified-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N8192-2d-cublas-unified-1",
+        "ranks": 16,
+        "size": 8192,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "09",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N16384-1d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N16384-2d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N16384-1d-cuda-managed-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N16384-2d-cuda-managed-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N16384-1d-cuda-unified-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N16384-2d-cuda-unified-1",
+        "ranks": 1,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "10",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N16384-2d-cuda-explicit-1",
+        "ranks": 4,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N16384-2d-cuda-managed-1",
+        "ranks": 4,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N16384-2d-cuda-unified-1",
+        "ranks": 4,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N16384-2d-cublas-managed-1",
+        "ranks": 4,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N16384-2d-cublas-unified-1",
+        "ranks": 4,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "11",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N16384-1d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-2d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-1d-cuda-managed-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-2d-cuda-managed-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-1d-cuda-unified-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-2d-cuda-unified-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-1d-cublas-managed-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-2d-cublas-managed-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-1d-cublas-unified-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N16384-2d-cublas-unified-1",
+        "ranks": 8,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "12",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N16384-1d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-2d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-1d-cuda-managed-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-2d-cuda-managed-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-1d-cuda-unified-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-2d-cuda-unified-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-1d-cublas-managed-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-2d-cublas-managed-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-1d-cublas-unified-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N16384-2d-cublas-unified-1",
+        "ranks": 16,
+        "size": 16384,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY",
+          "CCC",
+          "XXX",
+          "NNN",
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "13",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N32768-1d-cublas-managed-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-managed-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-managed-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-managed-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-unified-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-unified-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-unified-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cublas-unified-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "14",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N32768-2d-cublas-managed-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-managed-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-managed-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-managed-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-unified-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-unified-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-unified-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cublas-unified-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "15",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N32768-1d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-explicit-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-explicit-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-explicit-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-managed-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-managed-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-managed-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-managed-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-unified-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-unified-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-unified-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-1d-cuda-unified-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "16",
+    "ranks": 1,
+    "groups": [
+      {
+        "group": "p1-N32768-2d-cuda-explicit-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-explicit-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-explicit-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-explicit-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-managed-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-managed-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-managed-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-managed-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-unified-1",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-unified-3",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-unified-5",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p1-N32768-2d-cuda-unified-7",
+        "ranks": 1,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "17",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N32768-1d-cublas-managed-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "YYY",
+          "CCC"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cublas-managed-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "XXX",
+          "NNN"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cublas-managed-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "WWW",
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "18",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N32768-1d-cuda-explicit-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-explicit-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-explicit-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-explicit-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-managed-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-managed-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-managed-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-managed-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-unified-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-unified-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-unified-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-1d-cuda-unified-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "19",
+    "ranks": 4,
+    "groups": [
+      {
+        "group": "p4-N32768-2d-cuda-explicit-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-explicit-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-explicit-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-explicit-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-managed-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-managed-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-managed-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-managed-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-unified-1",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-unified-3",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-unified-5",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p4-N32768-2d-cuda-unified-7",
+        "ranks": 4,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "20",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N32768-1d-cublas-managed-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-managed-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-managed-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-managed-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-unified-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-unified-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-unified-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cublas-unified-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "21",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N32768-2d-cublas-managed-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-managed-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-managed-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-managed-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-unified-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-unified-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-unified-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cublas-unified-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "22",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N32768-1d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-explicit-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-explicit-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-explicit-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-managed-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-managed-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-managed-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-managed-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-unified-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-unified-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-unified-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-1d-cuda-unified-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "23",
+    "ranks": 8,
+    "groups": [
+      {
+        "group": "p8-N32768-2d-cuda-explicit-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-explicit-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-explicit-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-explicit-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-managed-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-managed-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-managed-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-managed-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-unified-1",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-unified-3",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-unified-5",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p8-N32768-2d-cuda-unified-7",
+        "ranks": 8,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "24",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N32768-1d-cublas-managed-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-managed-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-managed-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-managed-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-unified-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-unified-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-unified-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cublas-unified-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "25",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N32768-2d-cublas-managed-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-managed-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-managed-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-managed-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-unified-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-unified-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-unified-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cublas-unified-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cublas",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "26",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N32768-1d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-explicit-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-explicit-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-explicit-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-managed-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-managed-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-managed-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-managed-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-unified-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-unified-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-unified-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-1d-cuda-unified-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "1d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  },
+  {
+    "batch": "27",
+    "ranks": 16,
+    "groups": [
+      {
+        "group": "p16-N32768-2d-cuda-explicit-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-explicit-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-explicit-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-explicit-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "explicit",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-managed-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-managed-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-managed-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-managed-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "managed",
+        "libraries": [
+          "SSS"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-unified-1",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "MMM",
+          "YYY"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-unified-3",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "CCC",
+          "XXX"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-unified-5",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "NNN",
+          "WWW"
+        ]
+      },
+      {
+        "group": "p16-N32768-2d-cuda-unified-7",
+        "ranks": 16,
+        "size": 32768,
+        "decomposition": "2d",
+        "backend": "cuda",
+        "memory": "unified",
+        "libraries": [
+          "SSS"
+        ]
+      }
+    ]
+  }
+]

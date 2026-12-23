@@ -1,0 +1,402 @@
+{
+  "signature": {
+    "schema_version": 2,
+    "gpu_models": [
+      "Tesla V100-SXM2-32GB"
+    ],
+    "ranks": 8,
+    "decomposition": "1d",
+    "binary_sha256": "13f276ef78c1fe82145414c90e0b9abe8f3b6644a908d525ea0648a053259e29",
+    "slurm_nodes": "2",
+    "gpus_per_node": "4",
+    "driver_versions": [
+      "560.35.03"
+    ],
+    "gpu_compute_capabilities": [
+      "7.0"
+    ],
+    "local_topology_sha256": "b04e61412c58b5d10d06101a67aecd7e0c3708355e73567d26b47daa1a65ec67",
+    "memory_mib": 32768,
+    "cuda_visible_devices": "0,1,2,3",
+    "rank_placement": {
+      "SLURM_TASKS_PER_NODE": "4(x2)"
+    },
+    "software": {
+      "build_compilers": {
+        "CUDA": {
+          "ID": "NVIDIA",
+          "VERSION": "11.2.152"
+        },
+        "CXX": {
+          "ID": "GNU",
+          "VERSION": "9.3.0"
+        }
+      },
+      "nvcc": "nvcc: NVIDIA (R) Cuda compiler driver\nCopyright (c) 2005-2021 NVIDIA Corporation\nBuilt on Sun_Feb_14_21:12:58_PST_2021\nCuda compilation tools, release 11.2, V11.2.152\nBuild cuda_11.2.r11.2/compiler.29618528_0",
+      "mpi": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "linked_runtime_libraries": {
+        "libcublas.so.11": "libcublas.so.11.4.1.1043",
+        "libmpi.so.40": "libmpi.so.40.30.4",
+        "libcudart.so.11.0": "libcudart.so.11.2.152",
+        "libnccl.so.2": "libnccl.so.2.13.4",
+        "libnvshmem_host.so.3": "libnvshmem_host.so.3.1.7",
+        "libcublasLt.so.11": "libcublasLt.so.11.4.1.1043",
+        "libucp.so.0": "libucp.so.0.0.0"
+      },
+      "loaded_modules": "xpmem/2.6.5_sequana:ucx/1.13+cuda-11.2_sequana:gcc/9.3_sequana:openmpi/gnu/4.1.4+cuda-11.2_sequana:cuda/11.2_sequana:nccl/2.13_cuda-11.2_sequana:nvshmem/3.1.7_cuda-11.2_sequana:anaconda3/2020.07_sequana:cmake/3.30.3_sequana"
+    },
+    "runtime_settings": {
+      "OMPI_MCA_pml": "ucx"
+    },
+    "ucx_platform": {
+      "schema_version": 1,
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/",
+      "allocated_nodes": 2,
+      "ranks_per_node": "4(x2)",
+      "net_devices": null,
+      "nodes": [
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        },
+        {
+          "cuda_aware": true,
+          "devices": [
+            {
+              "device": "memory",
+              "transport": "cma",
+              "type": "intra-node"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "cuda",
+              "transport": "cuda_ipc",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "dc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "cuda",
+              "transport": "gdr_copy",
+              "type": "accelerator"
+            },
+            {
+              "device": "memory",
+              "transport": "knem",
+              "type": "intra-node"
+            },
+            {
+              "device": "memory",
+              "transport": "posix",
+              "type": "intra-node"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "rc_verbs",
+              "type": "network"
+            },
+            {
+              "device": "memory0",
+              "transport": "self",
+              "type": "loopback"
+            },
+            {
+              "device": "memory",
+              "transport": "sysv",
+              "type": "intra-node"
+            },
+            {
+              "device": "enp61s0f0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "ib0",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "lo",
+              "transport": "tcp",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_mlx5",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_0:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            },
+            {
+              "device": "mlx5_1:1",
+              "transport": "ud_verbs",
+              "type": "network"
+            }
+          ],
+          "gpu_inventory": [
+            "Tesla V100-SXM2-32GB, 00000000:60:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:61:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:88:00.0",
+            "Tesla V100-SXM2-32GB, 00000000:89:00.0"
+          ],
+          "gpu_topology": [
+            "\u001b[4mGPU0 GPU1 GPU2 GPU3 NIC0 NIC1 CPU Affinity NUMA Affinity GPU NUMA ID\u001b[0m",
+            "GPU0 X NV2 NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU1 NV2 X NV2 NV2 PIX SYS 0-23 0 N/A",
+            "GPU2 NV2 NV2 X NV2 SYS PIX 24-47 1 N/A",
+            "GPU3 NV2 NV2 NV2 X SYS PIX 24-47 1 N/A",
+            "NIC0 PIX PIX SYS SYS X SYS",
+            "NIC1 SYS SYS PIX PIX SYS X",
+            "Legend:",
+            "X = Self",
+            "SYS = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)",
+            "NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node",
+            "PHB = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)",
+            "PXB = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)",
+            "PIX = Connection traversing at most a single PCIe bridge",
+            "NV# = Connection traversing a bonded set of # NVLinks",
+            "NIC Legend:",
+            "NIC0: mlx5_0",
+            "NIC1: mlx5_1"
+          ],
+          "mpi_version": "4.1.4",
+          "parameters": {
+            "UCX_MAX_RNDV_RAILS": "2",
+            "UCX_PROTO_ENABLE": "n",
+            "UCX_TLS": "all"
+          },
+          "pml_ucx": true,
+          "transports": [
+            "cma",
+            "cuda_copy",
+            "cuda_ipc",
+            "dc_mlx5",
+            "gdr_copy",
+            "knem",
+            "posix",
+            "rc_mlx5",
+            "rc_verbs",
+            "self",
+            "sysv",
+            "tcp",
+            "ud_mlx5",
+            "ud_verbs"
+          ],
+          "ucx_version": "# Version 1.13.0\n# Git branch '', revision \n# Configured with: --prefix=/scratch/app/ucx/1.13+cuda-11.2 --disable-logging --disable-debug --disable-assertions --disable-params-check --disable-doxygen-doc --enable-mt --enable-optimizations --with-cuda --with-gdrcopy=/usr --with-knem --with-xpmem=/scratch/app/xpmem/2.6.5 --with-rdmacm --with-verbs --enable-examples --with-avx --with-rc --with-mlx5-dv --with-dc --with-dm --with-ud --enable-devel-headers"
+        }
+      ]
+    },
+    "ucx_inherited": {},
+    "measurement_protocol": {
+      "timing_scope": "application-gemm-mpi-wtime-per-inner-loop",
+      "warmup_mode": "external",
+      "warmup": 1,
+      "repeats": 2,
+      "inner_loops": 1,
+      "device_map": "local",
+      "launcher_args_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "launcher": "mpirun",
+      "launcher_version": "mpirun (Open MPI) 4.1.4\n\nReport bugs to http://www.open-mpi.org/community/help/"
+    },
+    "id": "4fdc70b182d0770a"
+  },
+  "source_sha256": "db3939c98209c93697a34a6a1104d6faa7adb7b4187e24251acea01f3d584582",
+  "allocation_id": "11786467",
+  "ucx": {
+    "tls": null,
+    "rndv_rails": null,
+    "protocol": null
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "campaign_id": "scientific-integrity-20261223",
+  "platform": "SDUMONT-V100",
+  "date": "2026-12-23",
+  "git_commit_base": "b4c7fb38c1b924943a572a20538e9a9a4daa7c00",
+  "git_dirty": true,
+  "source_snapshots": {
+    "deployment-v1.zip": "c9ed6cfb419dceb9391c01d9ef28ea6f77324e428441300d33108439b5ac6f5e",
+    "deployment-v2.zip": "067734d9339ad480218a85a9afd2cfa47714dd8873d0fb2377091f702adcba86"
+  },
+  "jobs": [
+    {
+      "id": 11797464,
+      "phase": "probe-prj",
+      "status": "COMPLETED_NO_LOGS"
+    },
+    {
+      "id": 11797466,
+      "phase": "probe-scratch",
+      "status": "COMPLETED"
+    },
+    {
+      "id": 11797471,
+      "phase": "build",
+      "status": "COMPLETED",
+      "gpus": 1,
+      "elapsed_s": 40
+    },
+    {
+      "id": 11797474,
+      "phase": "initial",
+      "status": "COMPLETED",
+      "gpus": 1,
+      "passed": 28,
+      "elapsed_s": 189
+    },
+    {
+      "id": 11797477,
+      "phase": "initial",
+      "status": "COMPLETED",
+      "gpus": 4,
+      "passed": 28,
+      "elapsed_s": 270
+    },
+    {
+      "id": 11797495,
+      "phase": "expansion",
+      "status": "FAILED_CONTROLLER_PRECHECK_SKIP",
+      "gpus": 4,
+      "passed": 27,
+      "skipped": 1,
+      "elapsed_s": 360
+    },
+    {
+      "id": 11797520,
+      "phase": "optional-validation/memory-validation/heap-validation",
+      "status": "COMPLETED",
+      "gpus": 4,
+      "passed": 57,
+      "elapsed_s": 646
+    }
+  ],
+  "validated_configurations": 140,
+  "skipped_configurations": 1,
+  "separate_gpu_energy_records": 1,
+  "allocated_gpu_seconds": 5333,
+  "consolidated": "consolidated/validation.json",
+  "prospective_model": "../prospective-model-20261223/score.json",
+  "manifest_generated_utc": "2026-12-23T19:34:48.898904+00:00"
+}

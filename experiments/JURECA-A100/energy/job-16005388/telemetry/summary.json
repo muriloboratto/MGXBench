@@ -1,0 +1,65 @@
+{
+  "1gpu-MMM-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-YYY-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-CCC-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-XXX-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-NNN-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-WWW-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-SSS-explicit-1": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-SSS-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-WWW-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-NNN-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-XXX-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-CCC-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-YYY-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-MMM-explicit-2": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-MMM-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-YYY-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-CCC-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-XXX-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-NNN-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-WWW-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  },
+  "1gpu-SSS-explicit-3": {
+    "error": "Benchmark exited with status 127"
+  }
+}

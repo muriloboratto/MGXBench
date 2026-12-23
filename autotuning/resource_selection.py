@@ -12,7 +12,7 @@ def add_resource_options(parser):
     parser.add_argument('--max-gpus', type=int, help='Maximum number of GPUs')
     parser.add_argument('--max-nodes', type=int, help='Maximum number of nodes')
     parser.add_argument('--gpu-power-w', type=float,
-                        help='Measured mean GPU power per device in watts for the candidates')
+                        help='Assumed constant mean GPU power per device in watts (estimated energy proportional to GPU-seconds)')
     parser.add_argument('--energy-metrics', help='Measured mean GPU power by calibration signature and candidate')
     parser.add_argument('--pareto-policy', choices=('fastest', 'balanced'), default='fastest',
                         help='Select the fastest frontier point or equally weight normalized time and GPU-seconds')
@@ -27,7 +27,7 @@ def validate_resource_limits(args):
             raise ValueError(f'--{name.replace("_", "-")} must be positive and finite')
     if args.objective == 'energy' and not (
             getattr(args, 'gpu_power_w', None) or getattr(args, 'energy_metrics', None)):
-        raise ValueError('--objective energy requires measured --energy-metrics or --gpu-power-w')
+        raise ValueError('--objective energy requires --energy-metrics or assumed --gpu-power-w')
 
 
 def load_energy_metrics(path):

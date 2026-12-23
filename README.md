@@ -42,10 +42,6 @@ MGXBench evaluates two complementary dimensions of distributed GPU execution:
 
 The workload is dense matrix multiplication, $C = A × B$, with square matrices of order $N$. The Python runner (`benchmark.py`) orchestrates repeated runs of the CUDA executables, records timings and validation results, and exports CSV/JSON summaries.
 
-## Domain decomposition
-
-![1D and 2D domain decomposition](img/domain-decomposition.png)
-
 ## Communication models
 
 ![Communication models](img/communication-models.png)
@@ -273,3 +269,7 @@ Remove compiled objects and binaries while retaining the CMake configuration:
 <div align="center">
   <strong>MGXBench</strong> · Distributed GPU computing · Communication performance · Predictive Autotuning
 </div>
+
+## Scientific integrity and reproducibility
+
+The historical campaign workbooks remain immutable. Provenance audits, protocol contracts, test evidence, and the SDumont validation procedure are recorded in [the scientific integrity documentation](docs/scientific_integrity/INITIAL_AUDIT.md). Consult [scientific methodology](docs/scientific_integrity/SCIENTIFIC_METHODOLOGY.md) and [reproducibility and packaging](docs/scientific_integrity/REPRODUCIBILITY_REPORT.md) before comparing results from distinct campaigns or output contracts.

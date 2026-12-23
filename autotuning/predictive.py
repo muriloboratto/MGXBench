@@ -6,6 +6,8 @@ piecewise log-log interpolation/extrapolation for each (library, grid, BK).
 No third-party ML dependency is required. Predictions are not measurements.
 """
 import argparse
+from collections import Counter
+from copy import copy
 import hashlib
 import json
 import math
@@ -16,16 +18,23 @@ import shlex
 import statistics
 import subprocess
 import sys
+import time
 
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from autotuning.memory import add_memory_options, estimate_memory, memory_budget_mib, screen_memory, validate_memory_options
+from autotuning.memory import add_memory_options, estimate_memory, validate_memory_options
+from autotuning.memory_constraints import screen_candidate
 from autotuning.resource_selection import (
     add_resource_options, candidate_power, load_energy_metrics, ranked_candidates, validate_resource_limits,
 )
 from autotuning.topology import load_topology_metrics
+from autotuning.ucx import (
+    UCX_ENV_KEYS, UCX_LIBRARIES, add_ucx_options, append_ucx_options, discover_ucx, matches_ucx,
+    requested as ucx_requested, ucx_candidates, ucx_environment, ucx_platform, ucx_request, validate_ucx,
+)
 from configuration.experiment import probe
+from configuration.protocol import input_placement, output_placement
 
 LIBRARIES = ('MMM', 'YYY', 'CCC', 'XXX', 'NNN', 'WWW', 'SSS')
 PREDICTION_MODELS = ('extrapolation', 'ml', 'AUTO', 'power-law', 'physical', 'topology')
@@ -49,7 +58,7 @@ RUNTIME_ENV = (
     'CUDA_DEVICE_ORDER', 'CUDA_MODULE_LOADING', 'CUDA_LAUNCH_BLOCKING',
     'CUBLAS_WORKSPACE_CONFIG', 'MM_PIPELINE_K_CHUNK',
     'MGXBENCH_SSS_DEBUG', 'MGXBENCH_SSS_SERIALIZE', 'MGXBENCH_SSS_SYMMETRIC_STAGE',
-    'MGXBENCH_VERIFY_PANEL_GENERATIONS',
+    'MGXBENCH_VERIFY_PANEL_GENERATIONS', 'MGXBENCH_UNIFIED_NVSHMEM_LOCAL',
     'NCCL_ALGO', 'NCCL_PROTO', 'NCCL_NET', 'NCCL_IB_DISABLE', 'NCCL_P2P_DISABLE',
     'NCCL_SHM_DISABLE', 'NCCL_SOCKET_IFNAME', 'NCCL_IB_HCA',
     'NVSHMEM_DISABLE_GDRCOPY', 'NVSHMEM_DISABLE_CUDA_VMM', 'NVSHMEM_SYMMETRIC_SIZE',
@@ -127,6 +136,75 @@ def _signed_calibration(signature, protocol):
     return dict(signed, id=_canonical_hash(signed)[:16])
 
 
+def _with_ucx_signature(signature, evidence):
+    """Sign the discovered platform and inherited defaults independently of candidate overrides."""
+    platform = ucx_platform(evidence)
+    platform.pop('inherited', None)
+    return dict(
+        signature,
+        runtime_settings={name: value for name, value in signature['runtime_settings'].items()
+                          if name not in UCX_ENV_KEYS},
+        ucx_platform=platform,
+        ucx_inherited=evidence['inherited'],
+    )
+
+
+def _launch_ucx(command, configuration):
+    if configuration is not None:
+        if ucx_requested(configuration):
+            append_ucx_options(command, configuration)
+        else:
+            command.append('--ucx-baseline')
+
+
+def _ucx_result_matches(evidence, config, expected):
+    return (evidence.get('configuration') == config and evidence.get('environment') == expected
+            and evidence.get('pml') == 'ucx'
+            and evidence.get('observed', {}).get('rank_environment_verified') is True)
+
+
+def _ucx_manifest(data, candidate, signature, *, verify_ranks):
+    """Match the program's launch manifest and require rank evidence for timing samples."""
+    config = candidate.get('ucx')
+    if config is None:
+        return {}
+    library = candidate['library']
+    expected = dict(signature['ucx_inherited'], **ucx_environment(config))
+    metadata = data.get('ucx') or {}
+    manifest = metadata.get('libraries', {}).get(library, {})
+    if (manifest.get('configuration') != config or manifest.get('environment') != expected
+            or manifest.get('pml') != 'ucx'):
+        return None
+    discovery = metadata.get('discovery')
+    if not isinstance(discovery, dict):
+        return None
+    observed = _with_ucx_signature({'runtime_settings': {}}, discovery)
+    if (observed['ucx_platform'] != signature['ucx_platform']
+            or observed['ucx_inherited'] != signature['ucx_inherited']):
+        return None
+    if not verify_ranks:
+        return manifest
+    for row in data.get('results', []):
+        if row.get('library') == library and row.get('validated') is True:
+            evidence = row.get('ucx') or {}
+            if _ucx_result_matches(evidence, config, expected):
+                return evidence
+    return None
+
+
+def _ucx_candidate_label(candidate):
+    return _canonical_hash(candidate['ucx'])[:16]
+
+
+def _candidate_power(samples, candidate, compute, memory, default_w):
+    if 'ucx' in candidate:
+        # Use candidate-specific power instead of borrowing power from an unrelated UCX configuration.
+        suffix = '/ucx/' + _ucx_candidate_label(candidate)
+        samples = {name[:-len(suffix)]: value for name, value in samples.items()
+                   if name.endswith(suffix)}
+    return candidate_power(samples, candidate, compute, memory, default_w)
+
+
 def _software_inventory(exe):
     build_compilers = {}
     for language in ('CUDA', 'CXX'):
@@ -189,19 +267,25 @@ def fingerprint(root, decomposition, ranks, build_dir='build'):
     return dict(stable, id=_canonical_hash(stable)[:16])
 
 
+def _versioned_signature_mismatches(stored, actual, planned_allocation):
+    if (stored.get('schema_version'), actual.get('schema_version')) != (SIGNATURE_SCHEMA, SIGNATURE_SCHEMA):
+        return ['schema_version']
+    fields = PLATFORM_SIGNATURE_FIELDS + ('nvshmem_source_slots',)
+    if 'ucx_platform' in stored or 'ucx_platform' in actual:
+        fields += ('ucx_platform', 'ucx_inherited')
+    if 'measurement_protocol' in stored or 'measurement_protocol' in actual:
+        fields += ('measurement_protocol',)
+    if not planned_allocation:
+        fields += ALLOCATION_SIGNATURE_FIELDS
+    return [key for key in fields
+            if (key != 'nvshmem_source_slots' or actual['decomposition'] == '2d')
+            and (key not in stored or key not in actual or stored[key] != actual[key])]
+
+
 def compatible_signature(stored, actual, *, planned_allocation=False):
     """Compare live observations with versioned calibration evidence."""
-    versions = stored.get('schema_version'), actual.get('schema_version')
-    if any(version is not None for version in versions):
-        if versions != (SIGNATURE_SCHEMA, SIGNATURE_SCHEMA):
-            return False
-        fields = PLATFORM_SIGNATURE_FIELDS + ('nvshmem_source_slots',)
-        if 'measurement_protocol' in stored or 'measurement_protocol' in actual:
-            fields += ('measurement_protocol',)
-        if not planned_allocation:
-            fields += ALLOCATION_SIGNATURE_FIELDS
-        return all(key in stored and key in actual and stored[key] == actual[key]
-                   for key in fields if key != 'nvshmem_source_slots' or actual['decomposition'] == '2d')
+    if stored.get('schema_version') is not None or actual.get('schema_version') is not None:
+        return not _versioned_signature_mismatches(stored, actual, planned_allocation)
     # Legacy descriptors can be compared by offline callers. Live discovery
     # always produces a versioned signature and does not take this path.
     fields = ('gpu_models', 'ranks', 'decomposition', 'binary_sha256', 'slurm_nodes')
@@ -211,10 +295,12 @@ def compatible_signature(stored, actual, *, planned_allocation=False):
             and all(str(stored.get(k)) == str(actual.get(k)) for k in fields[1:]))
 
 
-def model_filename(decomposition, ranks, compute_backend='cuda', memory='explicit'):
+def model_filename(decomposition, ranks, compute_backend='cuda', memory='explicit', *, ucx=False):
     suffix = '' if (compute_backend, memory) == ('cuda', 'explicit') else f'-{compute_backend}-{memory}'
     if decomposition == '2d' and os.getenv('MGXBENCH_NVSHMEM_SOURCE_SLOTS') == '2':
         suffix += '-slots2'
+    if ucx:
+        suffix += '-ucx'
     return f'calibration-{decomposition}-{ranks}gpu{suffix}.json'
 
 
@@ -252,7 +338,7 @@ def candidate_configs(decomposition, ranks, sizes, libraries, bks, grids=None):
 
 def key(config):
     return (config['library'], config.get('grid_rows'), config.get('grid_cols'),
-            config.get('summa_bk'))
+            config.get('summa_bk'), _ucx_candidate_label(config) if 'ucx' in config else '')
 
 
 def estimate(samples, target):
@@ -291,13 +377,17 @@ def _points(samples):
     by_size = {}
     for m in samples:
         try:
+            if (m.get('validated') is False or m.get('timed_out')
+                    or m.get('failure_category') not in (None, 'PASS')
+                    or m.get('status') not in (None, 'PASS', 'VALIDATED')):
+                continue
             raw_size, raw_time = m['size'], m['median_s']
             if isinstance(raw_size, bool) or isinstance(raw_time, bool):
                 continue
             n, t = int(raw_size), float(raw_time)
             if isinstance(raw_size, float) and n != raw_size:
                 continue
-        except (KeyError, TypeError, ValueError, OverflowError):
+        except (AttributeError, KeyError, TypeError, ValueError, OverflowError):
             continue
         if n > 0 and math.isfinite(t) and t > 0:
             by_size.setdefault(n, []).append(t)
@@ -354,25 +444,36 @@ def _physical_fit(points, target, method, alpha=0.1):
     return predicted
 
 
-def _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter):
+def _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter,
+                           candidate_excluded=None, use_profile_slots=False, candidate_rejected=None):
     if size <= 0 or ranks <= 0:
         raise ValueError('size and ranks must be positive')
     if (model['signature']['ranks'] != ranks or
             model['signature']['decomposition'] != decomposition):
         raise ValueError('Model is for a different rank count or decomposition')
     for candidate in model['candidates']:
+        def reject(reason):
+            if candidate_excluded is not None:
+                candidate_excluded(reason)
+            if candidate_rejected is not None:
+                candidate_rejected(candidate, reason)
+
         source_slots = nvshmem_slots(decomposition, candidate['library'],
                                      model['signature'].get('nvshmem_source_slots', 1))
-        if source_slots != current_slots(decomposition, candidate['library']):
+        if not use_profile_slots and source_slots != current_slots(decomposition, candidate['library']):
+            reject('nvshmem_source_slots')
             continue
         if requested_grid and (candidate['grid_rows'], candidate['grid_cols']) != requested_grid:
+            reject('process_grid')
             continue
         if decomposition == '2d':
             rows, cols, panel = candidate['grid_rows'], candidate['grid_cols'], candidate['summa_bk']
             if (any(type(value) is not int or value <= 0 for value in (rows, cols, panel))
                     or rows * cols != ranks or size % rows or size % cols):
+                reject('geometry')
                 continue
         if decomposition == '1d' and size % ranks:
+            reject('geometry')
             continue
         if candidate_filter is None or candidate_filter(candidate):
             yield candidate, source_slots
@@ -383,16 +484,29 @@ def _candidate_prediction(candidate, points, size, ranks, decomposition, method,
         return _log_log_estimate(points, size)[0], 'piecewise-power-law'
     if method == 'topology':
         from autotuning.topology import fit_topology
+        topology_metrics = _candidate_topology(candidate, topology_metrics)
         if len(points) < 4:
             raise ValueError('Topology regression requires >=4 distinct sizes')
         if ranks > 1 and candidate['library'] not in (topology_metrics or {}):
             raise ValueError('No measured topology metrics for this backend')
+        axes = (topology_metrics or {}).get(candidate['library'], {}).get('summa_sequential')
+        if decomposition == '2d' and axes:
+            if (candidate['grid_rows'], candidate['grid_cols']) != (axes['grid_rows'], axes['grid_cols']):
+                raise ValueError('Measured topology communicator grid differs from the candidate')
         seconds = fit_topology(points, size, ranks, decomposition, candidate, topology_metrics)
         if seconds is None:
             raise ValueError('No valid topology prediction for this candidate')
         return seconds, 'topology'
     seconds = _physical_fit(points, size, method)
     return seconds, 'ridge-physical' if method == 'ml' else 'physical-polynomial'
+
+
+def _candidate_topology(candidate, topology_metrics):
+    if 'ucx' not in candidate or not topology_metrics:
+        return topology_metrics
+    library = candidate['library']
+    label = f'{library}/ucx/{_ucx_candidate_label(candidate)}'
+    return {library: topology_metrics[label]} if label in topology_metrics else {}
 
 
 def _extrapolation_region(points, size):
@@ -444,7 +558,8 @@ def _interval_source_matches(sample, path, candidate, signature, size, measured)
             return False
     rows = report['results']
     return (len(rows) == 1 and rows[0].get('library') == candidate['library']
-            and rows[0].get('validated') is True and rows[0].get('median_s') == measured)
+            and rows[0].get('validated') is True and rows[0].get('median_s') == measured
+            and _ucx_manifest(report, candidate, signature, verify_ranks=True) is not None)
 
 
 def _prediction_interval(candidate, points, size, seconds, ranks, decomposition, method, topology_metrics,
@@ -526,7 +641,7 @@ def _interval_bounds(seconds, radius, metadata):
 
 
 def _predict_method(candidates, size, ranks, decomposition, method, topology_metrics, selection,
-                    signature, evidence_root):
+                    signature, evidence_root, candidate_rejected=None):
     predictions = []
     methods = (method, 'extrapolation') if selection and method != 'extrapolation' else (method,)
     for candidate, source_slots, points in candidates:
@@ -540,6 +655,8 @@ def _predict_method(candidates, size, ranks, decomposition, method, topology_met
                 continue
             break
         else:
+            if candidate_rejected is not None:
+                candidate_rejected(candidate, failure)
             continue
         predictions.append({**{k: candidate[k] for k in ('library','grid_rows','grid_cols','summa_bk')},
                             'nvshmem_source_slots': source_slots, 'predicted_s': seconds, 'algorithm': algorithm,
@@ -551,6 +668,11 @@ def _predict_method(candidates, size, ranks, decomposition, method, topology_met
                                 candidate, points, size, seconds, ranks, decomposition, candidate_method,
                                 topology_metrics, signature, evidence_root),
                             'extrapolated': not (points[0][0] <= size <= points[-1][0])})
+        if 'ucx' in candidate:
+            predictions[-1].update(
+                ucx=candidate['ucx'], ucx_candidate_id=_ucx_candidate_label(candidate),
+                ucx_status='baseline' if not ucx_requested(candidate['ucx']) else 'configured',
+            )
     if not predictions:
         raise ValueError('No compatible candidates with sufficient valid calibration sizes')
     return sorted(predictions, key=lambda row: (row['predicted_s'], key(row)))
@@ -612,7 +734,8 @@ def predict_ml(model, size, ranks, decomposition, requested_grid=None):
 
 
 def select_predictions(model, size, ranks, decomposition, requested_grid, method, *,
-                       candidate_filter=None, topology_metrics=None, evidence_root=Path('.')):
+                       candidate_filter=None, topology_metrics=None, evidence_root=Path('.'),
+                       candidate_excluded=None, use_profile_slots=False, candidate_rejected=None):
     method = normalize_auto(method)
     if method not in PREDICTION_MODELS:
         raise ValueError(f'Unknown prediction model: {method}')
@@ -622,13 +745,29 @@ def select_predictions(model, size, ranks, decomposition, requested_grid, method
         (dict(candidate, compute_backend=model.get('compute_backend', 'cuda'),
               memory=model.get('memory', 'explicit')), slots, _points(candidate['measurements']))
         for candidate, slots in
-        _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter)
+        _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter,
+                               candidate_excluded, use_profile_slots, candidate_rejected)
     ]
+    if len({output_placement(decomposition, row['library']) for row, _, _ in candidates}) > 1:
+        raise ValueError('Candidates use different output placements. Specify --output-distribution for a comparable ranking.')
+    if len({input_placement(decomposition, row['library']) for row, _, _ in candidates}) > 1:
+        raise ValueError('Candidates use different input placements. Restrict --libraries for a comparable ranking.')
+    memory_modes = set()
+    for row, _, _ in candidates:
+        mode = row['memory']
+        runtime = (model['signature'].get('runtime_settings') or {}) if use_profile_slots else os.environ
+        local_managed = str(runtime.get('MGXBENCH_UNIFIED_NVSHMEM_LOCAL', '')).lower() in ('1', 'true', 'on', 'yes')
+        if row['library'] in ('WWW', 'SSS') and not (mode == 'unified' and local_managed and
+                (row['library'] == 'SSS' or decomposition == '2d')):
+            mode = 'symmetric-only'
+        memory_modes.add(memory_comparison_contract(mode))
+    if len(memory_modes) > 1 or ('unknown' in memory_modes and len(candidates) > 1):
+        raise ValueError('Candidates use different or unknown effective memory contracts. Restrict --memory or --libraries to comparable candidates.')
     selection = None
     if method == 'AUTO':
         method, selection = _auto_selection(candidates, size, ranks, decomposition, topology_metrics)
     return _predict_method(candidates, size, ranks, decomposition, method, topology_metrics, selection,
-                           model['signature'], evidence_root), method
+                           model['signature'], evidence_root, candidate_rejected), method
 
 
 def discover_models(path):
@@ -665,6 +804,22 @@ def load_model(path):
                 or signature.get('id') != _signed_calibration(
                     signature, signature['measurement_protocol'])['id']):
             raise ValueError('Missing or invalid calibration signature')
+    ucx_inherited = model['signature'].get('ucx_inherited')
+    has_ucx = 'ucx_platform' in model['signature']
+    if has_ucx and (model['schema'] != SIGNATURE_SCHEMA or not isinstance(ucx_inherited, dict)):
+        raise ValueError('Missing signed UCX platform or inherited configuration')
+    for candidate in model.get('candidates', []):
+        if 'ucx' in candidate:
+            config = candidate['ucx']
+            if (not has_ucx or candidate['library'] not in UCX_LIBRARIES
+                    or not isinstance(config, dict) or set(config) != set(ucx_request(None))):
+                raise ValueError('Invalid calibration UCX candidate')
+            expected = dict(ucx_inherited, **ucx_environment(config))
+            if any(not _ucx_result_matches(sample.get('ucx_evidence') or {}, config, expected)
+                   for sample in candidate['measurements']):
+                raise ValueError('UCX calibration sample lacks matching rank evidence')
+        elif has_ucx and candidate['library'] in UCX_LIBRARIES:
+            raise ValueError('Missing UCX configuration for eligible calibration strategy')
     return model
 
 
@@ -699,7 +854,7 @@ def calibrate(args):
     root = Path(args.project_root).resolve()
     protocol = _measurement_protocol(args)
     _validate_measurement_protocol(protocol, args.decomposition)
-    signature = _signed_calibration(fingerprint(root, args.decomposition, args.ranks, args.build_dir), protocol)
+    signature = fingerprint(root, args.decomposition, args.ranks, args.build_dir)
     sizes = sorted(set(args.sizes))
     if len(sizes) < 2 or any(n <= 0 for n in sizes):
         raise ValueError('Supply at least two distinct positive calibration sizes')
@@ -713,10 +868,28 @@ def calibrate(args):
     if not configs:
         raise ValueError('No valid calibration candidates')
 
+    request = ucx_request(args)
+    tune_ucx = ucx_requested(request)
+    discovery = None
+    if tune_ucx:
+        if not any(cfg['library'] in UCX_LIBRARIES for cfg in configs):
+            raise ValueError('UCX calibration requires an eligible MPI strategy (CCC or XXX)')
+        discovery = discover_ucx(args)
+        policies, exclusions = ucx_candidates(request, discovery)
+        if not policies:
+            raise ValueError(f'No compatible UCX calibration policies: {exclusions}')
+        signature = _with_ucx_signature(signature, discovery)
+        configs = [dict(cfg, ucx=policy) if policy is not None else cfg
+                   for cfg in configs for policy in (policies if cfg['library'] in UCX_LIBRARIES else [None])]
+    signature = _signed_calibration(signature, protocol)
+
     model = {'schema': SIGNATURE_SCHEMA, 'compute_backend': args.compute_backend, 'memory': args.memory,
              'signature': signature, 'sizes': sizes, 'candidates': [],
              'warning': 'Empirical calibration; predictions are estimates, not measured timings'}
-    out = Path(args.model or ('autotuning/models/' + model_filename(args.decomposition, args.ranks, args.compute_backend, args.memory)))
+    if tune_ucx:
+        model['ucx_calibration'] = {'request': request, 'discovery': discovery, 'exclusions': exclusions}
+    out = Path(args.model or ('autotuning/models/' + model_filename(
+        args.decomposition, args.ranks, args.compute_backend, args.memory, ucx=tune_ucx)))
     if not out.is_absolute():
         out = root / out
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -730,98 +903,127 @@ def calibrate(args):
     stats = {'attempted': 0, 'valid_measurements': 0, 'failed_launches': 0,
              'missing_reports': 0, 'rejected_reports': 0, 'rejected_results': 0}
 
-    for idx, cfg in enumerate(configs, 1):
-        item = {**cfg, 'measurements': []}
-        for n in sizes:
-            stats['attempted'] += 1
-            cmd = [sys.executable, str(root / 'benchmark.py'),
-                   '--decomposition', args.decomposition, '--size', str(n),
-                   '--ranks', str(args.ranks), '--libraries', cfg['library'],
-                   '--warmup', str(args.warmup), '--repeats', str(args.repeats),
-                   '--warmup-mode', protocol['warmup_mode'], '--inner-loops', str(protocol['inner_loops']),
-                   '--device-map', protocol['device_map'],
-                   '--build-dir', args.build_dir, '--launcher', args.launcher,
-                   '--launcher-args', args.launcher_args,
-                   '--compute-backend', args.compute_backend, '--memory', args.memory,
-                   '--output', str(output_dir), '--label', 'auto-calibration']
-            if args.decomposition == '2d':
-                cmd += ['--grid-rows', str(cfg['grid_rows']),
-                        '--grid-cols', str(cfg['grid_cols']), '--summa-bk', str(cfg['summa_bk'])]
-            grid_label = (f"grid{cfg['grid_rows']}x{cfg['grid_cols']}_bk{cfg['summa_bk']}"
-                          if args.decomposition == '2d' else '1d')
-            log_name = f"{idx:03d}_{cfg['library']}_N{n}_{grid_label}"
-            print(f'Calibrating {idx}/{len(configs)} {cfg} N={n}', flush=True)
+    indexed_configs = list(enumerate(configs, 1))
+    items = {index: dict(cfg, measurements=[]) for index, cfg in indexed_configs}
+    if tune_ucx:
+        # Alternate candidate order between size blocks to reduce ordering effects.
+        trials = ((index, cfg, n) for block, n in enumerate(sizes)
+                  for index, cfg in (reversed(indexed_configs) if block % 2 else indexed_configs))
+    else:
+        trials = ((index, cfg, n) for index, cfg in indexed_configs for n in sizes)
+    partial.write_text(json.dumps(model, indent=2) + '\n')
 
-            # Capture both newly created and overwritten benchmark.json files.
-            before = {p.resolve(): (p.stat().st_mtime_ns, p.stat().st_size)
-                      for p in runs_dir.glob('*/benchmark.json')}
+    for idx, cfg, n in trials:
+        item = items[idx]
+        stats['attempted'] += 1
+        cmd = [sys.executable, str(root / 'benchmark.py'),
+               '--decomposition', args.decomposition, '--size', str(n),
+               '--ranks', str(args.ranks), '--libraries', cfg['library'],
+               '--warmup', str(args.warmup), '--repeats', str(args.repeats),
+               '--warmup-mode', protocol['warmup_mode'], '--inner-loops', str(protocol['inner_loops']),
+               '--device-map', protocol['device_map'],
+               '--build-dir', args.build_dir, '--launcher', args.launcher,
+               f'--launcher-args={args.launcher_args}',
+               '--compute-backend', args.compute_backend, '--memory', args.memory,
+               '--output', str(output_dir), '--label', 'auto-calibration']
+        _launch_ucx(cmd, cfg.get('ucx'))
+        if getattr(args, 'memory_preflight', None) is not None:
+            cmd += ['--memory-preflight', args.memory_preflight]
+        if getattr(args, 'environment', None) is not None:
+            cmd += ['--environment', str(root / args.environment)]
+        if args.decomposition == '2d':
+            cmd += ['--grid-rows', str(cfg['grid_rows']),
+                    '--grid-cols', str(cfg['grid_cols']), '--summa-bk', str(cfg['summa_bk'])]
+        grid_label = (f"grid{cfg['grid_rows']}x{cfg['grid_cols']}_bk{cfg['summa_bk']}"
+                      if args.decomposition == '2d' else '1d')
+        log_name = f"{idx:03d}_{cfg['library']}_N{n}_{grid_label}"
+        print(f'Calibrating {idx}/{len(configs)} {cfg} N={n}', flush=True)
+
+        # Capture both newly created and overwritten benchmark.json files.
+        before = {p.resolve(): (p.stat().st_mtime_ns, p.stat().st_size)
+                  for p in runs_dir.glob('*/benchmark.json')}
+        try:
+            completed = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+        except OSError as exc:
+            stats['failed_launches'] += 1
+            (log_dir / (log_name + '.stderr')).write_text(str(exc) + '\n')
+            print(f'  FAILED to launch: {exc}', file=sys.stderr, flush=True)
+            continue
+        (log_dir / (log_name + '.stdout')).write_text(completed.stdout)
+        (log_dir / (log_name + '.stderr')).write_text(completed.stderr)
+        (log_dir / (log_name + '.command.txt')).write_text(shlex.join(cmd) + '\n')
+        if completed.returncode:
+            stats['failed_launches'] += 1
+            print(f'  FAILED (exit {completed.returncode}); logs: {log_dir / log_name}',
+                  file=sys.stderr, flush=True)
+            if completed.stderr:
+                print('  stderr tail: ' + completed.stderr[-800:], file=sys.stderr, flush=True)
+            continue
+
+        reports = []
+        for report in runs_dir.glob('*/benchmark.json'):
             try:
-                completed = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
-            except OSError as exc:
-                stats['failed_launches'] += 1
-                (log_dir / (log_name + '.stderr')).write_text(str(exc) + '\n')
-                print(f'  FAILED to launch: {exc}', file=sys.stderr, flush=True)
+                stat = report.stat()
+                if before.get(report.resolve()) == (stat.st_mtime_ns, stat.st_size):
+                    continue
+                data = json.loads(report.read_text())
+                if (_matching_report(data, cfg, n, args)
+                        and _ucx_manifest(data, cfg, signature, verify_ranks=False) is not None):
+                    reports.append((stat.st_mtime_ns, report, data))
+            except (OSError, ValueError, TypeError) as exc:
+                print(f'  WARNING: Cannot read {report}: {exc}', file=sys.stderr, flush=True)
+        if not reports:
+            stats['missing_reports'] += 1
+            print(f'  WARNING: No matching new/updated benchmark.json for {log_name}; '
+                  f'check {log_dir / (log_name + ".stdout")}', file=sys.stderr, flush=True)
+            continue
+        _, report_path, data = max(reports, key=lambda x: x[0])
+        if data.get('failures'):
+            stats['rejected_reports'] += 1
+            print(f'  WARNING: Benchmark failures in {report_path}: {data["failures"]}',
+                  file=sys.stderr, flush=True)
+            continue
+        ucx_evidence = _ucx_manifest(data, cfg, signature, verify_ranks=True)
+        if ucx_evidence is None:
+            stats['rejected_reports'] += 1
+            print(f'  WARNING: UCX candidate or rank environment was not verified in {report_path}',
+                  file=sys.stderr, flush=True)
+            continue
+        accepted = False
+        for row in data.get('results', []):
+            if row.get('library') != cfg['library'] or row.get('validated') is not True:
                 continue
-            (log_dir / (log_name + '.stdout')).write_text(completed.stdout)
-            (log_dir / (log_name + '.stderr')).write_text(completed.stderr)
-            (log_dir / (log_name + '.command.txt')).write_text(' '.join(cmd) + '\n')
-            if completed.returncode:
-                stats['failed_launches'] += 1
-                print(f'  FAILED (exit {completed.returncode}); logs: {log_dir / log_name}',
-                      file=sys.stderr, flush=True)
-                if completed.stderr:
-                    print('  stderr tail: ' + completed.stderr[-800:], file=sys.stderr, flush=True)
+            if not matching_slots(row, args.decomposition, cfg['library']):
                 continue
+            median = row.get('median_s')
+            if (not isinstance(median, (int, float)) or isinstance(median, bool)
+                    or not math.isfinite(median) or median <= 0):
+                continue
+            measurement = {'size': n, 'median_s': median, 'source': str(report_path),
+                           'source_sha256': hashlib.sha256(report_path.read_bytes()).hexdigest(),
+                           'allocation_id': os.getenv('SLURM_JOB_ID')}
+            if 'ucx' in cfg:
+                measurement['ucx_evidence'] = ucx_evidence
+            item['measurements'].append(measurement)
+            (report_path.parent / 'calibration-signature.json').write_text(json.dumps({
+                'signature': signature, 'source_sha256': measurement['source_sha256'],
+                'allocation_id': measurement['allocation_id'],
+                **({'ucx': cfg['ucx']} if 'ucx' in cfg else {}),
+            }, indent=2) + '\n')
+            stats['valid_measurements'] += 1
+            progress = dict(model, candidates=[
+                entry for entry in items.values() if len(entry['measurements']) >= 2
+            ])
+            partial.write_text(json.dumps(progress, indent=2) + '\n')
+            accepted = True
+            print(f'  SUCCESS: N={n} median={median:.6f}s ({report_path})', flush=True)
+            break
+        if not accepted:
+            stats['rejected_results'] += 1
+            print(f'  WARNING: No validated {cfg["library"]} median_s in {report_path}; '
+                  f'results={data.get("results", [])}', file=sys.stderr, flush=True)
 
-            reports = []
-            for report in runs_dir.glob('*/benchmark.json'):
-                try:
-                    stat = report.stat()
-                    if before.get(report.resolve()) == (stat.st_mtime_ns, stat.st_size):
-                        continue
-                    data = json.loads(report.read_text())
-                    if _matching_report(data, cfg, n, args):
-                        reports.append((stat.st_mtime_ns, report, data))
-                except (OSError, ValueError, TypeError) as exc:
-                    print(f'  WARNING: Cannot read {report}: {exc}', file=sys.stderr, flush=True)
-            if not reports:
-                stats['missing_reports'] += 1
-                print(f'  WARNING: No matching new/updated benchmark.json for {log_name}; '
-                      f'check {log_dir / (log_name + ".stdout")}', file=sys.stderr, flush=True)
-                continue
-            _, report_path, data = max(reports, key=lambda x: x[0])
-            if data.get('failures'):
-                stats['rejected_reports'] += 1
-                print(f'  WARNING: Benchmark failures in {report_path}: {data["failures"]}',
-                      file=sys.stderr, flush=True)
-                continue
-            accepted = False
-            for row in data.get('results', []):
-                if row.get('library') != cfg['library'] or row.get('validated') is not True:
-                    continue
-                if not matching_slots(row, args.decomposition, cfg['library']):
-                    continue
-                median = row.get('median_s')
-                if (not isinstance(median, (int, float)) or isinstance(median, bool)
-                        or not math.isfinite(median) or median <= 0):
-                    continue
-                measurement = {'size': n, 'median_s': median, 'source': str(report_path),
-                               'source_sha256': hashlib.sha256(report_path.read_bytes()).hexdigest(),
-                               'allocation_id': os.getenv('SLURM_JOB_ID')}
-                item['measurements'].append(measurement)
-                (report_path.parent / 'calibration-signature.json').write_text(json.dumps({
-                    'signature': signature, 'source_sha256': measurement['source_sha256'],
-                    'allocation_id': measurement['allocation_id'],
-                }, indent=2) + '\n')
-                stats['valid_measurements'] += 1
-                accepted = True
-                print(f'  SUCCESS: N={n} median={median:.6f}s ({report_path})', flush=True)
-                break
-            if not accepted:
-                stats['rejected_results'] += 1
-                print(f'  WARNING: No validated {cfg["library"]} median_s in {report_path}; '
-                      f'results={data.get("results", [])}', file=sys.stderr, flush=True)
-
+    for item in items.values():
         count = len({x['size'] for x in item['measurements']})
         if count >= 2:
             model['candidates'].append(item)
@@ -829,12 +1031,21 @@ def calibrate(args):
         else:
             print(f'  REJECTED candidate: only {count} distinct valid sizes',
                   file=sys.stderr, flush=True)
-        # Preserve progress without destroying a previously valid model.
-        partial.write_text(json.dumps(model, indent=2) + '\n')
+    if tune_ucx:
+        model['ucx_calibration']['coverage'] = [
+            {**{name: item[name] for name in ('library', 'grid_rows', 'grid_cols', 'summa_bk', 'ucx')},
+             'candidate_id': _ucx_candidate_label(item),
+             'valid_sizes': sorted({row['size'] for row in item['measurements']}),
+             'status': 'eligible' if len(item['measurements']) >= 2 else 'insufficient_valid_samples'}
+            for item in items.values() if 'ucx' in item
+        ]
+        model['ucx_calibration']['summary'] = stats
+    # Preserve progress without destroying a previously valid model.
+    partial.write_text(json.dumps(model, indent=2) + '\n')
 
     print(f'Calibration summary: {stats}; eligible candidates='
           f'{len(model["candidates"])}/{len(configs)}', flush=True)
-    if not model['candidates']:
+    if not model['candidates'] or (tune_ucx and not any('ucx' in cfg for cfg in model['candidates'])):
         raise ValueError(f'Calibration produced no candidate with two valid measurements; '
                          f'partial model: {partial}; logs: {log_dir}')
     if out.exists():
@@ -859,6 +1070,7 @@ def recover_calibration(args):
     if not reports:
         raise ValueError(f'No benchmark.json files found under {input_dir}')
     actual = fingerprint(root, args.decomposition, args.ranks, args.build_dir)
+    actual_ucx = None
     signature = None
     grouped = {}
     reasons = {}
@@ -875,10 +1087,18 @@ def recover_calibration(args):
             continue
         stored = provenance.get('signature') if isinstance(provenance, dict) else None
         protocol = stored.get('measurement_protocol') if isinstance(stored, dict) else None
+        comparison = actual
+        if isinstance(stored, dict) and 'ucx_platform' in stored:
+            if actual_ucx is None:
+                discovery_args = copy(args)
+                discovery_args.launcher = args.launcher
+                discovery_args.launcher_args = args.launcher_args
+                actual_ucx = _with_ucx_signature(actual, discover_ucx(discovery_args))
+            comparison = actual_ucx
         if (not isinstance(protocol, dict)
                 or provenance.get('source_sha256') != hashlib.sha256(contents).hexdigest()
                 or stored.get('id') != _signed_calibration(stored, protocol)['id']
-                or not compatible_signature(stored, _signed_calibration(actual, protocol))):
+                or not compatible_signature(stored, _signed_calibration(comparison, protocol))):
             reject('missing or incompatible versioned provenance')
             continue
         a = data.get('command_args') or {}
@@ -922,6 +1142,19 @@ def recover_calibration(args):
                 continue
         else:
             gr = gc = bk = None
+        config = dict(library=lib, grid_rows=gr, grid_cols=gc, summa_bk=bk)
+        if 'ucx_platform' in stored and lib in UCX_LIBRARIES:
+            if not isinstance(provenance.get('ucx'), dict):
+                reject('missing concrete UCX candidate in calibration provenance')
+                continue
+            config['ucx'] = provenance['ucx']
+            try:
+                ucx_evidence = _ucx_manifest(data, config, stored, verify_ranks=True)
+            except (TypeError, ValueError):
+                ucx_evidence = None
+            if ucx_evidence is None:
+                reject('report lacks verified UCX candidate evidence')
+                continue
         if data.get('failures'):
             reject('report has failures')
             continue
@@ -949,19 +1182,20 @@ def recover_calibration(args):
         if stored['id'] != signature['id']:
             reject('different measurement protocol or allocation signature')
             continue
-        k = (lib, gr, gc, bk)
         measurement = {'size': size, 'median_s': statistics.median(times),
                        'source': str(report), 'source_sha256': provenance['source_sha256'],
                        'allocation_id': provenance.get('allocation_id')}
-        grouped.setdefault(k, {}).setdefault(size, []).append(measurement)
+        if 'ucx' in config:
+            measurement['ucx_evidence'] = ucx_evidence
+        item = grouped.setdefault(key(config), (config, {}))
+        item[1].setdefault(size, []).append(measurement)
 
     candidates = []
-    for (lib, gr, gc, bk), by_size in sorted(grouped.items(), key=lambda kv: str(kv[0])):
+    for config, by_size in sorted(grouped.values(), key=lambda row: key(row[0])):
         if len(by_size) < 2:
-            reject(f'candidate {lib}/{gr}x{gc}/BK{bk} has only {len(by_size)} size(s)')
+            reject(f'candidate {key(config)} has only {len(by_size)} size(s)')
             continue
-        candidates.append({'library': lib, 'grid_rows': gr, 'grid_cols': gc,
-                           'summa_bk': bk,
+        candidates.append({**config,
                            'measurements': [measurement for _, measurements in sorted(by_size.items())
                                             for measurement in measurements]})
     print(f'Reports scanned: {len(reports)}; eligible candidates: {len(candidates)}', flush=True)
@@ -976,7 +1210,9 @@ def recover_calibration(args):
              'signature': signature, 'sizes': sizes,
              'candidates': candidates,
              'warning': 'Recovered from reports with matching versioned provenance'}
-    out = Path(args.model or ('autotuning/models/' + model_filename(args.decomposition, args.ranks, args.compute_backend, args.memory)))
+    out = Path(args.model or ('autotuning/models/' + model_filename(
+        args.decomposition, args.ranks, args.compute_backend, args.memory,
+        ucx='ucx_platform' in signature)))
     if not out.is_absolute():
         out = root / out
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -1011,17 +1247,41 @@ def validate_and_feedback(args, best, report, model, model_path, root):
                '--warmup-mode', protocol['warmup_mode'], '--inner-loops', str(protocol['inner_loops']),
                '--device-map', protocol['device_map'],
                '--build-dir', args.build_dir, '--launcher', args.launcher,
-               '--launcher-args', args.launcher_args, '--timeout', str(args.timeout),
+               f'--launcher-args={args.launcher_args}', '--timeout', str(args.timeout),
                '--compute-backend', best['compute_backend'], '--memory', best['memory'],
                '--output', str(validation_dir), '--label', 'auto-validation']
+    _launch_ucx(command, best.get('ucx'))
+    if getattr(args, 'environment', None) is not None:
+        command += ['--environment', str(root / args.environment)]
     if args.decomposition == '2d':
         command += ['--grid-rows', str(best['grid_rows']),
                     '--grid-cols', str(best['grid_cols']), '--summa-bk', str(best['summa_bk'])]
+    policy = getattr(args, 'memory_preflight', None)
+    host_limit = getattr(args, 'max_host_memory_mib', None)
+    if getattr(args, 'memory_preflight_explicit', policy is not None) or host_limit is not None:
+        command += ['--memory-preflight', policy or 'auto']
+    margin = getattr(args, 'memory_safety_margin', None)
+    if margin is not None:
+        command += ['--memory-safety-margin', str(margin)]
+    if getattr(args, 'allow_oversubscription', False):
+        command.append('--allow-oversubscription')
+    if host_limit is not None:
+        command += ['--max-host-memory-mib', str(host_limit)]
+    if getattr(args, 'memory_report', None):
+        command += ['--memory-report', str(Path(args.memory_report).resolve())]
+    preflight_only = getattr(args, 'preflight_only', False)
+    if preflight_only:
+        command.append('--preflight-only')
+    child_env = None
+    if getattr(args, 'timeout_policy', 'fixed') == 'adaptive':
+        command += ['--timeout-policy', 'adaptive', '--timeout-factor', str(args.timeout_factor),
+                    '--max-timeout', str(args.max_timeout)]
+        child_env = dict(os.environ, MGXBENCH_PREDICTED_APP_SECONDS=str(best['predicted_s']))
+    fast_path = getattr(args, 'single_gpu_fast_path', 'off')
+    if fast_path != 'off':
+        command += ['--single-gpu-fast-path', fast_path]
     print('AUTO validation: ' + ' '.join(command), flush=True)
-    completed = subprocess.run(command, cwd=root)
-    if completed.returncode:
-        report['validation'] = {'status': 'FAILED', 'exit_code': completed.returncode}
-        return 2
+    completed = subprocess.run(command, cwd=root, env=child_env)
     candidates = sorted((p for p in (validation_dir / 'runs').glob('*/benchmark.json')),
                         key=lambda p: p.stat().st_mtime_ns, reverse=True)
     matched = None
@@ -1032,24 +1292,54 @@ def validate_and_feedback(args, best, report, model, model_path, root):
                 or a.get('ranks') != args.ranks or a.get('decomposition') != args.decomposition
                 or a.get('compute_backend', 'cuda') != best['compute_backend']
                 or a.get('memory', 'explicit') != best['memory']
-                or a.get('libraries') != [best['library']] or data.get('failures')):
+                or a.get('libraries') != [best['library']]):
             continue
         if args.decomposition == '2d' and any(a.get(k) != best[k] for k in ('grid_rows', 'grid_cols', 'summa_bk')):
+            continue
+        if _ucx_manifest(data, best, model['signature'], verify_ranks=False) is None:
             continue
         matched = (path, data)
         break
     if matched is None:
-        report['validation'] = {'status': 'FAILED', 'reason': 'No matching benchmark report'}
+        report['validation'] = {'status': 'FAILED', 'reason': 'No matching benchmark report',
+                                'exit_code': completed.returncode}
         return 2
     path, data = matched
+    if data.get('skipped') and not data.get('failures'):
+        report['validation'] = {'status': 'SKIPPED', 'benchmark_report': str(path),
+                                'skipped': data['skipped']}
+        return 0 if preflight_only and completed.returncode == 0 else 2
+    if completed.returncode or data.get('failures'):
+        report['validation'] = {'status': 'FAILED', 'exit_code': completed.returncode,
+                                'benchmark_report': str(path), 'failures': data.get('failures', [])}
+        return 2
+    if preflight_only:
+        probes = [probe for group in data.get('memory_preflight', []) for probe in group['reports']
+                  if probe.get('scope') == 'global' and probe.get('decision') == 'proceed']
+        report['validation'] = {'status': 'PREFLIGHT_PASS' if probes else 'FAILED',
+                                'benchmark_report': str(path), 'preflight': probes}
+        return 0 if probes else 2
+    ucx_evidence = _ucx_manifest(data, best, model['signature'], verify_ranks=True)
+    if ucx_evidence is None:
+        report['validation'] = {'status': 'FAILED', 'reason': 'UCX rank environment was not verified',
+                                'benchmark_report': str(path)}
+        return 2
     rows = [r for r in data['results'] if r.get('library') == best['library'] and r.get('validated') is True]
-    if len(rows) != 1 or not matching_slots(rows[0], args.decomposition, best['library']):
+    local_gemm = len(rows) == 1 and rows[0].get('execution_path') == 'local-gemm'
+    if len(rows) != 1 or (not local_gemm and not matching_slots(rows[0], args.decomposition, best['library'])):
         report['validation'] = {'status': 'FAILED', 'reason': 'No unique validated result'}
         return 2
     measured = float(rows[0]['median_s'])
     if not math.isfinite(measured) or measured <= 0:
         report['validation'] = {'status': 'FAILED', 'reason': 'Invalid measured median'}
         return 2
+    if local_gemm:
+        report['validation'] = {'status': 'LOCAL_GEMM_PASS', 'median_s': measured,
+                                'matched_measurement_protocol': False, 'execution_path': 'local-gemm',
+                                'benchmark_report': str(path)}
+        if args.auto_feedback:
+            report['feedback'] = {'status': 'SKIPPED', 'reason': 'Local GEMM is outside the calibrated protocol'}
+        return 0
     predicted = best['predicted_s']
     report['validation'] = {'status': 'PASS', 'median_s': measured,
                             'predicted_s': predicted, 'absolute_error_s': abs(measured-predicted),
@@ -1057,6 +1347,8 @@ def validate_and_feedback(args, best, report, model, model_path, root):
                             'matched_measurement_protocol': comparable,
                             'measurement_protocol': protocol,
                             'benchmark_report': str(path)}
+    if 'ucx' in best:
+        report['validation']['ucx'] = ucx_evidence
     print(f'AUTO validation: predicted={predicted:.6f}s measured={measured:.6f}s '
           f'error={100*abs(measured-predicted)/measured:.2f}%', flush=True)
     if not args.auto_feedback:
@@ -1081,6 +1373,7 @@ def validate_and_feedback(args, best, report, model, model_path, root):
                                           'source': str(path),
                                           'source_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
                                           'allocation_id': os.getenv('SLURM_JOB_ID'),
+                                          **({'ucx_evidence': ucx_evidence} if 'ucx' in best else {}),
                                           'timestamp_utc':
                                           datetime.datetime.now(datetime.timezone.utc).isoformat()})
         candidate.pop('independent_interval_measurements', None)
@@ -1103,28 +1396,48 @@ def add_search_options(parser):
     parser.add_argument('--rank-options', nargs='+', type=int,
                         help='Compare calibrated GPU counts instead of a single --ranks value')
     parser.add_argument('--output-distribution', choices=('root', 'distributed', 'replicated'),
-                        help='Required placement of C; joint decomposition search defaults to distributed')
+                        help='Required placement of C; joint decomposition search defaults to distributed; mixed placements require an explicit choice')
     parser.add_argument('--gpu-memory-mib', type=int,
                         help='Per-GPU memory budget for the resident working set')
     parser.add_argument('--gpus-per-node-options', nargs='+', type=int,
                         help='Filter by the GPUs per node recorded in calibration allocations')
     parser.add_argument('--node-options', type=int, nargs='+',
                         help='Consider calibrated node counts; validation requires the matching allocation')
+    parser.add_argument('--offline-profile', action='store_true',
+                        help='Use an archived calibration for estimated predictions without live hardware')
 
 
-def output_placement(decomposition, library):
-    if decomposition == '2d' or library == 'SSS':
-        return 'distributed'
-    return 'replicated' if library == 'NNN' else 'root'
+
+def memory_comparison_contract(effective, exceeds_hbm=False):
+    # Both explicit CUDA allocations and a device-resident NVSHMEM symmetric
+    # heap carry a device-allocation contract. Managed and unified paths may
+    # migrate pages and must be considered separately.
+    if effective in ('explicit', 'symmetric-only'):
+        return 'device-resident-allocation'
+    if effective not in ('managed', 'unified'):
+        return 'unknown'
+    return effective + ('-potential-oversubscription' if exceeds_hbm else '')
 
 
 def minimum_resident_bytes(size, ranks, decomposition, row):
     return estimate_memory(size, ranks, decomposition, row).minimum_resident_bytes
 
 
-def rank_models(root, args):
+def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
+    started = time.monotonic()
     validate_resource_limits(args)
     validate_memory_options(args)
+    policy = getattr(args, 'memory_preflight', None) or 'auto'
+    margin = getattr(args, 'memory_safety_margin', None)
+    if margin is not None and (not 0 <= margin < 1 or getattr(args, 'hbm_safety_margin', 0)):
+        raise ValueError('Specify only one valid memory safety margin')
+    if getattr(args, 'preflight_only', False) and (policy == 'off' or getattr(args, 'auto_feedback', False)):
+        raise ValueError('Preflight-only requires an enabled preflight policy and cannot collect calibration feedback')
+    offline = getattr(args, 'offline_profile', False)
+    ucx = ucx_request(args)
+    tune_ucx = ucx_requested(ucx)
+    if offline and (args.auto_validate or getattr(args, 'preflight_only', False)):
+        raise ValueError('Offline profiles only support prediction; runtime validation requires the matching allocation')
     topology_path = getattr(args, 'topology_metrics', None)
     topology_allocations = load_topology_metrics(root / topology_path) if topology_path else {}
     energy_path = getattr(args, 'energy_metrics', None)
@@ -1138,8 +1451,13 @@ def rank_models(root, args):
     if (args.grid_rows is None) != (args.grid_cols is None):
         raise ValueError('Supply both grid dimensions')
     allocation_cache = {}
+    ucx_allocations = {}
     ranking = []
     rejected = {}
+    counts = Counter()
+    excluded = Counter()
+    memory_failures = Counter()
+    preflight_seconds = prediction_seconds = 0.0
     max_gpus, max_nodes = getattr(args, 'max_gpus', None), getattr(args, 'max_nodes', None)
     deadline, power_w = getattr(args, 'deadline', None), getattr(args, 'gpu_power_w', None)
     deadline_policy = getattr(args, 'deadline_policy', 'point')
@@ -1152,31 +1470,88 @@ def rank_models(root, args):
             model = load_model(path)
             stored = model['signature']
             decomp, ranks = stored['decomposition'], int(stored['ranks'])
-            if ranks not in requested_ranks or args.decomposition not in ('auto', decomp):
-                continue
-            if max_gpus is not None and ranks > max_gpus:
-                continue
             compute = model.get('compute_backend', 'cuda')
             memory = model.get('memory', 'explicit')
+
+            def reject(candidate, reason, memory_evidence=None, *, deadline_bound=None):
+                if candidate_diagnostics is not None:
+                    candidate_diagnostics.append(dict(
+                        zip(('library', 'grid_rows', 'grid_cols', 'summa_bk'), key(candidate)),
+                        calibration_file=str(path), decomposition=decomp, ranks=ranks,
+                        nodes=stored.get('slurm_nodes'), compute_backend=compute, memory=memory,
+                        reason=reason, memory_preflight_estimate=memory_evidence,
+                    ))
+                    if 'ucx' in candidate:
+                        candidate_diagnostics[-1]['ucx'] = candidate['ucx']
+                    if 'predicted_s' in candidate or memory_evidence:
+                        candidate_diagnostics[-1].update(
+                            calibration_signature_id=stored.get('id'),
+                            gpus_per_node=stored.get('gpus_per_node'),
+                            output_distribution=output_placement(decomp, candidate['library']),
+                            measurement_protocol=stored.get('measurement_protocol'),
+                        )
+                    if 'predicted_s' in candidate:
+                        candidate_diagnostics[-1].update(
+                            predicted_s=candidate['predicted_s'],
+                            deadline_forecast_s=deadline_bound,
+                            prediction_model=candidate['prediction_model'],
+                            provenance='EXTRAPOLATED' if candidate['extrapolated'] else 'PREDICTED',
+                        )
+
+            def reject_model(reason):
+                if candidate_diagnostics is not None:
+                    for candidate in model['candidates']:
+                        reject(candidate, reason)
+
+            if tune_ucx != ('ucx_platform' in stored):
+                reason = ('UCX selection requires a UCX-aware calibration'
+                          if tune_ucx else 'UCX-aware calibration requires an explicit UCX selection request')
+                reject_model(reason)
+                rejected[str(path)] = reason
+                continue
+            if ranks not in requested_ranks or args.decomposition not in ('auto', decomp):
+                reject_model('Calibrated decomposition or GPU count is outside the request')
+                continue
+            if max_gpus is not None and ranks > max_gpus:
+                reject_model('Calibrated GPU count exceeds the request limit')
+                continue
             if args.compute_backend not in ('auto', compute) or args.memory not in ('auto', memory):
+                reject_model('Calibrated compute backend or memory mode is outside the request')
                 continue
             nodes = int(stored['slurm_nodes'])
             if max_nodes is not None and nodes > max_nodes:
+                reject_model('Calibrated node count exceeds the request limit')
                 continue
             if args.gpus_per_node_options and str(stored.get('gpus_per_node')) not in {
                     str(count) for count in args.gpus_per_node_options}:
+                reject_model('Calibrated GPUs per node are outside the request')
                 continue
             if args.node_options and nodes not in args.node_options:
+                reject_model('Calibrated node count is outside the request')
                 continue
-            if (decomp, ranks) not in allocation_cache:
+            if not offline and (decomp, ranks) not in allocation_cache:
                 allocation_cache[decomp, ranks] = fingerprint(root, decomp, ranks, args.build_dir)
-            actual = allocation_cache[decomp, ranks]
+            actual = stored if offline else allocation_cache[decomp, ranks]
             topo = stored.get('local_topology_sha256')
             different_gpu_count = bool(actual.get('gpus_per_node') and stored.get('gpus_per_node')
                                        and actual['gpus_per_node'] != stored['gpus_per_node'])
             allocation_requested = args.node_options or args.gpus_per_node_options
-            planned_allocation = bool(allocation_requested and not args.auto_validate and
+            execute = args.auto_validate or getattr(args, 'preflight_only', False)
+            planned_allocation = bool(allocation_requested and not execute and
                                       (different_gpu_count or nodes != int(actual['slurm_nodes'])))
+            ucx_discovery = None
+            if tune_ucx:
+                if planned_allocation:
+                    raise ValueError('UCX recommendation for another allocation requires an offline profile')
+                if not offline:
+                    if ranks not in ucx_allocations:
+                        discovery_args = copy(args)
+                        discovery_args.ranks = ranks
+                        ucx_allocations[ranks] = discover_ucx(discovery_args)
+                    ucx_discovery = ucx_allocations[ranks]
+                    if ucx_discovery['status'] != 'available':
+                        raise ValueError('UCX capability discovery failed. ' + ' '.join(ucx_discovery['diagnostics']))
+                    actual = _with_ucx_signature(actual, ucx_discovery)
             if actual.get('schema_version') == SIGNATURE_SCHEMA:
                 protocol = stored.get('measurement_protocol')
                 if not isinstance(protocol, dict) or stored.get('schema_version') != SIGNATURE_SCHEMA:
@@ -1189,8 +1564,11 @@ def rank_models(root, args):
                 if args.node_options and not args.auto_validate:
                     comparison['slurm_nodes'] = stored['slurm_nodes']
             if not compatible_signature(stored, comparison, planned_allocation=planned_allocation):
-                raise ValueError('GPU, executable, runtime or allocation signature differs')
-            if args.auto_validate and os.environ.get('SLURM_JOB_ID'):
+                reason = 'GPU, executable, runtime or allocation signature differs'
+                if tune_ucx:
+                    reason += ': ' + ', '.join(_versioned_signature_mismatches(stored, comparison, planned_allocation))
+                raise ValueError(reason)
+            if execute and os.environ.get('SLURM_JOB_ID'):
                 per_node = str(actual.get('gpus_per_node', ''))
                 if per_node.isdecimal() and ranks > int(per_node) * int(actual['slurm_nodes']):
                     raise ValueError('GPU count exceeds the current Slurm allocation')
@@ -1201,53 +1579,102 @@ def rank_models(root, args):
                     raise ValueError('GPUs per node differ')
             grid = (args.grid_rows, args.grid_cols) if args.grid_rows is not None else None
             if grid and (decomp != '2d' or min(grid) <= 0 or grid[0] * grid[1] != ranks):
+                reject_model('Requested process grid is incompatible with the calibrated decomposition or GPU count')
                 continue
             required = args.output_distribution or ('distributed' if args.decomposition == 'auto' else None)
             requested_bk = getattr(args, 'summa_bk', None)
             libraries = getattr(args, 'libraries', ['AUTO'])
             selected_allocation, fallback_allocation = (stored, actual) if planned_allocation else (actual, stored)
-            budget = memory_budget_mib(args, selected_allocation.get('memory_mib')
-                                       or fallback_allocation.get('memory_mib'))
-            gpus_per_node = selected_allocation.get('gpus_per_node')
-            if not planned_allocation:
-                gpus_per_node = gpus_per_node or stored.get('gpus_per_node')
+            source = ('archived-profile' if offline else 'planned-allocation-profile' if planned_allocation
+                      else 'current-allocation')
+            selected_allocation = dict(
+                selected_allocation, memory_mib=(selected_allocation.get('memory_mib')
+                                                 or fallback_allocation.get('memory_mib')),
+                gpus_per_node=(selected_allocation.get('gpus_per_node')
+                              or fallback_allocation.get('gpus_per_node')),
+            )
             memory_fields = {}
             memory_rejections = set()
             power_samples = energy_allocations.get(stored.get('id'), {})
 
             def eligible(candidate):
+                nonlocal preflight_seconds
                 library = candidate['library']
                 if ((requested_bk is not None and (decomp != '2d' or candidate['summa_bk'] != requested_bk))
                         or (required is not None and output_placement(decomp, library) != required)
                         or (libraries != ['AUTO'] and library not in libraries)):
+                    excluded['requested_configuration'] += 1
+                    reject(candidate, 'Communication strategy, panel width or output placement is outside the request')
                     return False
-                if args.objective == 'energy' and candidate_power(
+                if tune_ucx and library in UCX_LIBRARIES:
+                    config = candidate['ucx']
+                    if not matches_ucx(ucx, config):
+                        excluded['ucx_request'] += 1
+                        reject(candidate, 'Calibrated UCX configuration is outside the request')
+                        return False
+                    if ucx_discovery is not None:
+                        try:
+                            validate_ucx(config, ucx_discovery)
+                        except ValueError as exc:
+                            excluded['ucx_capability'] += 1
+                            reject(candidate, str(exc))
+                            return False
+                if args.objective == 'energy' and _candidate_power(
                         power_samples, candidate, compute, memory, power_w)['mean_gpu_power_w'] is None:
+                    excluded['energy_evidence'] += 1
+                    reject(candidate, 'Candidate lacks GPU power evidence for the energy objective')
                     return False
                 source_slots = nvshmem_slots(decomp, library, stored.get('nvshmem_source_slots', 1))
-                estimate = estimate_memory(
-                    args.size, ranks, decomp, dict(candidate, nvshmem_source_slots=source_slots),
-                    memory=memory, compute_backend=compute, gpus_per_node=gpus_per_node,
-                )
-                fields, reason = screen_memory(
-                    args, estimate, budget, gpu_capacity_mib=selected_allocation.get('memory_mib'))
-                if reason:
-                    memory_rejections.add(reason)
+                counts['memory_evaluated'] += 1
+                started_preflight = time.monotonic()
+                try:
+                    fields, reason = screen_candidate(
+                        args, candidate, selected_allocation, size=args.size, ranks=ranks, nodes=nodes,
+                        decomposition=decomp, memory=memory, compute_backend=compute,
+                        source_slots=source_slots, source=source,
+                    )
+                except (OverflowError, ValueError) as exc:
+                    counts['memory_rejected'] += 1
+                    kind = 'INTEGER_OVERFLOW' if isinstance(exc, OverflowError) else 'SKIPPED_UNSUPPORTED_FEATURE'
+                    memory_failures[kind] += 1
+                    memory_rejections.add(str(exc))
+                    reject(candidate, str(exc))
                     return False
+                finally:
+                    preflight_seconds += time.monotonic() - started_preflight
+                evidence = fields['memory_preflight_estimate']
+                counts[evidence['memory_capacity_class'].lower()] += 1
+                if reason:
+                    counts['memory_rejected'] += 1
+                    memory_failures[evidence['failure_category']] += 1
+                    memory_rejections.add(reason)
+                    reject(candidate, reason, evidence)
+                    return False
+                counts['memory_eligible'] += 1
                 memory_fields[key(candidate)] = fields
                 return True
 
             topology_metrics = topology_allocations.get(stored.get('id'))
             if args.prediction_model == 'topology' and ranks > 1 and topology_metrics is None:
+                reject_model('No measured topology metrics for this calibration signature')
                 raise ValueError('No measured topology metrics for this calibration signature')
+            counts['initial'] += len(model['candidates'])
+            prediction_start = time.monotonic()
+            preflight_before = preflight_seconds
             try:
                 predictions, _ = select_predictions(
                     model, args.size, ranks, decomp, grid, args.prediction_model,
-                    candidate_filter=eligible, topology_metrics=topology_metrics, evidence_root=path.parent)
+                    candidate_filter=eligible, topology_metrics=topology_metrics, evidence_root=path.parent,
+                    candidate_excluded=lambda reason: excluded.update([reason]),
+                    use_profile_slots=offline, candidate_rejected=reject)
             except ValueError as exc:
                 if memory_rejections:
                     raise ValueError(f'{exc}. {". ".join(sorted(memory_rejections))}') from exc
                 raise
+            finally:
+                prediction_seconds += max(0.0, (time.monotonic() - prediction_start)
+                                          - (preflight_seconds - preflight_before))
+            counts['predicted'] += len(predictions)
             deadline_rejections = set()
             for row in predictions:
                 if deadline is not None:
@@ -1255,24 +1682,50 @@ def rank_models(root, args):
                     if deadline_policy == 'upper-bound' and not (
                             interval and interval['strict_deadline_eligible']):
                         deadline_rejections.add('uncertain without an independently evaluated upper bound')
+                        excluded['deadline_uncertain'] += 1
+                        reject(row, 'Deadline requires an independently evaluated upper bound',
+                               memory_fields[key(row)]['memory_preflight_estimate'])
                         continue
                     bound = interval['upper'] if deadline_policy == 'upper-bound' else row['predicted_s']
                     if bound > deadline:
                         deadline_rejections.add('forecast exceeds deadline')
+                        excluded['deadline'] += 1
+                        reject(row, 'Forecast exceeds deadline', memory_fields[key(row)]['memory_preflight_estimate'],
+                               deadline_bound=bound)
                         continue
                     row.update(deadline_policy=deadline_policy, deadline_forecast_s=bound)
                 placement = output_placement(decomp, row['library'])
+                memory_evidence = memory_fields[key(row)]['memory_preflight_estimate']
+                effective = memory_evidence['memory_effective']
+                capacity = memory_evidence.get('gpu_memory_total_bytes')
+                exceeds_hbm = bool(capacity and memory_evidence['estimated_peak_memory_bytes'] > capacity)
+                memory_contract = memory_comparison_contract(effective, exceeds_hbm)
                 gpu_seconds = ranks * row['predicted_s']
-                power = candidate_power(power_samples, row, compute, memory, power_w)
+                power = _candidate_power(power_samples, row, compute, memory, power_w)
+                row['energy_provenance'] = 'UNAVAILABLE'
                 if power['mean_gpu_power_w'] is not None:
+                    constant = power['source'] == 'cli:--gpu-power-w'
                     row.update(mean_gpu_power_w=power['mean_gpu_power_w'], energy_source=power['source'],
+                               energy_provenance='ESTIMATED', energy_scope='gpu-only',
+                               energy_estimate_basis='assumed_constant_power' if constant else 'profile_mean_power',
+                               energy_proportional_to_gpu_seconds=constant,
                                predicted_gpu_energy_j=gpu_seconds * power['mean_gpu_power_w'])
                 if row['prediction_model'] == 'topology':
-                    row['topology_metrics'] = (topology_metrics or {}).get(row['library'])
+                    row['topology_metrics'] = (_candidate_topology(row, topology_metrics) or {}).get(row['library'])
+                if tune_ucx:
+                    if 'ucx' in row:
+                        row['ucx_environment'] = dict(stored['ucx_inherited'], **ucx_environment(row['ucx']))
+                        row['ucx_platform'] = stored['ucx_platform']
+                    else:
+                        row['ucx_status'] = 'inapplicable'
                 ranking.append(dict(row, ranks=ranks, decomposition=decomp, nodes=nodes,
                                     allocation_gpus_per_node=stored.get('gpus_per_node'),
                                     local_topology_sha256=topo, planned_allocation=planned_allocation,
-                                    output_distribution=placement,
+                                    calibration_source=source,
+                                    calibration_provenance=('versioned' if model['schema'] == SIGNATURE_SCHEMA
+                                                            else 'legacy-unverified'),
+                                    output_distribution=placement, input_distribution=input_placement(decomp, row['library']),
+                                    effective_memory=effective, memory_comparison_contract=memory_contract,
                                     compute_backend=compute, memory=memory, gpu_models=stored['gpu_models'],
                                     predicted_gpu_seconds=gpu_seconds,
                                     calibration_file=str(path), architecture_id=actual['id'],
@@ -1283,31 +1736,83 @@ def rank_models(root, args):
                 rejected[str(path)] = '. '.join(sorted(deadline_rejections))
         except (OSError, ValueError, KeyError, TypeError) as exc:
             rejected[str(path)] = str(exc)
+    if search_metrics is not None:
+        initial = counts['initial']
+        screened = counts['memory_evaluated']
+        remaining = counts['memory_eligible']
+        search_metrics.update(
+            schema_version=1, initial_candidates=initial, memory_evaluated=screened,
+            memory_eligible=remaining, memory_rejected=counts['memory_rejected'],
+            known_infeasible=counts['infeasible'], unknown_capacity=counts['unknown'],
+            predicted_candidates=counts['predicted'], ranked_candidates=len(ranking),
+            exclusions_by_reason=dict(excluded), memory_failures_by_category=dict(memory_failures),
+            memory_search_reduction_percent=(100 * (screened - remaining) / screened if screened else None),
+            pre_prediction_search_reduction_percent=(100 * (initial - remaining) / initial if initial else None),
+            infeasible_candidate_ratio_percent=(100 * counts['infeasible'] / screened if screened else None),
+            python_memory_preflight_seconds=preflight_seconds,
+            python_selection_and_prediction_seconds=prediction_seconds,
+            python_search_seconds=time.monotonic() - started,
+        )
+        if tune_ucx:
+            search_metrics.update(ucx_request=ucx, ucx_ranked_candidates=sum('ucx' in row for row in ranking))
+    if tune_ucx and not any('ucx' in row for row in ranking):
+        raise ValueError('No compatible calibrated UCX candidates. ' + json.dumps(rejected, sort_keys=True))
     if not ranking:
         deadline_note = f' within the {deadline:g} s deadline' if deadline is not None else ''
         raise ValueError(f'No compatible calibrated candidates{deadline_note}. '
                          + json.dumps(rejected, sort_keys=True))
+    if len({row['output_distribution'] for row in ranking}) > 1:
+        raise ValueError('Candidates use different output placements. Specify --output-distribution for a comparable ranking.')
+    if len({row['input_distribution'] for row in ranking}) > 1:
+        raise ValueError('Candidates use different input placements. Restrict --decomposition or --libraries for a comparable ranking.')
+    contracts = {row['memory_comparison_contract'] for row in ranking}
+    if len(contracts) > 1 or ('unknown' in contracts and len(ranking) > 1):
+        raise ValueError('Candidates use different or unknown effective memory contracts. Restrict --memory or --libraries to comparable candidates.')
     if len({_canonical_hash(row['measurement_protocol']) for row in ranking}) > 1:
         raise ValueError('Candidates use different measurement protocols. Restrict --auto-model to compatible calibrations.')
     return ranked_candidates(ranking, args.objective, pareto_policy=getattr(args, 'pareto_policy', 'fastest')), rejected
 
 
+def _persist_auto_report(out, report):
+    import tempfile
+
+    history = out.parent / 'autotuning-runs'
+    history.mkdir(parents=True, exist_ok=True)
+    archived_report = Path(tempfile.mkdtemp(prefix='prediction-', dir=history)) / out.name
+    report['archived_report'] = str(archived_report)
+    serialized = json.dumps(report, indent=2) + '\n'
+    archived_report.write_text(serialized)
+    with tempfile.NamedTemporaryFile(mode='w', dir=out.parent, prefix='.prediction-', delete=False) as latest:
+        latest.write(serialized)
+    Path(latest.name).replace(out)
+
+
 def auto(args):
-    import copy
     root = Path(__file__).resolve().parents[1]
+    out = root / args.output / 'autotuning_prediction.json'
+    search_space = {}
+    ucx = ucx_request(args)
+    ucx_diagnostics = [] if ucx_requested(ucx) else None
+    extra = {'ucx_request': ucx, 'candidate_exclusions': ucx_diagnostics} if ucx_diagnostics is not None else {}
     try:
-        ranking, rejected = rank_models(root, args)
+        ranking, rejected = rank_models(root, args, search_metrics=search_space,
+                                        candidate_diagnostics=ucx_diagnostics)
     except (ValueError, OSError, ImportError) as exc:
         print(f'AUTO: {exc}', file=sys.stderr)
+        if search_space or ucx_diagnostics is not None:
+            _persist_auto_report(out, {'size': args.size, 'objective': args.objective,
+                                       'status': 'NO_ELIGIBLE_CANDIDATE', 'measured': False,
+                                       'search_space': search_space, 'failure_reason': str(exc), **extra})
         return 2
     best = ranking[0]
-    args = copy.copy(args)
+    args = copy(args)
     args.decomposition, args.ranks = best['decomposition'], best['ranks']
     chosen_model = best['prediction_model']
     model_path = Path(best['calibration_file'])
     mpi = next((r for r in ranking if r['library'] == 'MMM' and
                 r['calibration_file'] == best['calibration_file'] and
                 r['output_distribution'] == best['output_distribution'] and
+                r['memory_comparison_contract'] == best['memory_comparison_contract'] and
                 (r['grid_rows'], r['grid_cols'], r['summa_bk']) ==
                 (best['grid_rows'], best['grid_cols'], best['summa_bk'])), None)
     speedup = mpi['predicted_s']/best['predicted_s'] if mpi else None
@@ -1317,25 +1822,61 @@ def auto(args):
               'speedup_vs_MPI_predicted': speedup,
               'prediction_model': chosen_model, 'calibration_file': str(model_path),
               'deadline_policy': getattr(args, 'deadline_policy', 'point'),
-              'status': 'PREDICTED', 'measured': False}
+              'search_space': search_space,
+              'status': 'PREDICTED', 'measured': False, **extra}
     if args.objective == 'pareto':
         report['pareto_frontier'] = [row for row in ranking if row['pareto_optimal']]
-    out = Path(args.output) / 'autotuning_prediction.json'
-    if not out.is_absolute():
-        out = root / out
-    out.parent.mkdir(parents=True, exist_ok=True)
-    if getattr(args, 'auto_validate', False):
-        status = validate_and_feedback(args, best, report, load_model(model_path), model_path, root)
-        report['status'] = 'VALIDATED' if status == 0 else 'VALIDATION_FAILED'
-        report['measured'] = report.get('validation', {}).get('status') == 'PASS'
+    preflight_only = getattr(args, 'preflight_only', False)
+    validate = getattr(args, 'auto_validate', False) or preflight_only
+    model = load_model(model_path) if validate or ucx_diagnostics is not None else None
+    if ucx_diagnostics is not None:
+        report['ucx_calibration'] = model.get('ucx_calibration', {})
+    if validate:
+        # Preserve a timestamped forecast and the calibration hashes before launching any measurement.
+        from datetime import datetime, timezone
+        report['prediction_timestamp_utc'] = datetime.now(timezone.utc).isoformat()
+        report['calibration_sha256'] = {str(path): hashlib.sha256(Path(path).read_bytes()).hexdigest()
+                                        for path in sorted({row['calibration_file'] for row in ranking})}
+        report['adaptive_feedback_requested'] = bool(getattr(args, 'auto_feedback', False))
+        snapshot = dict(report)
+        _persist_auto_report(out.with_name('prevalidation_prediction.json'), snapshot)
+        report['prevalidation_prediction'] = snapshot['archived_report']
+        report['prevalidation_prediction_sha256'] = hashlib.sha256(
+            Path(snapshot['archived_report']).read_bytes()).hexdigest()
+        status = validate_and_feedback(args, best, report, model, model_path, root)
+        outcome = report['validation']['status']
+        if outcome == 'SKIPPED':
+            report['status'] = 'PREFLIGHT_SKIPPED' if preflight_only else 'VALIDATION_SKIPPED'
+        elif preflight_only:
+            report['status'] = 'PREFLIGHT_VALIDATED' if status == 0 else 'PREFLIGHT_FAILED'
+        elif outcome == 'LOCAL_GEMM_PASS':
+            report['status'] = 'LOCAL_GEMM_VALIDATED'
+        else:
+            report['status'] = 'VALIDATED' if status == 0 else 'VALIDATION_FAILED'
+        report['measured'] = outcome in ('PASS', 'LOCAL_GEMM_PASS')
     else:
         status = 0
-    out.write_text(json.dumps(report, indent=2)+'\n')
+    _persist_auto_report(out, report)
+    if not validate and getattr(args, 'memory_report', None):
+        try:
+            with Path(args.memory_report).open('x') as export:
+                json.dump({'measured': False, 'search_space': search_space,
+                           'selected': best['memory_preflight_estimate']}, export, indent=2)
+                export.write('\n')
+        except OSError as exc:
+            print(f'AUTO memory report export failed: {exc}. Prediction saved at {out}.', file=sys.stderr)
+            return 3
     print('\n'+'='*48+'\n         MGXBench - AUTOTUNING REPORT\n'+'='*48)
     print(f'Prediction Model  : {chosen_model}\nConfiguration:\n  Matrix Size       : {args.size}\n  GPUs              : {args.ranks}'
           f'\n  Decomposition     : {args.decomposition.upper()}')
     if args.decomposition == '2d':
         print(f'  Grid              : {best["grid_rows"]} x {best["grid_cols"]}')
+    ucx_line = ''
+    if 'ucx' in best:
+        config = best['ucx']
+        ucx_line = (f'\n  UCX transport     : {config["tls"] or "inherited"}'
+                    f'\n  UCX RNDV rails    : {config["rndv_rails"] or "inherited"}'
+                    f'\n  UCX protocol      : {config["protocol"] or "inherited"}')
     print(f'\nBest Predicted Configuration:\n  Communication API : {NAMES[best["library"]]}'
           f'\n  Implementation    : {best["library"]}'
           f'\n  Compute / memory  : {best["compute_backend"]} / {best["memory"]}'
@@ -1347,8 +1888,9 @@ def auto(args):
           f'\n  Speedup vs MPI    : {f"{speedup:.2f}x" if speedup else "N/A"}'
           f'\n  Improvement       : {f"{(1-1/speedup)*100:.2f}%" if speedup else "N/A"}'
           f'\n  Extrapolation     : {"YES" if best["extrapolated"] else "NO"}'
+          f'{ucx_line}'
           f'\n\nStatus: {report["status"]}\nReport: {out}\n'+'='*48)
-    if getattr(args, 'auto_validate', False):
+    if validate:
         print('Validation status:', report.get('validation', {}).get('status', 'UNKNOWN'))
         if report.get('feedback'):
             print('Feedback status:', report['feedback']['status'])
@@ -1409,8 +1951,11 @@ def main():
     c.add_argument('--launcher', default='mpirun')
     c.add_argument('--launcher-args', default='')
     c.add_argument('--build-dir', default='build')
+    c.add_argument('--memory-preflight', choices=('auto', 'strict', 'warn', 'off'))
+    c.add_argument('--environment', type=Path, help='JSON metadata to include in each calibration report')
     c.add_argument('--output', default='results/auto_calibration')
     c.add_argument('--model', default=None)
+    add_ucx_options(c)
     r = sub.add_parser('recover', help='Rebuild model from existing calibration reports')
     r.add_argument('--project-root', default='.')
     r.add_argument('--decomposition', choices=('1d', '2d'), required=True)
@@ -1420,6 +1965,8 @@ def main():
     r.add_argument('--input', default='results/auto_calibration/runs')
     r.add_argument('--model', default=None)
     r.add_argument('--build-dir', default='build')
+    r.add_argument('--launcher', default='mpirun')
+    r.add_argument('--launcher-args', default='')
     r.add_argument('--assume-compatible', action='store_true',
                    help='Legacy option. Recovered reports still require matching provenance.')
     a_parser = sub.add_parser('auto', help='Predict the fastest calibrated configuration')
@@ -1431,6 +1978,7 @@ def main():
     a_parser.add_argument('--grid-cols', type=int, default=None, help='Filter to a specific SUMMA grid')
     a_parser.add_argument('--prediction-model', type=normalize_auto, choices=PREDICTION_MODELS, default='extrapolation')
     a_parser.add_argument('--build-dir', default='build')
+    a_parser.add_argument('--environment', type=Path, help='JSON metadata to include in the validation report')
     a_parser.add_argument('--auto-model', help='Calibration JSON or directory searched recursively')
     a_parser.add_argument('--auto-validate', action='store_true')
     a_parser.add_argument('--auto-feedback', action='store_true')
@@ -1442,12 +1990,21 @@ def main():
     a_parser.add_argument('--launcher', default='mpirun')
     a_parser.add_argument('--launcher-args', default='')
     a_parser.add_argument('--timeout', type=int, default=600)
+    a_parser.add_argument('--timeout-policy', choices=('fixed', 'adaptive'), default='fixed')
+    a_parser.add_argument('--timeout-factor', type=float, default=3.0)
+    a_parser.add_argument('--max-timeout', type=int, default=3600)
+    a_parser.add_argument('--memory-preflight', choices=('auto', 'strict', 'warn', 'off'))
+    a_parser.add_argument('--memory-safety-margin', type=float, metavar='FRACTION')
+    a_parser.add_argument('--preflight-only', action='store_true')
+    a_parser.add_argument('--memory-report', type=Path)
+    a_parser.add_argument('--single-gpu-fast-path', choices=('auto', 'on', 'off'), default='off')
     a_parser.add_argument('--output', default='results/auto_prediction')
     a_parser.add_argument('--compute-backend', type=normalize_auto, choices=('cuda', 'cublas', 'AUTO'), default='cuda')
     a_parser.add_argument('--memory', type=normalize_auto, choices=('explicit', 'managed', 'unified', 'AUTO'),
                           default='explicit')
     a_parser.add_argument('--libraries', type=normalize_auto, nargs='+', choices=(*LIBRARIES, 'AUTO'), default=['AUTO'])
     add_search_options(a_parser)
+    add_ucx_options(a_parser)
     a = p.parse_args()
     if a.command == 'auto':
         for field in ('decomposition', 'compute_backend', 'memory', 'prediction_model'):
@@ -1460,6 +2017,9 @@ def main():
         p.error('--auto-feedback requires --auto-validate')
     if a.command == 'auto' and a.size <= 0:
         p.error('--size must be positive')
+    if a.command == 'auto' and (a.timeout <= 0 or a.max_timeout <= 0 or
+                                not math.isfinite(a.timeout_factor) or a.timeout_factor <= 0):
+        p.error('Timeouts and timeout factor must be positive and finite')
     if a.command == 'calibrate':
         calibrate(a)
     elif a.command == 'recover':

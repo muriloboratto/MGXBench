@@ -3,13 +3,11 @@
 #SBATCH --partition=sequana_gpu_dev
 #SBATCH --account=treinamento
 #SBATCH --qos=normal
-
 #SBATCH --nodes=2
 #SBATCH --ntasks-per-node=4
 #SBATCH --gpus-per-node=4
-
-#SBATCH --output=mgx-sdumont-8GPUs-%j-2D.out
-#SBATCH --error=mgx-sdumont-8GPUs-%j-2D.err
+#SBATCH --output=mgx-sdumont-8GPUs-%j-1D.out
+#SBATCH --error=mgx-sdumont-8GPUs-%j-1D.err
 
 set -eo pipefail
 
@@ -40,11 +38,11 @@ for executable in mm_1d mm_2d; do
     fi
 done
 
-sizes=(65536)
-memories=(unified)
+sizes=(4096 8192 16384 32768)
+memories=(explicit)
 compute_backends=(cublas)
-decompositions=(2d)
-libraries=(MMM NNN WWW SSS)
+decompositions=(1d)
+libraries=(MMM YYY CCC XXX NNN WWW SSS)
 
 launcher=(--launcher mpirun)
 root="results/memory-compute-sdumont/$SLURM_JOB_ID"

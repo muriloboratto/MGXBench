@@ -1,0 +1,35 @@
+{
+  "id": "jupiter",
+  "name": "JUPITER",
+  "institution": "Jülich Supercomputing Centre",
+  "location": "Germany",
+  "gpu_model": "NVIDIA GH200 Grace Hopper",
+  "hardware": {
+    "Accelerator": "GH200",
+    "GPU architecture": "NVIDIA Hopper",
+    "GPU memory": "96 GB HBM3 per GPU (97,871 MiB reported by nvidia-smi in the MGXBench pilot)",
+    "GPUs per node": 4,
+    "CPU architecture": "Arm Neoverse-V2 (AArch64), 4 × NVIDIA Grace CPUs with 72 cores each",
+    "Host memory": "480 GB LPDDR5X per node (120 GB per CPU)",
+    "Network interconnect": "4 × InfiniBand NDR200 per node (200 Gb/s per port), Dragonfly+ topology",
+    "Intra-node communication": "NVLink 4 between GPUs (150 GB/s per direction per pair), NVLink-C2C between each Grace CPU and its Hopper GPU"
+  },
+  "software_examples": {
+    "CUDA module": "13",
+    "MPI module": "OpenMPI 5.0.8",
+    "NCCL module": "NCCL/default-CUDA-13",
+    "NCCL header version": "2.29.7",
+    "NCCL runtime version": "2.29.7",
+    "NVSHMEM module": "3.3.20-CUDA-13",
+    "UCX_TLS": "^cma"
+  },
+  "partitions": ["booster"],
+  "calibration_paths": ["experiments/JUPITER-GH200/calibration", "autotuning/models/jupiter"],
+  "references": [
+    "[Jülich Supercomputing Centre hardware documentation for JUPITER Booster compute nodes](https://apps.fz-juelich.de/jsc/hps/jupiter/configuration.html#jupiter-booster-design)",
+    "MGXBench four-GPU pilot on JUPITER Booster, Slurm job 3212767 (GPU inventory and reported memory)",
+    "NCCL 2.29.7 confirmed on JUPITER via ncclGetVersion on the library resolved by ldd for both campaign binaries (mm_1d and mm_2d) with the campaign modules loaded",
+    "Prompt.md §11",
+    "slurm/jupiter/slurm-memory-cublas-jupiter-1GPU_ucx.sh"
+  ]
+}

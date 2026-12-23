@@ -1,0 +1,9 @@
+{
+  "allocation_id": "16005385",
+  "candidate": "SSS",
+  "frozen_model_sha256": "ff36b9c3eb620303076540ce63ef7aa4407b455510e78203dfb8aad8d355e10f",
+  "revised_model_sha256": "6317b820863058132d612f22ba80d7bfa6ca9e5fa428e722803a9998c3498691",
+  "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/feedback/EXP-07/16005385/training/validation-1ysvoxi_/runs/20261214T122124.226843Z-db8ce719/benchmark.json",
+  "source_sha256": "65bd51051480ca4cf1af388d3795535c40efb0cbb854172f7b236d7892db9003",
+  "holdout_evaluated": false
+}

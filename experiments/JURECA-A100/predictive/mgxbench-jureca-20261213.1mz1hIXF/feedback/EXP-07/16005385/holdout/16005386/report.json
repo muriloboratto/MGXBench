@@ -1,0 +1,19 @@
+{
+  "allocation_id": "16005386",
+  "feedback_allocation": "16005385",
+  "reference": {
+    "library": "SSS",
+    "size": 24576,
+    "median_s": 0.426557628,
+    "source": "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/predictive/feedback/EXP-07/16005385/holdout/16005386/reference/runs/20261214T122522.799673Z-2578ac5f/benchmark.json",
+    "source_sha256": "a4b9d58defa5e0683f48a43c59e69e0b824dfdade650189f82196e32d680dc2e"
+  },
+  "before": {
+    "predicted_s": 0.37790775977362845,
+    "relative_error": 0.114052275783875
+  },
+  "after": {
+    "predicted_s": 0.45594234905220954,
+    "relative_error": 0.06888804495182899
+  }
+}

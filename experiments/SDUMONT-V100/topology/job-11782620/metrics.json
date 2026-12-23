@@ -1,0 +1,89 @@
+{
+  "schema_version": 2,
+  "allocations": {
+    "5815bff02672ad5f": {
+      "MMM": {
+        "latency_us": 1.795999999995,
+        "bandwidth_gb_s": 1.996855480656961,
+        "source": "SDumont SLURM 11782620 host-buffer MPI_Bcast",
+        "probe_sha256": "17ed128a8b7b5baf75f2146dd0cf554a01f2187a30e612913d31ddc05b020169",
+        "sample_kind": "individual trials",
+        "summa_sequential": {
+          "grid_rows": 4,
+          "grid_cols": 4,
+          "column": {
+            "latency_us": 1.795999999995,
+            "bandwidth_gb_s": 1.996855480656961,
+            "source": "SDumont SLURM 11782620 host-buffer MPI_Bcast",
+            "fit": "smallest-payload median latency proxy and anchored least-squares transfer slope",
+            "payload_sample_counts": {
+              "64": 20,
+              "262144": 20,
+              "524288": 20,
+              "1048576": 20,
+              "4194304": 20,
+              "8388608": 20
+            },
+            "zero_duration_samples": 0
+          },
+          "row": {
+            "latency_us": 1.1135000000100002,
+            "bandwidth_gb_s": 3.3872893942772646,
+            "source": "SDumont SLURM 11782620 host-buffer MPI_Bcast",
+            "fit": "smallest-payload median latency proxy and anchored least-squares transfer slope",
+            "payload_sample_counts": {
+              "64": 20,
+              "262144": 20,
+              "524288": 20,
+              "1048576": 20,
+              "4194304": 20,
+              "8388608": 20
+            },
+            "zero_duration_samples": 0
+          }
+        }
+      },
+      "CCC": {
+        "latency_us": 10.65350000005,
+        "bandwidth_gb_s": 0.688876669296284,
+        "source": "SDumont SLURM 11782620 device-buffer MPI_Bcast",
+        "probe_sha256": "96b8e6f5d473e9fbce8f6081c3f9afcd714a2ce160922aead21341eedddbb95d",
+        "sample_kind": "individual trials",
+        "summa_sequential": {
+          "grid_rows": 4,
+          "grid_cols": 4,
+          "column": {
+            "latency_us": 7.73350000005,
+            "bandwidth_gb_s": 0.688876669296284,
+            "source": "SDumont SLURM 11782620 device-buffer MPI_Bcast",
+            "fit": "smallest-payload median latency proxy and anchored least-squares transfer slope",
+            "payload_sample_counts": {
+              "64": 20,
+              "262144": 20,
+              "524288": 20,
+              "1048576": 20,
+              "4194304": 20,
+              "8388608": 20
+            },
+            "zero_duration_samples": 0
+          },
+          "row": {
+            "latency_us": 10.65350000005,
+            "bandwidth_gb_s": 14.090035666534877,
+            "source": "SDumont SLURM 11782620 device-buffer MPI_Bcast",
+            "fit": "smallest-payload median latency proxy and anchored least-squares transfer slope",
+            "payload_sample_counts": {
+              "64": 20,
+              "262144": 20,
+              "524288": 20,
+              "1048576": 20,
+              "4194304": 20,
+              "8388608": 20
+            },
+            "zero_duration_samples": 0
+          }
+        }
+      }
+    }
+  }
+}

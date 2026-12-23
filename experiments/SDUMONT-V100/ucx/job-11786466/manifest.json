@@ -1,0 +1,35 @@
+{
+  "platform": "sdumont",
+  "job_id": "11786466",
+  "ranks": 4,
+  "nodes": 1,
+  "node_list": "sdumont8046",
+  "partition": "sequana_gpu_dev",
+  "settings": {
+    "output": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/results/smoke-1/job-11786466",
+    "build_dir": "/scratch/treinamento/murilo.boratto2/MGXBench-ucx.pz4sK2hD/build",
+    "launcher": "mpirun",
+    "launcher_args": "",
+    "calibration_sizes": [
+      4096,
+      8192,
+      16384
+    ],
+    "holdout_sizes": [
+      12288,
+      24576
+    ],
+    "smoke_size": 2048,
+    "smoke_only": true,
+    "warmup": 1,
+    "repeats": 3,
+    "blocks": 2,
+    "max_regret_percent": null,
+    "memory_preflight": "strict"
+  },
+  "acceptance": {
+    "required_cases": 4,
+    "max_regret_percent": null,
+    "must_validate_all_trials": true
+  }
+}

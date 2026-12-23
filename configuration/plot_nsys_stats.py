@@ -11,9 +11,6 @@ import subprocess
 import tempfile
 import textwrap
 
-import matplotlib
-matplotlib.use('Agg')
-import matplotlib.pyplot as plt
 import pandas as pd
 
 REPORTS = ('gpukernsum', 'cuda_gpu_kern_sum')
@@ -93,6 +90,11 @@ def export_stats(source, output, report='auto', nsys='nsys', timeout=600):
 
 
 def plot_summary(path, top=15, output_dir=None, report=None):
+    import matplotlib
+
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+
     if top<1:raise ValueError('--top deve ser positivo')
     path=Path(path)
     df,name,percent,discarded=read_summary(path)

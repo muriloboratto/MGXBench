@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0",
+  "application": {
+    "name": "Distributed Dense GEMM",
+    "workload_class": "W01",
+    "precision": "fp64",
+    "adapter": "mgxbench_fp64_gemm"
+  },
+  "problem": {
+    "n": 3072
+  },
+  "capabilities": {
+    "decompositions": [
+      "1d",
+      "2d"
+    ],
+    "compute_backends": [
+      "cublas",
+      "cuda"
+    ],
+    "communication_backends": [
+      "MMM",
+      "YYY",
+      "CCC",
+      "XXX",
+      "NNN",
+      "WWW",
+      "SSS"
+    ],
+    "memory_modes": [
+      "explicit"
+    ],
+    "output_distribution": "distributed"
+  }
+}

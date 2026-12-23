@@ -1,0 +1,109 @@
+{
+  "explicit": {
+    "memory": "explicit",
+    "effective_memory": "explicit",
+    "logical_case": {
+      "size": 8192,
+      "library": "MMM",
+      "loops": 64,
+      "ranks": 4,
+      "warmups": 1,
+      "decomposition": "1d",
+      "compute_backend": "cublas"
+    },
+    "energy_scope": "GPU-only, benchmark MPI timing window",
+    "device_memory_scope": "sampled device-wide used framebuffer memory, including runtime",
+    "ranks": [
+      {
+        "rank": 0,
+        "uuid": "GPU-335c6e90-0f1a-6dd9-4224-310c0754e97c",
+        "sampled_device_used_peak_mib": 2222.0,
+        "device_memory_samples": 279,
+        "peak_process_rss_kib": 2548940
+      },
+      {
+        "rank": 1,
+        "uuid": "GPU-92a4982c-f536-f040-bf79-598b0153e34a",
+        "sampled_device_used_peak_mib": 2222.0,
+        "device_memory_samples": 279,
+        "peak_process_rss_kib": 1547676
+      },
+      {
+        "rank": 2,
+        "uuid": "GPU-a167ffc3-97a5-be51-5846-9082017e461a",
+        "sampled_device_used_peak_mib": 2222.0,
+        "device_memory_samples": 279,
+        "peak_process_rss_kib": 1504524
+      },
+      {
+        "rank": 3,
+        "uuid": "GPU-3c7b6178-aa90-5a6d-a129-5ca52a6ae533",
+        "sampled_device_used_peak_mib": 2222.0,
+        "device_memory_samples": 279,
+        "peak_process_rss_kib": 1504632
+      }
+    ],
+    "launch_wall_s": 70.2098184931092,
+    "benchmark_mean_s": 0.999503546,
+    "launcher": "mpirun",
+    "launcher_args": [],
+    "memory_preflight": null,
+    "power": {
+      "energy_provenance": "MEASURED",
+      "scope": "gpu-only",
+      "sampling_requested_interval_s": 0.18,
+      "sampling_errors": [],
+      "window_start_s": 1299425.398444623,
+      "window_end_s": 1299489.366667584,
+      "gpu_count": 4,
+      "samples_in_window": 1016,
+      "integration": "trapezoidal-linear-interpolation",
+      "max_allowed_sample_gap_s": 1.0,
+      "duration_s": 63.968222961062565,
+      "gpu_energy_j": 20139.005317850606,
+      "mean_gpu_power_w": 78.70706886022616,
+      "devices": {
+        "GPU-335c6e90-0f1a-6dd9-4224-310c0754e97c": {
+          "energy_j": 4850.457124449377,
+          "mean_power_w": 75.82604143000579,
+          "max_sample_gap_s": 0.26405701832845807,
+          "mean_sample_interval_s": 0.25110181556905015,
+          "effective_sampling_hz": 3.982448305814863,
+          "samples_in_window": 254,
+          "interval_segments": 255
+        },
+        "GPU-3c7b6178-aa90-5a6d-a129-5ca52a6ae533": {
+          "energy_j": 5337.021294262589,
+          "mean_power_w": 83.43238325553037,
+          "max_sample_gap_s": 0.26405701832845807,
+          "mean_sample_interval_s": 0.25110181556905015,
+          "effective_sampling_hz": 3.982448305814863,
+          "samples_in_window": 254,
+          "interval_segments": 255
+        },
+        "GPU-92a4982c-f536-f040-bf79-598b0153e34a": {
+          "energy_j": 5002.765598964461,
+          "mean_power_w": 78.20704355050854,
+          "max_sample_gap_s": 0.26405701832845807,
+          "mean_sample_interval_s": 0.25110181556905015,
+          "effective_sampling_hz": 3.982448305814863,
+          "samples_in_window": 254,
+          "interval_segments": 255
+        },
+        "GPU-a167ffc3-97a5-be51-5846-9082017e461a": {
+          "energy_j": 4948.761300174179,
+          "mean_power_w": 77.36280720485996,
+          "max_sample_gap_s": 0.26405701832845807,
+          "mean_sample_interval_s": 0.25110181556905015,
+          "effective_sampling_hz": 3.982448305814863,
+          "samples_in_window": 254,
+          "interval_segments": 255
+        }
+      }
+    },
+    "energy_window_monotonic_s": [
+      1299425.398444623,
+      1299489.366667584
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+
+MGXBench — Multi-GPU Execution Benchmark
+Running 2D matrix multiplication, N=2048, GPUs=8, memory=explicit
+
+[XXX] CUDA-AWARE-ASYNC       run 1/2        
+[XXX] CUDA-AWARE-ASYNC       run 2/2        
+
+===========================================================================================
+                          MGXBench | Multi-GPU Execution Benchmark                         
+===========================================================================================
+Workload: Distributed Matrix Multiplication | Decomposition: 2D
+Matrix: 2048 x 2048 | MPI ranks / GPUs: 8 | Warmups: 0 | Repeats: 2
+Memory allocation: explicit
+-------------------------------------------------------------------------------------------
+Rank  Code  Communication backend    Mean (s)      GFLOP/s   Speedup   Status
+-------------------------------------------------------------------------------------------
+   1  XXX   CUDA-AWARE-ASYNC         0.028927       593.90       N/A     PASS
+-------------------------------------------------------------------------------------------
+Fastest result: XXX (CUDA-AWARE-ASYNC) | 0.028927 s | 593.90 GFLOP/s
+Validated: 1/1 | Failed: 0 | Skipped: 0
+Metric: application-reported computation/communication time (MPI_Wtime).
+GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.
+Results: /scratch/treinamento/murilo.boratto2/mgxbench-followon.tx91Xljm/ucx/job-11786628/calibration/output/runs/20261214T192610.265967Z-fd71e4b3/benchmark.csv | /scratch/treinamento/murilo.boratto2/mgxbench-followon.tx91Xljm/ucx/job-11786628/calibration/output/runs/20261214T192610.265967Z-fd71e4b3/benchmark.json
+===========================================================================================
