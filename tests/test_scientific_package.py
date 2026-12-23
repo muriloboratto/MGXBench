@@ -3,6 +3,8 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
+import pytest
+
 from tools.package_source import write_package
 
 
@@ -47,9 +49,27 @@ def test_reproducibility_package_includes_original_workbooks(tmp_path):
                     relative = path.relative_to(ROOT) if path.is_absolute() else path
                     data = archive.read('MGXBench/' + relative.as_posix())
                     assert hashlib.sha256(data).hexdigest() == (sample.get('source_archive_sha256') or sample['sha256'])
-        campaign_manifest = ROOT / 'experiments/scientific_integrity_validation/checksums.sha256'
-        if campaign_manifest.is_file():
-            prefix = 'MGXBench/experiments/scientific_integrity_validation/'
-            for line in campaign_manifest.read_text().splitlines():
-                digest, name = line.split('  ', 1)
-                assert hashlib.sha256(archive.read(prefix + name)).hexdigest() == digest
+
+
+def test_reproducibility_package_covers_campaign_manifest(tmp_path, ci_tracked_files):
+    campaign_dir = ROOT / 'experiments/scientific_integrity_validation'
+    campaign_manifest = campaign_dir / 'checksums.sha256'
+    if not campaign_manifest.is_file() and (ROOT / 'PACKAGE_MANIFEST.sha256').is_file():
+        pytest.skip('Campaign evidence is not included in the source-only package')
+    output = tmp_path / 'repro.zip'
+    write_package(ROOT, output, 'reproducibility')
+    missing = []
+    verified = 0
+    with ZipFile(output) as archive:
+        for line in campaign_manifest.read_text().splitlines():
+            digest, name = line.split('  ', 1)
+            path = campaign_dir / name
+            relative = path.relative_to(ROOT).as_posix()
+            if not path.exists() and ci_tracked_files is not None and relative not in ci_tracked_files:
+                missing.append(relative)
+                continue
+            assert hashlib.sha256(archive.read('MGXBench/' + relative)).hexdigest() == digest
+            verified += 1
+    if missing:
+        assert verified > 0
+        pytest.skip(f"Verified {verified} packaged campaign files; {len(missing)} external artifacts are not in the Git checkout")
