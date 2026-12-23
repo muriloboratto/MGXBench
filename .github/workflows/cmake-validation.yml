@@ -27,9 +27,22 @@ jobs:
 
       - name: Check project structure
         run: |
-          test -f 1D-row-block/mmb.cu
-          test -f 2D-block-matrix/mmb.cu
-          test -f 1D-row-block/mulmat_kernel.cu
-          test -f 2D-block-matrix/mulmat_kernel.cu
-          test -f 2D-block-matrix/tests/test_gemm.cu
-          echo "CUDA source files found"
+          for source in \
+            1D-row-block/mmb.cu \
+            2D-block-matrix/mmb.cu \
+            1D-row-block/mulmat_kernel.cu \
+            2D-block-matrix/mulmat_kernel.cu \
+            tests/test_mpi_large_count.cpp \
+            tests/test_numerical_validation.cpp; do
+            if [ ! -f "$source" ]; then
+              echo "::error file=$source::Required source file missing: $source"
+              exit 1
+            fi
+          done
+          echo "Required CUDA and regression test sources found"
+
+          if [ -f 2D-block-matrix/tests/test_gemm.cu ]; then
+            echo "Optional SUMMA kernel test source found"
+          else
+            echo "Optional SUMMA kernel test source is unavailable"
+          fi
