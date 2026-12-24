@@ -3,8 +3,9 @@
 
 import argparse,csv,json,math,os,pathlib,re,shlex,statistics,subprocess,sys,time
 from configuration.experiment import collect_environment, new_run, sample_statistics
-from configuration.protocol import comparison_key, input_placement, output_placement
+from configuration.protocol import input_placement, output_placement
 from configuration.runtime import application_diagnostics, classify_failure, launch, timed_out_output, timeout_for_run
+from configuration.speedup import MMM_SAME_RUN
 LIBRARY_NAMES = {
     'MMM': 'MPI-SYNC',
     'YYY': 'MPI-CHUNKED-ASYNC',
@@ -598,11 +599,11 @@ def main():
             **{field:runs[-1][field] for field in EXTENDED_COLUMNS}})
         if library_ucx is not None:
             results[-1]['ucx'] = library_ucx
-    baselines = {comparison_key(row): row['mean_s'] for row in results
-                 if row['library'] == 'MMM' and row['execution_path'] != 'local-gemm'}
+    baseline = next((row['mean_s'] for row in results
+                     if row['library'] == 'MMM' and row['execution_path'] == 'distributed'), None)
     for row in results:
-        baseline = baselines.get(comparison_key(row))
-        if baseline is not None:
+        row['speedup_vs_MMM_scope'] = MMM_SAME_RUN
+        if baseline is not None and row['execution_path'] == 'distributed':
             row['speedup_vs_MMM'] = baseline / row['mean_s']
     context = {
         'run_id': run_id, 'label': args.label, 'environment_id': environment['id'],
@@ -632,6 +633,7 @@ def main():
     (dest/'benchmark.json').write_text(json.dumps(json_safe(metadata), indent=2, allow_nan=False))
     cols=['run_id','label','environment_id','cv_pct','ci95_low_s','ci95_high_s','decomposition','library','memory','effective_memory','compute_backend','nvshmem_source_slots','size','ranks','mean_s','median_s','p95_s','stddev_s','gflops','speedup_vs_MMM','validated','original_inner_loops','seconds_semantics']
     cols += ['output_distribution', 'input_distribution', 'precision', 'operation', 'validation_protocol', 'validation_seed', 'timing_scope', 'warmup_mode', 'warmups', 'repeats'] + EXTENDED_COLUMNS
+    cols.append('speedup_vs_MMM_scope')
     with (dest/'benchmark.csv').open('w',newline='') as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction='ignore')
         w.writeheader()

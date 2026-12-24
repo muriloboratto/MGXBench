@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from benchmark import LIBRARY_NAMES
 from configuration.protocol import input_placement, output_placement
-from configuration.speedup import SPEEDUP_COLUMNS, context_key
+from configuration.speedup import MMM_SAME_RUN, SPEEDUP_COLUMNS, context_key
 
 COMPARISON_KEYS = ['environment_id', 'label', 'original_inner_loops',
                    'compute_backend', 'memory_requested', 'execution_path',
@@ -119,12 +119,18 @@ def consolidate(df):
         if samples:
             r.update(mean_s=statistics.mean(samples), stddev_s=statistics.pstdev(samples), samples_s=samples,
                      median_s=statistics.median(samples), p95_s=float(np.percentile(samples,95)), **sample_statistics(samples))
+        if 'speedup_vs_MMM_scope' in group and group.speedup_vs_MMM_scope.eq(MMM_SAME_RUN).any():
+            r['speedup_vs_MMM_scope'] = MMM_SAME_RUN
+            if len(group) > 1:
+                r['speedup_vs_MMM'] = None
         r['gflops'] = 2*r['size']**3/(r['mean_s']*1e9)
         r['run_count'] = len(group)
         rows.append(r)
     result = pd.DataFrame(rows)
-    result['speedup_vs_MMM'] = float('nan')
-    distributed = result[result.execution_path != 'local-gemm']
+    same_run = result.get('speedup_vs_MMM_scope', pd.Series('', index=result.index)).eq(MMM_SAME_RUN)
+    recorded = pd.to_numeric(result.get('speedup_vs_MMM', pd.Series(np.nan, index=result.index)), errors='coerce')
+    result['speedup_vs_MMM'] = recorded.where(same_run)
+    distributed = result[~same_run & (result.execution_path != 'local-gemm')]
     for _, group in distributed.groupby([*COMPARISON_KEYS, 'size', 'ranks']):
         baseline = group[group.library == 'MMM']
         if not baseline.empty:
@@ -148,6 +154,7 @@ def plot_backend_speedups(data, out, figures):
     for identity, group in groups:
         baseline, mode = identity[-2:]
         first = group.iloc[0]
+        fixed_reference = first.get('speedup_vs_MMM_scope') == MMM_SAME_RUN
         tag = hashlib.sha256(str(identity).encode()).hexdigest()[:10]
         for metric, title in (('global', 'Global Reference Speedup'),
                               ('semantic', 'Semantic-Equivalent Speedup')):
@@ -155,7 +162,7 @@ def plot_backend_speedups(data, out, figures):
             if mode not in (metric, 'both'):
                 continue
             ratios = pd.to_numeric(group[column], errors='coerce')
-            available = group.loc[np.isfinite(ratios) & ratios.gt(0)].sort_values([f'{metric}_rank', 'library'])
+            available = group.loc[np.isfinite(ratios) & ratios.gt(0)].sort_values(['mean_s', 'library'])
             if available.empty:
                 continue
             fig, ax = plt.subplots(figsize=(12, 6))
@@ -163,6 +170,8 @@ def plot_backend_speedups(data, out, figures):
             for row in available.itertuples():
                 if row.library == baseline:
                     label, color, hatch = 'Baseline', '#ad650f', '///'
+                elif fixed_reference:
+                    label, color, hatch = 'Observed strategy', '#486398', ''
                 elif row.baseline_compatible:
                     label, color, hatch = 'Baseline-equivalent', '#267356', ''
                 else:
@@ -185,10 +194,12 @@ def generate(df, output):
     out = Path(output); out.mkdir(parents=True, exist_ok=True)
     data = consolidate(df)
     native = df['speedup_mode'].notna() if 'speedup_mode' in df else pd.Series(False, index=df.index)
+    same_run = df.get('speedup_vs_MMM_scope', pd.Series('', index=df.index)).eq(MMM_SAME_RUN)
     relative = df.loc[native]
-    legacy_input = df.loc[~native]
+    observed = df.loc[same_run]
+    legacy_input = df.loc[~(native | same_run)]
     legacy = data
-    if not relative.empty:
+    if (native | same_run).any():
         legacy = legacy_input if legacy_input.empty else consolidate(legacy_input)
     legacy_groups = {} if legacy.empty else {
         identity: rows for identity, rows in legacy.groupby([*COMPARISON_KEYS, 'size', 'ranks'])
@@ -202,7 +213,7 @@ def generate(df, output):
              '1D and 2D timed regions retain their original algorithm-specific scope. Equal internal-loop count does not make their communication work identical.',
              'Matrix-size curves describe workload growth; strong scaling fixes N. Weak scaling for dense MM holds N³/p approximately constant, not N²/p.',
              'Kernel and application totals do not identify concurrent phases. This release provides benchmark summaries and kernel statistics only.']
-    if not relative.empty and relative.speedup_mode.isin(('global', 'both')).any():
+    if same_run.any() or (not relative.empty and relative.speedup_mode.isin(('global', 'both')).any()):
         notes.append('Global reference speedup represents descriptive runtime ratios and does not imply semantic equivalence.')
     for identity, family in data.groupby(COMPARISON_KEYS):
         environment, label, loops, compute, memory, execution_path, effective, placement, validation, *_ = identity
@@ -305,8 +316,13 @@ def generate(df, output):
                 save(fig,out,f'{tag}_{decomp}_{lib}_weak_scaling',figures)
     speedup_table = ''
     captions = {}
+    if not observed.empty:
+        captions.update(plot_backend_speedups(observed.assign(
+            baseline_backend='MMM', speedup_mode='global',
+            global_speedup=pd.to_numeric(observed.speedup_vs_MMM, errors='coerce'),
+        ), out, figures))
     if not relative.empty:
-        captions = plot_backend_speedups(relative, out, figures)
+        captions.update(plot_backend_speedups(relative, out, figures))
         columns = ['source', 'decomposition', 'size', 'ranks', 'library', 'mean_s', *SPEEDUP_COLUMNS]
         per_run = relative.reindex(columns=columns)
         speedup_table = ('<h2>Communication-backend speedup by benchmark run</h2><div class="table">'

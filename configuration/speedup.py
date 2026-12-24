@@ -1,4 +1,6 @@
-"""Fields and grouping used to read historical configurable speedup reports."""
+"""Metadata for measured and historical communication speedups."""
+
+MMM_SAME_RUN = 'same-run'
 
 SPEEDUP_COLUMNS = [
     'baseline_backend', 'baseline_time_s', 'baseline_status', 'speedup_mode',

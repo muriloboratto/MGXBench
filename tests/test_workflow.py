@@ -103,7 +103,7 @@ class Workflow(unittest.TestCase):
             self.assertEqual(doc['results'][0]['speedup_vs_MMM'], 1)
             self.assertEqual(doc['results'][0]['output_distribution'], 'root')
             self.assertEqual(doc['results'][1]['output_distribution'], 'replicated')
-            self.assertIsNone(doc['results'][1]['speedup_vs_MMM'])
+            self.assertEqual(doc['results'][1]['speedup_vs_MMM'], 1)
             launcher.write_text(
                 "print('MGX_MEMORY requested=explicit effective=explicit')\n"
                 "print('BENCHMARK_RESULT decomposition=1D compute_backend=cuda library=MMM "

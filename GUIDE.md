@@ -369,13 +369,13 @@ Runs are preserved. CSV contains successful, validated summaries; JSON includes 
 | `cv_pct` | Relative dispersion: 100 × standard deviation / mean |
 | `ci95_low_s`, `ci95_high_s` | Bounds of a bootstrap confidence interval for the mean |
 | `gflops` | Effective throughput: 2N³ / (mean time × 10⁹) |
-| `speedup_vs_MMM` | Mean execution time ratio relative to a semantically equivalent MMM, when available |
+| `speedup_vs_MMM` | Mean time of the validated distributed MMM divided by the strategy's mean time in the same run |
 | `validated` | Indicates successful numerical validation |
 | `original_inner_loops` | Number of inner iterations per launch |
 
 GFLOP/s measures effective throughput for the timed region, including covered communication costs. It is not hardware peak or isolated kernel performance.
 
-The terminal summary ranks validated strategies by mean time and highlights the fastest result. The speedup column shows the ratio relative to a comparable MMM run, when available. CSV and JSON retain the individual measurements and execution metadata for interpreting comparisons.
+The terminal summary ranks validated strategies by mean time and highlights the fastest result. Speedup shows the observed ratio against the distributed MMM from the same run, including strategies with different data placement or effective memory. CSV and JSON mark these ratios with `speedup_vs_MMM_scope: same-run`.
 
 ### 5.1 Regenerate reports
 

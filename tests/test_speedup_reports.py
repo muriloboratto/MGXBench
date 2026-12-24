@@ -95,6 +95,33 @@ def test_report_never_borrows_baseline_from_another_run(tmp_path, monkeypatch):
     assert 'global_speedup' not in plot_benchmark.consolidate(data)
 
 
+def test_report_uses_recorded_mmm_ratios_across_placements(tmp_path, monkeypatch):
+    for name, include_mmm in (('with-mmm', True), ('without-mmm', False)):
+        document = benchmark_report('both', include_baseline=include_mmm)
+        document.pop('speedup_configuration')
+        for row in document['results']:
+            ratio = row['global_speedup']
+            for field in SPEEDUP_COLUMNS:
+                row.pop(field)
+            row.update(speedup_vs_MMM=ratio, speedup_vs_MMM_scope='same-run', run_id=name)
+        (tmp_path / f'{name}.json').write_text(json.dumps(document))
+    chart_values = []
+
+    def capture(fig, out, name, files):
+        if name.endswith('global_speedup'):
+            chart_values.append([patch.get_height() for patch in fig.axes[0].patches])
+        plot_benchmark.plt.close(fig)
+
+    monkeypatch.setattr(plot_benchmark, 'save', capture)
+    first = plot_benchmark.load_results([tmp_path / 'with-mmm.json'])
+    single_run = plot_benchmark.consolidate(first).set_index('library')
+    assert single_run['speedup_vs_MMM'].to_dict() == {'MMM': 1.0, 'XXX': 2.0, 'NNN': 4.0}
+    data = plot_benchmark.load_results([tmp_path / 'with-mmm.json', tmp_path / 'without-mmm.json'])
+    plot_benchmark.generate(data, tmp_path / 'report')
+    assert chart_values == [[4.0, 2.0, 1.0]]
+    assert plot_benchmark.consolidate(data).set_index('library').loc[['NNN', 'XXX'], 'speedup_vs_MMM'].isna().all()
+
+
 def test_mixed_inputs_preserve_legacy_speedup_with_legacy_denominator(tmp_path, monkeypatch):
     native = tmp_path / 'native.json'
     legacy = tmp_path / 'legacy.json'
