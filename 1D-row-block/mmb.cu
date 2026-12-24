@@ -128,7 +128,8 @@ static int valid_library(char c)
 int main(int argc, char *argv[])
 {
     if (argc == 2 && strcmp(argv[1], "--mgx-capabilities") == 0) {
-        puts("memory-preflight-v1 local-gemm-v1 phase-timings-v1 unified-nvshmem-local-v1 nonconstant-validation-v1");
+        puts("memory-preflight-v1 memory-preflight-off-v1 local-gemm-v1 phase-timings-v1 "
+             "unified-nvshmem-local-v1 nonconstant-validation-v1");
         return 0;
     }
     double start_time = 0.0, stop_time = 0.0;

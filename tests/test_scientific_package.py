@@ -19,6 +19,7 @@ def test_source_package_contains_runtime_and_manifest(tmp_path):
         for path in ('advisor.py', 'benchmark.py', 'common/memory_preflight.hpp',
                      'application_advisor/engine.py', 'applications/gemm.json',
                      'dashboard/app.py', 'dashboard/.streamlit/config.toml',
+                     'experiments/mpi_bcast_probe.c', 'experiments/mpi_topology_metrics.py',
                      '.github/workflows/python-tests.yml', 'tools/package_source.py'):
             assert f'MGXBench/{path}' in names
         assert not any(name.endswith('_results.xlsx') for name in names)
@@ -51,11 +52,16 @@ def test_reproducibility_package_includes_original_workbooks(tmp_path):
                     assert hashlib.sha256(data).hexdigest() == (sample.get('source_archive_sha256') or sample['sha256'])
 
 
-def test_reproducibility_package_covers_campaign_manifest(tmp_path, ci_tracked_files):
+def test_reproducibility_package_covers_campaign_manifest(tmp_path, checkout_tracked_files):
     campaign_dir = ROOT / 'experiments/scientific_integrity_validation'
     campaign_manifest = campaign_dir / 'checksums.sha256'
-    if not campaign_manifest.is_file() and (ROOT / 'PACKAGE_MANIFEST.sha256').is_file():
-        pytest.skip('Campaign evidence is not included in the source-only package')
+    manifest_name = campaign_manifest.relative_to(ROOT).as_posix()
+    if not campaign_manifest.is_file():
+        if (ROOT / 'PACKAGE_MANIFEST.sha256').is_file():
+            pytest.skip('Campaign evidence is not included in the source-only package')
+        if (checkout_tracked_files is not None and manifest_name not in checkout_tracked_files
+                and not campaign_dir.exists()):
+            pytest.skip('Campaign evidence is archived separately from this Git checkout')
     output = tmp_path / 'repro.zip'
     write_package(ROOT, output, 'reproducibility')
     missing = []
@@ -65,7 +71,7 @@ def test_reproducibility_package_covers_campaign_manifest(tmp_path, ci_tracked_f
             digest, name = line.split('  ', 1)
             path = campaign_dir / name
             relative = path.relative_to(ROOT).as_posix()
-            if not path.exists() and ci_tracked_files is not None and relative not in ci_tracked_files:
+            if not path.exists() and checkout_tracked_files is not None and relative not in checkout_tracked_files:
                 missing.append(relative)
                 continue
             assert hashlib.sha256(archive.read('MGXBench/' + relative)).hexdigest() == digest

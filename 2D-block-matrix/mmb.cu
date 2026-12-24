@@ -120,7 +120,8 @@ static void broadcast_panels(double *a, size_t a_count, MPI_Comm row_comm,
 
 int main(int argc, char **argv) {
     if (argc == 2 && strcmp(argv[1], "--mgx-capabilities") == 0) {
-        puts("memory-preflight-v1 local-gemm-v1 phase-timings-v1 unified-nvshmem-local-v1 nonconstant-validation-v1");
+        puts("memory-preflight-v1 memory-preflight-off-v1 local-gemm-v1 phase-timings-v1 "
+             "unified-nvshmem-local-v1 nonconstant-validation-v1");
         return 0;
     }
     mgx::PhaseTrace trace;

@@ -299,7 +299,8 @@ def main():
     ap.add_argument('--timeout-policy', choices=['fixed','adaptive'], default='fixed')
     ap.add_argument('--timeout-factor', type=float, default=3.0)
     ap.add_argument('--max-timeout', type=int, default=3600)
-    ap.add_argument('--memory-preflight', choices=['auto','strict','warn','off'], default=None)
+    ap.add_argument('--memory-preflight', choices=['auto','strict','warn','off'], default=None,
+                    help='Memory capacity policy (default: auto). Off skips host/GPU capacity estimation and retains backend requirements.')
     ap.add_argument('--memory-safety-margin', type=float, default=None, metavar='FRACTION')
     ap.add_argument('--preflight-only', action='store_true')
     ap.add_argument('--memory-report', type=pathlib.Path)
@@ -430,6 +431,8 @@ def main():
                                           text=True, timeout=5, check=True)
         except (OSError, subprocess.SubprocessError):
             ap.error('rebuild the native executable for the requested runtime options')
+        if args.memory_preflight == 'off' and 'memory-preflight-off-v1' not in capabilities.stdout.split():
+            ap.error('rebuild the native executable for --memory-preflight off with capacity estimation disabled')
         if args.validation_mode != 'constant' and 'nonconstant-validation-v1' not in capabilities.stdout.split():
             ap.error('rebuild the native executable for nonconstant validation')
         if native_preflight_explicit and 'memory-preflight-v1' not in capabilities.stdout.split():

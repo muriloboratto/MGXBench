@@ -9,8 +9,6 @@
   ![HPC](https://img.shields.io/badge/computing-HPC-8A2BE2)
 </div>
 
-# Benchmarking and Predictive Autotuning of Multi-GPU Communication Strategies
-
 MGXBench is a C++/CUDA benchmarking framework for studying and optimizing **distributed dense matrix multiplication across NVIDIA GPUs**. It evaluates how matrix decomposition, communication backends, and communication–computation overlap affect performance on single- and multi-node HPC systems.
 
 MGXBench supports **1D Row-Block** and **2D Block/SUMMA** decomposition, compares seven implementations based on MPI, CUDA-aware MPI, NCCL, and NVSHMEM, and provides a **predictive autotuner** that estimates execution times and selects among previously calibrated configurations without exhaustively running every candidate at the target problem size.
@@ -187,6 +185,7 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--ranks` | Number of MPI ranks / participating GPUs |
 | `--compute-backend` | Computational backend: `cuda`, `cublas`, or `auto` |
 | `--memory` | Memory management strategy: `explicit`, `managed`, `unified`, or `auto` |
+| `--memory-preflight` | Memory capacity policy. `off` skips host and GPU capacity estimation with rebuilt executables and keeps backend requirements, including NVSHMEM heap checks. |
 | `--libraries` | Communication implementations: `MMM`, `YYY`, `CCC`, `XXX`, `NNN`, `WWW`, `SSS`; use `AUTO` alone for predictive selection |
 | `--speedup-baseline` | Reference communication code for measured speedups. Default `MMM`. |
 | `--speedup-mode` | `semantic`, `global`, or `both`. Omission keeps semantic reporting. |

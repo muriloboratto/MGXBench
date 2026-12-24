@@ -69,6 +69,23 @@ def test_legacy_failures_preserve_original_error(output, category):
     assert classify_failure(RuntimeError(output), output) == (category, None, output)
 
 
+def test_preflight_off_requires_native_support_for_skipping_estimates(tmp_path):
+    driver = tmp_path / 'mm_1d'
+    driver.write_text('#!/bin/sh\n[ "$1" = --mgx-capabilities ] && echo memory-preflight-v1\n')
+    driver.chmod(0o700)
+    root = Path(__file__).resolve().parents[1]
+    output = tmp_path / 'results'
+    process = subprocess.run(
+        [sys.executable, str(root / 'benchmark.py'), '--decomposition', '1d',
+         '--size', '64', '--ranks', '1', '--libraries', 'MMM',
+         '--memory-preflight', 'off', '--build-dir', str(tmp_path), '--output', str(output)],
+        capture_output=True, text=True,
+    )
+    assert process.returncode == 2
+    assert 'rebuild the native executable for --memory-preflight off' in process.stderr
+    assert not output.exists()
+
+
 def test_preflight_only_reports_skip_without_creating_measurements(tmp_path):
     build = tmp_path / 'build'
     build.mkdir()

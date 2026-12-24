@@ -333,6 +333,12 @@ Compare memory modes with the same backend and grid:
               done
 ```
 
+### 4.6 Skip memory capacity estimation
+
+For a measured run, `--memory-preflight off` skips the Python estimate and the native host RAM and GPU HBM capacity estimates. The native executable still selects the GPU, checks backend requirements, and verifies the NVSHMEM symmetric heap against the required allocation. An undersized heap can still produce `SKIPPED_BACKEND_INCOMPATIBLE` for `WWW` and `SSS`.
+
+The native `MGX_PREFLIGHT` record sets `capacity_estimation_performed` to `false` and records unavailable host and GPU capacity estimates as JSON `null`. `symmetric_payload_bytes` and the heap configuration remain available for NVSHMEM. Rebuild the native executables after updating MGXBench to enable this behavior. Use `--preflight-only` with a capacity-estimating policy to inspect feasibility before a measurement.
+
 <a id="outputs"></a>
 ## 5. Read Results and Generate Reports
 

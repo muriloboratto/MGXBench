@@ -238,6 +238,8 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
     mgx::mpi::check(MPI_Allreduce(&margin, &max_margin, 1, MPI_LONG_DOUBLE, MPI_MAX, MPI_COMM_WORLD), "MPI_Allreduce");
     if (min_flags != max_flags || min_margin != max_margin)
         reject("SKIPPED_UNSUPPORTED_FEATURE", "INCONSISTENT_MEMORY_PREFLIGHT_POLICY", 90);
+    // The whole communicator agrees before any rank enters capacity-only collectives.
+    const bool estimate_capacity = min_flags == max_flags && min_flags / 4 != 3;
 
     const auto select_status = device < 0 ? cudaErrorInvalidDevice : cudaSetDevice(device);
     const bool selected = select_status == cudaSuccess;
@@ -258,8 +260,12 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
                 std::getenv("NVSHMEM_MAX_MEMORY_PER_GPU"));
             plan.symmetric_heap = heap_config.reservation;
         }
-        estimate = estimate_rank_memory(plan);
-        host_free = host_memory_available();
+        if (estimate_capacity) {
+            estimate = estimate_rank_memory(plan);
+            host_free = host_memory_available();
+        } else {
+            estimate = inspect_rank_memory_layout(plan);
+        }
     } catch (const std::overflow_error &error) {
         reject("INTEGER_OVERFLOW", error.what(), 100);
     } catch (const std::invalid_argument &error) {
@@ -281,12 +287,14 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
     bool identified = false;
     if (selected) {
         identified = cudaGetDeviceProperties(&properties, device) == cudaSuccess;
-        size_t available_bytes, total_bytes;
-        if (cudaMemGetInfo(&available_bytes, &total_bytes) == cudaSuccess) {
-            free = available_bytes;
-            total = total_bytes;
+        if (estimate_capacity) {
+            size_t available_bytes, total_bytes;
+            if (cudaMemGetInfo(&available_bytes, &total_bytes) == cudaSuccess) {
+                free = available_bytes;
+                total = total_bytes;
+            }
         }
-        if (estimate.managed) {
+        if (estimate.managed_allocations) {
             if (cudaDeviceGetAttribute(&managed, cudaDevAttrManagedMemory, device) != cudaSuccess) managed = -1;
             if (cudaDeviceGetAttribute(&concurrent, cudaDevAttrConcurrentManagedAccess, device) != cudaSuccess) concurrent = -1;
         }
@@ -299,26 +307,8 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
                  ceil_div(cols, static_cast<size_t>(tile_dimension)) > static_cast<size_t>(properties.maxGridSize[0]))
             reject("SKIPPED_UNSUPPORTED_FEATURE", "CUDA_TILED_GRID_LIMIT", 90);
     }
-    // Staged host MPI keeps managed CUDA pointers out of the transport.
-    // Other transport combinations require separate verification.
-    const bool host_staged = plan.memory == "managed" &&
-        plan.library.find_first_not_of("MY") == std::string_view::npos;
-    const int oversubscription = !estimate.managed || managed == 0 || concurrent == 0 ? 0 :
-        ((plan.local_gemm || host_staged) && managed == 1 && concurrent == 1 ? 1 : -1);
-
-    int local_rank, local_ranks;
+    int local_rank;
     mgx::mpi::check(MPI_Comm_rank(local_comm, &local_rank), "MPI_Comm_rank");
-    mgx::mpi::check(MPI_Comm_size(local_comm, &local_ranks), "MPI_Comm_size");
-    constexpr uint64_t missing = std::numeric_limits<uint64_t>::max();
-    enum LocalField { fixed_field, peak_field, init_field, validation_field, pinned_field, managed_field,
-                      free_field, host_field, local_field_count };
-    using LocalMemory = std::array<uint64_t, local_field_count>;
-    const LocalMemory record{estimate.fixed_gpu, estimate.peak_gpu, estimate.host_initialization,
-                             estimate.host_validation, estimate.pinned, estimate.managed,
-                             free.value_or(missing), host_free.value_or(missing)};
-    std::vector<LocalMemory> local_memory(local_ranks);
-    mgx::mpi::check(MPI_Allgather(record.data(), local_field_count, MPI_UINT64_T, local_memory.data(),
-                  local_field_count, MPI_UINT64_T, local_comm), "MPI_Allgather");
     using UuidBytes = std::array<char, 17>;
     UuidBytes uuid{};
     static_assert(sizeof(properties.uuid.bytes) == 16, "CUDA UUID has 16 bytes");
@@ -326,42 +316,65 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
         uuid[0] = 1;
         std::memcpy(uuid.data() + 1, properties.uuid.bytes, 16);
     }
-    std::vector<UuidBytes> local_uuids(local_ranks);
-    mgx::mpi::check(MPI_Allgather(uuid.data(), uuid.size(), MPI_CHAR, local_uuids.data(), uuid.size(), MPI_CHAR, local_comm), "MPI_Allgather");
 
-    size_t fixed = record[fixed_field], peak = record[peak_field], host_peak = 0;
-    try {
-        std::vector<LocalMemory> gpu_usage = local_memory;
-        for (int i = 0; i < local_ranks; ++i) {
-            if (!local_uuids[i][0]) continue;
-            auto &gpu = gpu_usage[i];
-            for (int j = 0; j < local_ranks; ++j) {
-                if (i == j || local_uuids[j] != local_uuids[i]) continue;
-                gpu[fixed_field] = memory_add(gpu[fixed_field], local_memory[j][fixed_field]);
-                gpu[peak_field] = memory_add(gpu[peak_field], local_memory[j][peak_field]);
-                gpu[managed_field] = memory_add(gpu[managed_field], local_memory[j][managed_field]);
-                gpu[free_field] = std::min(gpu[free_field], local_memory[j][free_field]);
+    size_t fixed = estimate.fixed_gpu, peak = estimate.peak_gpu, host_peak = 0;
+    int oversubscription = -1;
+    if (estimate_capacity) {
+        // Staged host MPI keeps managed CUDA pointers out of the transport.
+        // Other transport combinations require separate verification.
+        const bool host_staged = plan.memory == "managed" &&
+            plan.library.find_first_not_of("MY") == std::string_view::npos;
+        oversubscription = !estimate.managed_allocations || managed == 0 || concurrent == 0 ? 0 :
+            ((plan.local_gemm || host_staged) && managed == 1 && concurrent == 1 ? 1 : -1);
+
+        int local_ranks;
+        mgx::mpi::check(MPI_Comm_size(local_comm, &local_ranks), "MPI_Comm_size");
+        constexpr uint64_t missing = std::numeric_limits<uint64_t>::max();
+        enum LocalField { fixed_field, peak_field, init_field, validation_field, pinned_field, managed_field,
+                          free_field, host_field, local_field_count };
+        using LocalMemory = std::array<uint64_t, local_field_count>;
+        const LocalMemory record{fixed, peak, estimate.host_initialization,
+                                 estimate.host_validation, estimate.pinned, estimate.managed,
+                                 free.value_or(missing), host_free.value_or(missing)};
+        std::vector<LocalMemory> local_memory(local_ranks);
+        mgx::mpi::check(MPI_Allgather(record.data(), local_field_count, MPI_UINT64_T, local_memory.data(),
+                      local_field_count, MPI_UINT64_T, local_comm), "MPI_Allgather");
+        std::vector<UuidBytes> local_uuids(local_ranks);
+        mgx::mpi::check(MPI_Allgather(uuid.data(), uuid.size(), MPI_CHAR, local_uuids.data(), uuid.size(), MPI_CHAR, local_comm), "MPI_Allgather");
+
+        try {
+            std::vector<LocalMemory> gpu_usage = local_memory;
+            for (int i = 0; i < local_ranks; ++i) {
+                if (!local_uuids[i][0]) continue;
+                auto &gpu = gpu_usage[i];
+                for (int j = 0; j < local_ranks; ++j) {
+                    if (i == j || local_uuids[j] != local_uuids[i]) continue;
+                    gpu[fixed_field] = memory_add(gpu[fixed_field], local_memory[j][fixed_field]);
+                    gpu[peak_field] = memory_add(gpu[peak_field], local_memory[j][peak_field]);
+                    gpu[managed_field] = memory_add(gpu[managed_field], local_memory[j][managed_field]);
+                    gpu[free_field] = std::min(gpu[free_field], local_memory[j][free_field]);
+                }
             }
+            fixed = gpu_usage[local_rank][fixed_field];
+            peak = gpu_usage[local_rank][peak_field];
+            if (gpu_usage[local_rank][free_field] != missing) free = gpu_usage[local_rank][free_field];
+            size_t init = 0, validate = 0;
+            for (int i = 0; i < local_ranks; ++i) {
+                const auto &other = local_memory[i];
+                const auto &gpu = gpu_usage[i];
+                const bool first = !local_uuids[i][0] ||
+                    std::find(local_uuids.begin(), local_uuids.begin() + i, local_uuids[i]) == local_uuids.begin() + i;
+                const size_t spill = allow_spill && first && gpu[peak_field] > gpu[free_field] ?
+                    std::min(gpu[managed_field], gpu[peak_field] - gpu[free_field]) : 0;
+                const size_t shared = memory_add(other[pinned_field], spill);
+                init = memory_add(init, memory_add(other[init_field], shared));
+                validate = memory_add(validate, memory_add(other[validation_field], shared));
+                if (other[host_field] != missing) restrict_memory(host_free, other[host_field]);
+            }
+            host_peak = std::max(init, validate);
+        } catch (const std::overflow_error &error) {
+            reject("INTEGER_OVERFLOW", error.what(), 100);
         }
-        fixed = gpu_usage[local_rank][fixed_field];
-        peak = gpu_usage[local_rank][peak_field];
-        if (gpu_usage[local_rank][free_field] != missing) free = gpu_usage[local_rank][free_field];
-        size_t init = 0, validate = 0;
-        for (int i = 0; i < local_ranks; ++i) {
-            const auto &other = local_memory[i];
-            const auto &gpu = gpu_usage[i];
-            const bool first = !local_uuids[i][0] ||
-                std::find(local_uuids.begin(), local_uuids.begin() + i, local_uuids[i]) == local_uuids.begin() + i;
-            const size_t spill = allow_spill && first && gpu[peak_field] > gpu[free_field] ?
-                std::min(gpu[managed_field], gpu[peak_field] - gpu[free_field]) : 0;
-            const size_t shared = memory_add(other[pinned_field], spill);
-            init = memory_add(init, memory_add(other[init_field], shared));
-            validate = memory_add(validate, memory_add(other[validation_field], shared));
-            if (other[host_field] != missing) restrict_memory(host_free, other[host_field]);
-        }
-        host_peak = std::max(init, validate);
-    } catch (const std::overflow_error &error) {
-        reject("INTEGER_OVERFLOW", error.what(), 100);
     }
 
     std::optional<size_t> budget;
@@ -372,8 +385,10 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
         else if (heap_config.mode == SymmetricHeapMode::VmmEligible && heap_config.dynamic_limit &&
                  estimate.symmetric_payload > *heap_config.dynamic_limit)
             reject("SKIPPED_BACKEND_INCOMPATIBLE", "SYMMETRIC_HEAP_PAYLOAD_EXCEEDS_DYNAMIC_LIMIT", 80);
-        else if (estimate.managed && managed == 0)
+        else if (estimate.managed_allocations && managed == 0)
             reject("SKIPPED_BACKEND_INCOMPATIBLE", "MANAGED_MEMORY_UNSUPPORTED", 80);
+        else if (!estimate_capacity)
+            reason = "OPTIONAL_PREFLIGHT_DISABLED";
         else if (free && fixed > *free)
             reject("SKIPPED_MEMORY_CAPACITY", "SKIPPED_INSUFFICIENT_HBM", 80);
         else if (host_free && host_peak > *host_free)
@@ -388,11 +403,10 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
                 reason = "SUPPORTED_OVERSUBSCRIPTION";
                 priority = 3;
             }
-        } else if (free && (host_peak == 0 || host_free) && (!estimate.managed || managed == 1)) {
+        } else if (free && (host_peak == 0 || host_free) && (!estimate.managed_allocations || managed == 1)) {
             const bool near_capacity = static_cast<long double>(peak) > 0.8L * *free;
             capacity_class = near_capacity ? "NEAR_CAPACITY" : "CONVENTIONAL";
-            reason = policy == "off" ? "OPTIONAL_PREFLIGHT_DISABLED" :
-                (peak > *budget ? "EXCEEDS_SAFETY_BUDGET" : "WITHIN_SAFETY_BUDGET");
+            reason = peak > *budget ? "EXCEEDS_SAFETY_BUDGET" : "WITHIN_SAFETY_BUDGET";
             priority = near_capacity ? 2 : 1;
         }
         if (priority >= 80) capacity_class = "INFEASIBLE";
@@ -425,10 +439,14 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
     char hostname[MPI_MAX_PROCESSOR_NAME];
     int name_length = 0;
     mgx::mpi::check(MPI_Get_processor_name(hostname, &name_length), "MPI_Get_processor_name");
-    const auto numa_nodes = memory_numa_nodes();
+    const auto numa_nodes = estimate_capacity ? memory_numa_nodes() : std::string{};
     const auto report = [&](bool global) {
         std::ostringstream output;
         const auto &maxima = global ? global_maxima : local_maxima;
+        const auto capacity_value = [&](std::string_view field, size_t value) {
+            output << ",\"" << field << "\":";
+            memory_json_number(output, estimate_capacity ? std::optional<size_t>{value} : std::nullopt);
+        };
         output << "{\"schema_version\":" << memory_preflight_schema << ",\"scope\":\""
                << (global ? "global" : "rank") << "\",\"rank\":" << plan.rank
                << ",\"local_rank\":" << local_rank << ",\"size\":" << plan.size
@@ -458,17 +476,18 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
                << "\",\"memory_requested\":\"" << plan.memory << "\",\"memory_effective\":\""
                << (estimate.symmetric_only ? "symmetric-only" : plan.memory) << "\",\"memory_preflight\":";
         memory_json_string(output, policy);
-        output << ",\"memory_safety_margin\":" << margin
+        output << ",\"capacity_estimation_performed\":" << (estimate_capacity ? "true" : "false")
+               << ",\"memory_safety_margin\":" << margin
                << ",\"memory_preflight_seconds\":" << (global ? global_elapsed : local_elapsed)
                << ",\"grid_rows\":" << plan.grid_rows << ",\"grid_cols\":" << plan.grid_cols
                << ",\"summa_bk\":" << plan.panel_width << ",\"pipeline_chunk\":" << plan.chunk
                << ",\"matrix_a_bytes\":" << estimate.matrix_a
                << ",\"matrix_b_bytes\":" << estimate.matrix_b
                << ",\"matrix_c_bytes\":" << estimate.matrix_c
-               << ",\"buffer_bytes\":" << estimate.buffers
-               << ",\"pinned_bytes\":" << estimate.pinned
-               << ",\"managed_bytes\":" << estimate.managed
-               << ",\"symmetric_payload_bytes\":" << estimate.symmetric_payload
+               << ",\"buffer_bytes\":" << estimate.buffers;
+        capacity_value("pinned_bytes", estimate.pinned);
+        capacity_value("managed_bytes", estimate.managed);
+        output << ",\"symmetric_payload_bytes\":" << estimate.symmetric_payload
                << ",\"symmetric_heap_mode\":";
         if (uses_symmetric_heap) memory_json_string(output, symmetric_heap_mode_name(heap_config.mode));
         else output << "null";
@@ -480,8 +499,8 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
         output << ",\"symmetric_heap_committed_bytes\":null"
                << ",\"symmetric_heap_bytes\":";
         memory_json_number(output, estimate.symmetric_heap);
-        output << ",\"application_workspace_bytes\":" << estimate.workspace
-               << ",\"runtime_bytes\":null,\"gpu_memory_total_bytes\":";
+        capacity_value("application_workspace_bytes", estimate.workspace);
+        output << ",\"runtime_bytes\":null,\"gpu_memory_total_bytes\":";
         memory_json_number(output, total);
         output << ",\"gpu_memory_free_bytes\":";
         memory_json_number(output, free);
@@ -489,10 +508,10 @@ inline MemoryPreflightResult run_memory_preflight(MemoryPlan plan, int device, M
         memory_json_number(output, budget);
         output << ",\"host_available_bytes\":";
         memory_json_number(output, host_free);
-        output << ",\"estimated_gpu_memory_bytes\":" << maxima[0]
-               << ",\"estimated_peak_memory_bytes\":" << maxima[1]
-               << ",\"estimated_host_memory_bytes\":" << maxima[2]
-               << ",\"estimated_symmetric_heap_bytes\":" << maxima[3]
+        capacity_value("estimated_gpu_memory_bytes", maxima[0]);
+        capacity_value("estimated_peak_memory_bytes", maxima[1]);
+        capacity_value("estimated_host_memory_bytes", maxima[2]);
+        output << ",\"estimated_symmetric_heap_bytes\":" << maxima[3]
                << ",\"memory_pressure_percent\":";
         if (free && *free) output << 100 * pressure;
         else output << "null";
