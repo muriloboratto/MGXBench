@@ -242,25 +242,6 @@ results/sweep-4gpus/
     └── <figures PNG and PDF>
 ```
 
-#### Global and Semantic-Aware Speedup Metrics
-
-> MGXBench reports two complementary performance metrics: Global Reference Speedup (GRS) and Semantic-Equivalent Speedup (SES). GRS quantifies the observed execution-time ratio of each communication backend relative to a user-selected baseline, regardless of its execution semantics. SES restricts relative performance comparisons to configurations belonging to the same semantic equivalence class as the baseline. This dual-metric approach provides a comprehensive performance characterization while preserving the scientific validity of comparisons across heterogeneous communication strategies. Global reference speedup is interpreted as a descriptive runtime ratio rather than evidence of semantic-equivalent superiority.
-
-Both metrics divide the baseline's observed mean time by the candidate's observed mean time. The baseline defaults to `MMM` (MPI-SYNC). Use `--speedup-mode global` for GRS, `--speedup-mode semantic` for SES, or `--speedup-mode both` for both. Commands that omit the mode keep semantic reporting. The measured runner accepts either spaces or commas between library codes.
-
-```bash
-python3 benchmark.py --decomposition 1d --size 4096 --ranks 4 \
-    --libraries MMM,YYY,CCC,XXX,NNN,WWW,SSS --compute-backend cublas \
-    --memory explicit --warmup 1 --repeats 1 \
-    --speedup-baseline MMM --speedup-mode both --plot
-```
-
-To use NCCL as the reference, select `NNN` in `--libraries` and pass `--speedup-baseline NNN`. Each run uses its own reference for a fixed size, GPU count, decomposition and SUMMA grid if applicable, compute backend, requested memory, and measurement protocol. SES also requires the existing contract for input and output placement and effective memory. The single-GPU local GEMM path has no communication baseline. Strong scaling uses a separate one-GPU reference for the same backend and problem. Predictive selection continues to use its existing eligibility and objective criteria.
-
-The global and semantic ranks use ascending observed time, with backend codes ordered alphabetically for equal times. A class with one valid candidate is labeled as such. If the baseline was omitted from the selected libraries, failed, was skipped, has invalid timing, or is ambiguous in its context, the run retains absolute metrics and records the reason. The runner executes only the requested backends.
-
-Native exports append `baseline_backend`, `baseline_time_s`, `baseline_status`, `speedup_mode`, `global_speedup`, `semantic_speedup`, `semantic_class`, `baseline_compatible`, `speedup_status`, `speedup_unavailable_reason`, `global_rank`, `semantic_rank`, `semantic_class_size`, and `status`. Missing values appear as JSON `null`, blank cells in CSV and Excel, and `N/A` in the terminal. `benchmark.csv` still contains successful measurements, while `outcomes.csv` records failures and skips. The historical `speedup_vs_MMM` column retains its original definition. The JSON report keeps version 2 and describes the additive fields in `speedup_configuration` version 1.
-
 ### 📚 Documentation and tutorials
 
 - **[User Guide](GUIDE.md):** installation, benchmark campaigns, SLURM, profiling, visualization, scaling, and predictive autotuning.
