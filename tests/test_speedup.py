@@ -57,7 +57,7 @@ def run_benchmark(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize('decomposition', ['1d', '2d'])
-def test_summary_only_highlights_fastest_strategy_and_keeps_legacy_export(run_benchmark, capsys, decomposition):
+def test_summary_lists_ranked_results_and_highlights_one_winner(run_benchmark, capsys, decomposition):
     exit_code, dest, report, calls = run_benchmark(decomposition, ['MMM', 'XXX', 'NNN'])
     assert exit_code == 0
     assert Counter(calls) == {'MMM': 1, 'XXX': 1, 'NNN': 1}
@@ -68,6 +68,11 @@ def test_summary_only_highlights_fastest_strategy_and_keeps_legacy_export(run_be
     assert len(summary) == 1 and 'NNN (NCCL-ASYNC)' in summary[0]
     assert '1.000000 s' in summary[0]
     assert 'GFLOP/s' in summary[0]
+    assert 'Communication backend' in terminal and 'Memory allocation: explicit' in terminal
+    assert 'MPI ranks / GPUs: 4 | Warmups: 0 | Repeats: 1' in terminal
+    table_rows = [line.split() for line in terminal.splitlines() if line.rstrip().endswith(' PASS')]
+    assert [row[:2] for row in table_rows] == [['1', 'NNN'], ['2', 'XXX'], ['3', 'MMM']]
+    assert [row[-2] for row in table_rows] == ['N/A' if decomposition == '1d' else '4.00x', '2.00x', '1.00x']
     assert 'Single-candidate class' not in terminal and 'S.Rank' not in terminal
     assert '(root, explicit, distributed)' not in terminal
     assert '(replicated, explicit, distributed)' not in terminal
@@ -102,7 +107,7 @@ def test_allocation_failure_with_preflight_off_is_a_failure_and_cannot_win(run_b
     assert failure['library'] == 'WWW'
     assert failure['failure_category'] == 'NVSHMEM_HEAP_ALLOCATION_FAILURE'
     terminal = capsys.readouterr().out
-    assert 'Fastest strategy: NNN' in terminal
+    assert 'Fastest result: NNN' in terminal
     assert 'Failed: 1 | Skipped: 0' in terminal
     assert (dest / 'outcomes.csv').is_file()
 

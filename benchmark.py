@@ -65,16 +65,42 @@ def run_metadata(args, memory_effective, timeout, reports, output, record=None):
 
 
 def print_summary(results, failures, skipped, args, dest):
-    if results:
-        best = min(results, key=lambda row: (row['mean_s'], row['library']))
+    width = 91
+    border = '=' * width
+    separator = '-' * width
+    print('\n' + border)
+    print('MGXBench | Multi-GPU Execution Benchmark'.center(width))
+    print(border)
+    print(f'Workload: Distributed Matrix Multiplication | Decomposition: {args.decomposition.upper()}')
+    print(f'Matrix: {args.size} x {args.size} | MPI ranks / GPUs: {args.ranks} | '
+          f'Warmups: {args.warmup} | Repeats: {args.repeats}')
+    print(f'Memory allocation: {args.memory}')
+    print(separator)
+    print(f'{"Rank":>4}  {"Code":<4}  {"Communication backend":<22} '
+          f'{"Mean (s)":>10} {"GFLOP/s":>12} {"Speedup":>9} {"Status":>8}')
+    print(separator)
+    ranked = sorted(results, key=lambda row: (row['mean_s'], row['library']))
+    for rank, row in enumerate(ranked, 1):
+        ratio = row['speedup_vs_MMM']
+        speedup = f'{ratio:.2f}x' if ratio is not None else 'N/A'
+        backend = ('Local GEMM' if row['execution_path'] == 'local-gemm'
+                   else LIBRARY_NAMES[row['library']])
+        print(f"{rank:>4}  {row['library']:<4}  {backend:<22} "
+              f"{row['mean_s']:>10.6f} {row['gflops']:>12.2f} {speedup:>9} {'PASS':>8}")
+    if not ranked:
+        print('No successful measurements.')
+    print(separator)
+    if ranked:
+        best = ranked[0]
         backend = ('Local GEMM' if best['execution_path'] == 'local-gemm'
                    else LIBRARY_NAMES[best['library']])
-        print(f"\nFastest strategy: {best['library']} ({backend}) | "
+        print(f"Fastest result: {best['library']} ({backend}) | "
               f"{best['mean_s']:.6f} s | {best['gflops']:.2f} GFLOP/s")
-    else:
-        print('\nNo successful measurements.')
     print(f'Validated: {len(results)}/{len(args.libraries)} | Failed: {len(failures)} | Skipped: {len(skipped)}')
+    print('Metric: application-reported computation/communication time (MPI_Wtime).')
+    print('GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.')
     print(f'Results: {dest / "benchmark.csv"} | {dest / "benchmark.json"}')
+    print(border)
 
 
 def json_safe(value):

@@ -375,7 +375,7 @@ Runs are preserved. CSV contains successful, validated summaries; JSON includes 
 
 GFLOP/s measures effective throughput for the timed region, including covered communication costs. It is not hardware peak or isolated kernel performance.
 
-The terminal summary highlights the validated strategy with the lowest mean time. CSV and JSON retain the individual measurements and execution metadata for interpreting comparisons.
+The terminal summary ranks validated strategies by mean time and highlights the fastest result. The speedup column shows the ratio relative to a comparable MMM run, when available. CSV and JSON retain the individual measurements and execution metadata for interpreting comparisons.
 
 ### 5.1 Regenerate reports
 
