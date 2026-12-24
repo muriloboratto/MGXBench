@@ -28,7 +28,7 @@ Validação em diretórios limpos concluída: `benchmark.py --help`, `advisor.py
 
 ## Global and Semantic-Aware Speedup Metrics
 
-Cada `benchmark.json` e `benchmark.csv` registra as razões observadas da própria execução. Os campos de referência são aditivos ao esquema nativo existente e o campo histórico `speedup_vs_MMM` mantém sua definição. Para reproduzir o cenário funcional com a pilha CUDA/cuBLAS configurada, em uma alocação de quatro GPUs, execute:
+Os arquivos `benchmark.json` e `benchmark.csv` da campanha de 24/12/2026 registram as razões observadas da própria execução. Para reproduzir o cenário funcional, use o snapshot arquivado da campanha com a pilha CUDA/cuBLAS configurada em uma alocação de quatro GPUs:
 
 ```bash
 python3 benchmark.py --decomposition 1d --size 4096 --ranks 4 \

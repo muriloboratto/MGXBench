@@ -5,18 +5,21 @@ import json
 import pytest
 from openpyxl import load_workbook
 
-from benchmark import csv_result
 from configuration import plot_benchmark
 from configuration.protocol import input_placement, output_placement
-from configuration.speedup import SPEEDUP_COLUMNS, annotate_speedups
+from configuration.speedup import SPEEDUP_COLUMNS
 from tools.consolidate_integrity_campaign import SPEEDUP_HEADERS, write
 
 
 def benchmark_report(mode, *, include_baseline=True):
+    baseline_status = 'AVAILABLE' if include_baseline else 'NOT_SELECTED'
     results = []
     for library, seconds in (('MMM', 4.0), ('XXX', 2.0), ('NNN', 1.0)):
         if library == 'MMM' and not include_baseline:
             continue
+        compatible = library != 'NNN'
+        global_speedup = 4 / seconds if include_baseline and mode in ('global', 'both') else None
+        semantic_speedup = 4 / seconds if include_baseline and compatible and mode in ('semantic', 'both') else None
         results.append({
             'decomposition': '1d', 'size': 4096, 'ranks': 4, 'library': library,
             'compute_backend': 'cublas', 'memory': 'explicit', 'effective_memory': 'explicit',
@@ -24,9 +27,19 @@ def benchmark_report(mode, *, include_baseline=True):
             'output_distribution': output_placement('1d', library), 'validated': True,
             'mean_s': seconds, 'median_s': seconds, 'stddev_s': 0.0, 'samples_s': [seconds],
             'runs': [{'seconds': seconds, 'validated': True}],
+            'baseline_backend': 'MMM', 'baseline_time_s': 4.0 if include_baseline else None,
+            'baseline_status': baseline_status, 'speedup_mode': mode,
+            'global_speedup': global_speedup, 'semantic_speedup': semantic_speedup,
+            'semantic_class': ['explicit', output_placement('1d', library)],
+            'baseline_compatible': compatible if include_baseline else None,
+            'global_rank': {'NNN': 1, 'XXX': 2, 'MMM': 3}[library],
+            'semantic_rank': 2 if library == 'MMM' else 1,
+            'semantic_class_size': 2 if compatible and include_baseline else 1,
+            'speedup_status': 'AVAILABLE' if include_baseline else 'UNAVAILABLE',
+            'speedup_unavailable_reason': None if include_baseline else 'SPEEDUP_BASELINE_NOT_SELECTED',
+            'status': 'PASS',
         })
-    configuration = annotate_speedups(results, baseline='MMM', mode=mode,
-                                      selected_backends=[row['library'] for row in results])
+    configuration = {'baseline_backend': 'MMM', 'baseline_status': baseline_status, 'speedup_mode': mode}
     return {'run_id': 'fixture', 'environment': {'id': 'test'},
             'command_args': {'decomposition': '1d', 'size': 4096, 'ranks': 4, 'memory': 'explicit',
                              'compute_backend': 'cublas', 'repeats': 1},
@@ -114,9 +127,9 @@ def test_csv_only_report_keeps_numeric_speedups_and_boolean_compatibility(tmp_pa
     columns.remove('runs')
     report = tmp_path / 'benchmark.csv'
     with report.open('w', newline='') as output:
-        writer = csv.DictWriter(output, fieldnames=columns)
+        writer = csv.DictWriter(output, fieldnames=columns, extrasaction='ignore')
         writer.writeheader()
-        writer.writerows(csv_result(row, columns) for row in rows)
+        writer.writerows({**row, 'semantic_class': json.dumps(row['semantic_class'])} for row in rows)
 
     data = plot_benchmark.load_results([report]).set_index('library')
     assert data['global_speedup'].to_dict() == {'MMM': 1.0, 'XXX': 2.0, 'NNN': 4.0}

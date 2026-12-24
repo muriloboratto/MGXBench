@@ -45,7 +45,6 @@ struct RankMemory {
     size_t fixed_gpu = 0;
     size_t peak_gpu = 0;
     bool symmetric_only = false;
-    bool managed_allocations = false;
     std::optional<size_t> symmetric_heap;
 };
 
@@ -68,7 +67,7 @@ inline size_t memory_elements(size_t rows, size_t cols) {
     return value;
 }
 
-inline RankMemory rank_memory_layout(const MemoryPlan &plan, bool estimate_capacity) {
+inline RankMemory estimate_rank_memory(const MemoryPlan &plan) {
     if (plan.size == 0 || plan.ranks <= 0 || plan.rank < 0 || plan.rank >= plan.ranks ||
         plan.library.size() != 3 || plan.library.find_first_not_of("MYCXNSW") != std::string_view::npos ||
         (plan.memory != "explicit" && plan.memory != "managed" && plan.memory != "unified"))
@@ -81,12 +80,8 @@ inline RankMemory rank_memory_layout(const MemoryPlan &plan, bool estimate_capac
     estimate.symmetric_heap = plan.symmetric_heap;
     const bool unified = plan.memory == "unified";
     const auto ordinary = [&](size_t bytes) {
-        const bool managed = plan.memory != "explicit";
-        if (managed && bytes) estimate.managed_allocations = true;
-        if (estimate_capacity) {
-            size_t &domain = managed ? estimate.managed : estimate.device;
-            domain = memory_add(domain, bytes);
-        }
+        size_t &domain = plan.memory == "explicit" ? estimate.device : estimate.managed;
+        domain = memory_add(domain, bytes);
     };
     const auto add = [](size_t &total, size_t bytes) { total = memory_add(total, bytes); };
     if (plan.local_gemm) {
@@ -99,10 +94,13 @@ inline RankMemory rank_memory_layout(const MemoryPlan &plan, bool estimate_capac
         estimate.matrix_c = memory_elements(plan.size, plan.size);
         estimate.symmetric_only = false;
         estimate.symmetric_heap = std::nullopt;
-        ordinary(estimate_capacity ? memory_add(memory_multiply(2, estimate.matrix_a), estimate.matrix_c)
-                                   : estimate.matrix_c);
-        if (estimate_capacity) estimate.workspace = 24;
-    } else if (plan.grid_rows == 0 && plan.grid_cols == 0) {
+        ordinary(memory_add(memory_multiply(2, estimate.matrix_a), estimate.matrix_c));
+        estimate.workspace = 24;
+        estimate.fixed_gpu = memory_add(estimate.device, estimate.workspace);
+        estimate.peak_gpu = memory_add(estimate.fixed_gpu, estimate.managed);
+        return estimate;
+    }
+    if (plan.grid_rows == 0 && plan.grid_cols == 0) {
         if (plan.size % plan.ranks != 0) throw std::invalid_argument("size is not divisible by ranks");
         const size_t full = memory_elements(plan.size, plan.size);
         const size_t local = full / plan.ranks;
@@ -123,23 +121,21 @@ inline RankMemory rank_memory_layout(const MemoryPlan &plan, bool estimate_capac
             if (chunk >= 32) chunk = chunk / 32 * 32;
             estimate.buffers = memory_multiply(2, memory_elements(plan.size, chunk));
             if (b == 'S' && plan.symmetric_stage) add(estimate.symmetric_payload, estimate.buffers);
-            else if (estimate_capacity) add(estimate.device, estimate.buffers);
-        }
-        if (estimate_capacity) {
+            else add(estimate.device, estimate.buffers);
             if (b == 'Y') estimate.pinned = estimate.buffers;
-            for (char code : {a, c}) {
-                if (code == 'M' && !unified) add(estimate.host_validation, memory_add(full, local));
-                if (code == 'Y') add(estimate.host_validation, memory_add(local, plan.rank == 0 ? full : 0));
-            }
-            if (b == 'M' && !unified) add(estimate.host_validation, full);
-            size_t temporary = a == 'S' && !nv_local_unified ? local : 0;
-            if (plan.rank == 0) {
-                if (unified) temporary = std::max(temporary, a == 'W' || b == 'S' || b == 'W' ? full : 0);
-                else temporary = std::max(temporary, memory_multiply(full, a == 'S' ? 1 : 2));
-            }
-            estimate.host_initialization = memory_add(estimate.host_validation, temporary);
-            if (c == 'S' || plan.rank == 0) estimate.workspace = 24;
         }
+        for (char code : {a, c}) {
+            if (code == 'M' && !unified) add(estimate.host_validation, memory_add(full, local));
+            if (code == 'Y') add(estimate.host_validation, memory_add(local, plan.rank == 0 ? full : 0));
+        }
+        if (b == 'M' && !unified) add(estimate.host_validation, full);
+        size_t temporary = a == 'S' && !nv_local_unified ? local : 0;
+        if (plan.rank == 0) {
+            if (unified) temporary = std::max(temporary, a == 'W' || b == 'S' || b == 'W' ? full : 0);
+            else temporary = std::max(temporary, memory_multiply(full, a == 'S' ? 1 : 2));
+        }
+        estimate.host_initialization = memory_add(estimate.host_validation, temporary);
+        if (c == 'S' || plan.rank == 0) estimate.workspace = 24;
     } else {
         const int pr = plan.grid_rows, pc = plan.grid_cols;
         if (pr <= 0 || pc <= 0 || plan.ranks % pr || plan.ranks / pr != pc ||
@@ -160,36 +156,24 @@ inline RankMemory rank_memory_layout(const MemoryPlan &plan, bool estimate_capac
                 throw std::invalid_argument("NVSHMEM source slots must be 1 or 2");
             add(estimate.buffers, memory_multiply(plan.source_slots, pair));
             if (nv_local_unified) ordinary(estimate.matrix_c);
-            else if (estimate_capacity) estimate.device = estimate.matrix_c;
+            else estimate.device = estimate.matrix_c;
             estimate.symmetric_payload = estimate.buffers;
         } else {
-            ordinary(estimate_capacity ? memory_add(estimate.matrix_c, estimate.buffers) : estimate.matrix_c);
+            ordinary(memory_add(estimate.matrix_c, estimate.buffers));
         }
-        if (estimate_capacity) {
-            const bool direct_pack = unified && !estimate.symmetric_only && plan.library != "YYY";
-            if (!direct_pack) {
-                const bool reuse_b = plan.direct_host_b && rr == 0;
-                estimate.pinned = memory_multiply(2, memory_add(a_panel, reuse_b ? 0 : b_panel));
-            }
-            estimate.host_initialization = memory_add(estimate.matrix_a, estimate.matrix_b);
-            estimate.host_validation = unified && (!estimate.symmetric_only || nv_local_unified) ? 0 : estimate.matrix_c;
+        const bool direct_pack = unified && !estimate.symmetric_only && plan.library != "YYY";
+        if (!direct_pack) {
+            const bool reuse_b = plan.direct_host_b && rr == 0;
+            estimate.pinned = memory_multiply(2, memory_add(a_panel, reuse_b ? 0 : b_panel));
         }
+        estimate.host_initialization = memory_add(estimate.matrix_a, estimate.matrix_b);
+        estimate.host_validation = unified && (!estimate.symmetric_only || nv_local_unified) ? 0 : estimate.matrix_c;
     }
     if (nv_local_unified) estimate.symmetric_only = false;
-    if (estimate_capacity) {
-        estimate.fixed_gpu = memory_add(memory_add(estimate.device, estimate.workspace),
-                                       std::max(estimate.symmetric_payload, estimate.symmetric_heap.value_or(0)));
-        estimate.peak_gpu = memory_add(estimate.fixed_gpu, estimate.managed);
-    }
+    estimate.fixed_gpu = memory_add(memory_add(estimate.device, estimate.workspace),
+                                   std::max(estimate.symmetric_payload, estimate.symmetric_heap.value_or(0)));
+    estimate.peak_gpu = memory_add(estimate.fixed_gpu, estimate.managed);
     return estimate;
-}
-
-inline RankMemory estimate_rank_memory(const MemoryPlan &plan) {
-    return rank_memory_layout(plan, true);
-}
-
-inline RankMemory inspect_rank_memory_layout(const MemoryPlan &plan) {
-    return rank_memory_layout(plan, false);
 }
 
 }  // namespace mgx

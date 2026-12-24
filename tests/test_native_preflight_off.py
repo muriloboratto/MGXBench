@@ -8,8 +8,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1]
-MIB = 1 << 20
-GIB = 1 << 30
 
 
 @pytest.fixture(scope='module')
@@ -67,7 +65,11 @@ int main(int argc, const char *argv[]) {
                                  env=environment, timeout=5)
         outcomes = [json.loads(line.removeprefix('MGX_PREFLIGHT ')) for line in process.stderr.splitlines()
                     if line.startswith('MGX_PREFLIGHT ')]
-        report, = [record for record in outcomes if record['scope'] == 'global']
+        if policy == 'off':
+            assert not outcomes
+            report = None
+        else:
+            report, = [record for record in outcomes if record['scope'] == 'global']
         result, = [line.split()[1:] for line in process.stdout.splitlines() if line.startswith('RESULT ')]
         fields = ('proceed', 'status', 'preflight_only', 'grid_x', 'concurrent_managed',
                   'full_estimates', 'hbm_probes', 'capacity_gathers')
@@ -76,36 +78,26 @@ int main(int argc, const char *argv[]) {
     return run
 
 
-def assert_lightweight(result, report):
+@pytest.mark.parametrize('library,size,memory,grid,env', [
+    ('MMM', 1024, 'explicit', (0, 0), {'MGXBENCH_HOST_BUDGET_BYTES': '1'}),
+    ('MMM', 1024, 'managed', (0, 0), {}),
+    ('WWW', 16384, 'explicit', (0, 0), {'NVSHMEM_SYMMETRIC_SIZE': '1G'}),
+    ('SSS', 16384, 'explicit', (0, 0), {'NVSHMEM_SYMMETRIC_SIZE': '1G'}),
+    ('SSS', 8192, 'explicit', (2, 2), {'NVSHMEM_MAX_MEMORY_PER_GPU': '1M'}),
+])
+def test_off_omits_native_preflight_entirely(native_preflight, library, size, memory, grid, env):
+    result, report = native_preflight(library, size, memory=memory, grid=grid, env=env)
+    assert report is None
     assert (result['full_estimates'], result['hbm_probes'], result['capacity_gathers']) == (0, 0, 0)
-    assert report['capacity_estimation_performed'] is False
-    for field in ('gpu_memory_free_bytes', 'gpu_memory_total_bytes', 'host_available_bytes',
-                  'estimated_gpu_memory_bytes', 'estimated_peak_memory_bytes',
-                  'estimated_host_memory_bytes', 'numa_allowed_nodes'):
-        assert report[field] is None
-
-
-@pytest.mark.parametrize('memory', ['explicit', 'managed'])
-def test_off_bypasses_optional_native_probes_and_retains_device_properties(native_preflight, memory):
-    result, report = native_preflight('MMM', 1024, memory=memory,
-                                      env={'MGXBENCH_HOST_BUDGET_BYTES': '1'})
-    assert_lightweight(result, report)
     assert (result['proceed'], result['status'], result['preflight_only']) == (1, 0, 0)
     assert result['grid_x'] == 1 << 20
     assert result['concurrent_managed'] == int(memory == 'managed')
-    assert report['memory_effective'] == memory
-    assert report['memory_capacity_class'] == 'UNKNOWN'
-    assert report['decision'] == 'proceed'
-    assert report['reason'] == 'OPTIONAL_PREFLIGHT_DISABLED'
 
 
-def test_off_still_rejects_unsupported_managed_memory(native_preflight):
-    result, report = native_preflight('MMM', 1024, memory='managed',
-                                      env={'TEST_DISABLE_MANAGED_MEMORY': '1'})
-    assert_lightweight(result, report)
-    assert (result['proceed'], result['status'], result['concurrent_managed']) == (0, 77, 0)
-    assert report['failure_category'] == 'SKIPPED_BACKEND_INCOMPATIBLE'
-    assert report['reason'] == 'MANAGED_MEMORY_UNSUPPORTED'
+def test_off_still_cannot_be_used_for_preflight_only(native_preflight):
+    result, report = native_preflight('MMM', 1024, env={'MGXBENCH_PREFLIGHT_ONLY': '1'})
+    assert report is None
+    assert result['proceed'] == 0 and result['status'] != 0
 
 
 @pytest.mark.parametrize('policy', ['auto', 'strict', 'warn'])
@@ -121,49 +113,14 @@ def test_optional_native_policies_still_estimate_capacity(native_preflight, poli
     assert report['reason'] == 'SKIPPED_INSUFFICIENT_HBM'
 
 
-@pytest.mark.parametrize('library,size,demand,reservation', [
-    ('WWW', 8192, 7 * GIB // 4, '2G'),
-    ('SSS', 16384, 7 * GIB // 2, '4G'),
-])
-def test_off_still_checks_1d_static_nvshmem_heap(native_preflight, library, size, demand, reservation):
-    insufficient, failed = native_preflight(library, size)
-    assert_lightweight(insufficient, failed)
-    assert (insufficient['proceed'], insufficient['status']) == (0, 77)
-    assert failed['reason'] == 'SYMMETRIC_HEAP_PAYLOAD_EXCEEDS_RESERVATION'
-    assert failed['failure_category'] == 'SKIPPED_BACKEND_INCOMPATIBLE'
-    assert failed['symmetric_heap_bytes'] == GIB
-    assert failed['symmetric_payload_bytes'] == demand
-
-    sufficient, passed = native_preflight(library, size, env={'NVSHMEM_SYMMETRIC_SIZE': reservation})
-    assert_lightweight(sufficient, passed)
-    assert (sufficient['proceed'], sufficient['status']) == (1, 0)
-    assert passed['symmetric_payload_bytes'] == demand
-    assert passed['memory_effective'] == 'symmetric-only'
+def test_auto_still_checks_static_nvshmem_heap(native_preflight):
+    result, report = native_preflight('WWW', 16384, policy='auto')
+    assert (result['proceed'], result['status']) == (0, 77)
+    assert report['reason'] == 'SYMMETRIC_HEAP_PAYLOAD_EXCEEDS_RESERVATION'
+    assert report['failure_category'] == 'SKIPPED_BACKEND_INCOMPATIBLE'
 
 
-def test_off_uses_2d_geometry_and_preserves_dynamic_nvshmem_limits(native_preflight):
-    env = {'NVSHMEM_MAX_MEMORY_PER_GPU': '56M'}
-    for slots, demand, expected_status in [(1, 48 * MIB, 0), (2, 64 * MIB, 77)]:
-        result, report = native_preflight('SSS', 8192, grid=(2, 2), slots=slots,
-                                          cuda_version=12060, env=env)
-        assert_lightweight(result, report)
-        assert result['status'] == expected_status
-        assert (report['grid_rows'], report['grid_cols'], report['summa_bk']) == (2, 2, 256)
-        assert report['symmetric_payload_bytes'] == demand
-        assert report['symmetric_heap_dynamic_limit_bytes'] == 56 * MIB
-        if expected_status:
-            assert report['reason'] == 'SYMMETRIC_HEAP_PAYLOAD_EXCEEDS_DYNAMIC_LIMIT'
-
-
-@pytest.mark.parametrize('policy', ['off', 'auto'])
-def test_2d_cuda_grid_limit_uses_local_matrix_geometry(native_preflight, policy):
-    result, report = native_preflight('MMM', 128, policy=policy, grid=(2, 2), max_grid=1)
+def test_auto_cuda_grid_limit_uses_local_matrix_geometry(native_preflight):
+    result, report = native_preflight('MMM', 128, policy='auto', grid=(2, 2), max_grid=1)
     assert (result['proceed'], result['status'], result['grid_x']) == (0, 77, 1)
     assert report['reason'] == 'CUDA_TILED_GRID_LIMIT'
-
-
-def test_off_does_not_accept_invalid_summa_geometry(native_preflight):
-    result, report = native_preflight('MMM', 1024, grid=(2, 3))
-    assert_lightweight(result, report)
-    assert (result['proceed'], result['status']) == (0, 77)
-    assert report['failure_category'] == 'SKIPPED_BACKEND_INCOMPATIBLE'

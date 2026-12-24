@@ -128,7 +128,7 @@ static int valid_library(char c)
 int main(int argc, char *argv[])
 {
     if (argc == 2 && strcmp(argv[1], "--mgx-capabilities") == 0) {
-        puts("memory-preflight-v1 memory-preflight-off-v1 local-gemm-v1 phase-timings-v1 "
+        puts("memory-preflight-v1 memory-preflight-bypass-v1 local-gemm-v1 phase-timings-v1 "
              "unified-nvshmem-local-v1 nonconstant-validation-v1");
         return 0;
     }
@@ -288,7 +288,7 @@ int main(int argc, char *argv[])
     memory_plan.symmetric_stage = sss_symmetric_stage;
     memory_plan.local_gemm = local_gemm;
     memory_plan.nv_local_unified = nv_local_unified;
-    trace.enter(mgx::Phase::MemoryPreflight);
+    if (mgx::memory_preflight_policy() != "off") trace.enter(mgx::Phase::MemoryPreflight);
     const auto preflight = mgx::run_memory_preflight(memory_plan, deviceId, local_comm, w);
     mgx::mpi::check(MPI_Comm_free(&local_comm), "MPI_Comm_free");
     if (!preflight.proceed || preflight.preflight_only) {

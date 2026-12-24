@@ -69,9 +69,9 @@ def test_legacy_failures_preserve_original_error(output, category):
     assert classify_failure(RuntimeError(output), output) == (category, None, output)
 
 
-def test_preflight_off_requires_native_support_for_skipping_estimates(tmp_path):
+def test_preflight_off_requires_native_support_for_bypassing_preflight(tmp_path):
     driver = tmp_path / 'mm_1d'
-    driver.write_text('#!/bin/sh\n[ "$1" = --mgx-capabilities ] && echo memory-preflight-v1\n')
+    driver.write_text('#!/bin/sh\n[ "$1" = --mgx-capabilities ] && echo memory-preflight-v1 memory-preflight-off-v1\n')
     driver.chmod(0o700)
     root = Path(__file__).resolve().parents[1]
     output = tmp_path / 'results'

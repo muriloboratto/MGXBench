@@ -23,7 +23,7 @@ O agrupamento usa as identidades de campanha, execução, ambiente e alocação 
 
 Somente medições validadas com tempo finito e positivo recebem razões e ranks. Os rankings global e semântico ordenam tempos crescentes e desempates pelo código do backend. O ranking semântico reinicia em cada classe. Classes com um candidato são identificadas pelo tamanho da classe. A indisponibilidade da referência afeta as razões relativas, enquanto os tempos válidos e seus rankings permanecem disponíveis. Os diagnósticos de falha e de compatibilidade acompanham os resultados.
 
-O padrão da CLI é a referência `MMM` com apresentação semântica quando o modo é omitido. `--speedup-mode global` e `--speedup-mode both` habilitam GRS. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU. O autotuner continua aplicando os filtros de entrada, saída e memória e os objetivos de seleção existentes. As métricas novas são calculadas depois das medições.
+Os relatórios da campanha de speedup de 24/12/2026 usam GRS e SES. A CLI atual destaca a estratégia validada com menor tempo médio e registra `speedup_vs_MMM` quando existe uma referência MMM equivalente. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU. O autotuner aplica seus filtros de entrada, saída e memória e os critérios do objetivo selecionado.
 
 ## Proveniência e validação
 

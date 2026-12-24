@@ -27,7 +27,6 @@ MGXBench supports **1D Row-Block** and **2D Block/SUMMA** decomposition, compare
     - [2D Block/SUMMA](#2d-blocksumma)
     - [Main command-line arguments](#main-command-line-arguments)
   - [Outputs and performance metrics](#-outputs-and-performance-metrics)
-    - [Global and Semantic-Aware Speedup Metrics](#global-and-semantic-aware-speedup-metrics)
   - [Documentation and tutorials](#documentation-and-tutorials)
   - [Validation](#-validation)
   - [Cleaning the build](#-cleaning-the-build)
@@ -185,10 +184,8 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--ranks` | Number of MPI ranks / participating GPUs |
 | `--compute-backend` | Computational backend: `cuda`, `cublas`, or `auto` |
 | `--memory` | Memory management strategy: `explicit`, `managed`, `unified`, or `auto` |
-| `--memory-preflight` | Memory capacity policy. `off` skips host and GPU capacity estimation with rebuilt executables and keeps backend requirements, including NVSHMEM heap checks. |
+| `--memory-preflight` | Memory capacity policy. `off` runs directly without preflight and reports any allocation failure during execution. Rebuild the native executables after updating. |
 | `--libraries` | Communication implementations: `MMM`, `YYY`, `CCC`, `XXX`, `NNN`, `WWW`, `SSS`; use `AUTO` alone for predictive selection |
-| `--speedup-baseline` | Reference communication code for measured speedups. Default `MMM`. |
-| `--speedup-mode` | `semantic`, `global`, or `both`. Omission keeps semantic reporting. |
 | `--grid-rows` | Number of process rows in the 2D SUMMA grid |
 | `--grid-cols` | Number of process columns in the 2D SUMMA grid |
 | `--summa-bk` | SUMMA panel width; AUTO selects BK from calibrated candidates |

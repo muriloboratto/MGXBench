@@ -333,11 +333,9 @@ Compare memory modes with the same backend and grid:
               done
 ```
 
-### 4.6 Skip memory capacity estimation
+### 4.6 Run without memory preflight
 
-For a measured run, `--memory-preflight off` skips the Python estimate and the native host RAM and GPU HBM capacity estimates. The native executable still selects the GPU, checks backend requirements, and verifies the NVSHMEM symmetric heap against the required allocation. An undersized heap can still produce `SKIPPED_BACKEND_INCOMPATIBLE` for `WWW` and `SSS`.
-
-The native `MGX_PREFLIGHT` record sets `capacity_estimation_performed` to `false` and records unavailable host and GPU capacity estimates as JSON `null`. `symmetric_payload_bytes` and the heap configuration remain available for NVSHMEM. Rebuild the native executables after updating MGXBench to enable this behavior. Use `--preflight-only` with a capacity-estimating policy to inspect feasibility before a measurement.
+For a measured run, `--memory-preflight off` goes directly to device initialization and allocation. The benchmark emits no `MGX_PREFLIGHT` records and applies no preventive HBM, RAM, or NVSHMEM heap limits. If an allocation fails, the run records it as a failure. Rebuild the native executables after updating MGXBench. Use `--preflight-only` with a capacity-estimating policy to inspect feasibility before a measurement.
 
 <a id="outputs"></a>
 ## 5. Read Results and Generate Reports
@@ -371,16 +369,13 @@ Runs are preserved. CSV contains successful, validated summaries; JSON includes 
 | `cv_pct` | Relative dispersion: 100 × standard deviation / mean |
 | `ci95_low_s`, `ci95_high_s` | Bounds of a bootstrap confidence interval for the mean |
 | `gflops` | Effective throughput: 2N³ / (mean time × 10⁹) |
-| `speedup_vs_MMM` | Historical mean execution time ratio relative to a semantically equivalent MMM |
-| `global_speedup` | Mean execution time ratio relative to the selected backend in the same run and measurement context |
-| `semantic_speedup` | Mean execution time ratio relative to the selected backend for candidates in its semantic class |
-| `global_rank`, `semantic_rank` | Rank across the context and rank within the semantic class, respectively |
+| `speedup_vs_MMM` | Mean execution time ratio relative to a semantically equivalent MMM, when available |
 | `validated` | Indicates successful numerical validation |
 | `original_inner_loops` | Number of inner iterations per launch |
 
 GFLOP/s measures effective throughput for the timed region, including covered communication costs. It is not hardware peak or isolated kernel performance.
 
-The measured runner uses `--speedup-baseline MMM` by default. It accepts any of the seven library codes as a reference. Set `--speedup-mode both` to show global and semantic speedups together, or `--speedup-mode global` for global speedup only. Omitting the mode preserves semantic reporting. For example, use `--libraries MMM XXX NNN --speedup-baseline NNN --speedup-mode both` to compare three backends to NCCL. A missing or invalid reference leaves the ratios blank and records the warning in the results.
+The terminal summary highlights the validated strategy with the lowest mean time. CSV and JSON retain the individual measurements and execution metadata for interpreting comparisons.
 
 ### 5.1 Regenerate reports
 
