@@ -365,11 +365,16 @@ Runs are preserved. CSV contains successful, validated summaries; JSON includes 
 | `cv_pct` | Relative dispersion: 100 × standard deviation / mean |
 | `ci95_low_s`, `ci95_high_s` | Bounds of a bootstrap confidence interval for the mean |
 | `gflops` | Effective throughput: 2N³ / (mean time × 10⁹) |
-| `speedup_vs_MMM` | Mean execution time of MMM divided by that of the model |
+| `speedup_vs_MMM` | Historical mean execution time ratio relative to a semantically equivalent MMM |
+| `global_speedup` | Mean execution time ratio relative to the selected backend in the same run and measurement context |
+| `semantic_speedup` | Mean execution time ratio relative to the selected backend for candidates in its semantic class |
+| `global_rank`, `semantic_rank` | Rank across the context and rank within the semantic class, respectively |
 | `validated` | Indicates successful numerical validation |
 | `original_inner_loops` | Number of inner iterations per launch |
 
 GFLOP/s measures effective throughput for the timed region, including covered communication costs. It is not hardware peak or isolated kernel performance.
+
+The measured runner uses `--speedup-baseline MMM` by default. It accepts any of the seven library codes as a reference. Set `--speedup-mode both` to show global and semantic speedups together, or `--speedup-mode global` for global speedup only. Omitting the mode preserves semantic reporting. For example, use `--libraries MMM XXX NNN --speedup-baseline NNN --speedup-mode both` to compare three backends to NCCL. A missing or invalid reference leaves the ratios blank and records the warning in the results.
 
 ### 5.1 Regenerate reports
 

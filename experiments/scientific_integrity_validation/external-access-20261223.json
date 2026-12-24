@@ -1,9 +1,0 @@
-{
-  "date": "2026-12-23",
-  "purpose": "Read-only access probe to retrieve original campaign evidence",
-  "platforms": [
-    {"platform": "JUPITER", "host": "login.jupiter.fz-juelich.de", "exit_code": 255, "status": "PENDING_EXTERNAL_EVIDENCE", "diagnostic": "Permission denied (publickey); login banner announces maintenance and login access blocked"},
-    {"platform": "JURECA", "host": "jureca.fz-juelich.de", "exit_code": 255, "status": "PENDING_EXTERNAL_EVIDENCE", "diagnostic": "Permission denied (publickey); login banner announces maintenance and login access blocked"}
-  ],
-  "jobs_submitted": 0
-}

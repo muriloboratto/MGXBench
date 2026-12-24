@@ -1,8 +1,0 @@
-{
-  "platform": "sdumont",
-  "allocation_id": "11786584",
-  "calibration_signature_id": "4b95a20175bb94d3",
-  "rank_placement": {
-    "SLURM_TASKS_PER_NODE": "4(x2)"
-  }
-}

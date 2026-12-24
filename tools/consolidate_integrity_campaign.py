@@ -11,6 +11,22 @@ from statistics import mean
 from openpyxl import Workbook
 from configuration.protocol import input_placement, output_placement
 
+SPEEDUP_HEADERS = {
+    'baseline_backend': 'Baseline Backend',
+    'baseline_time_s': 'Baseline Time (s)',
+    'baseline_status': 'Baseline Status',
+    'speedup_mode': 'Speedup Mode',
+    'global_speedup': 'Global Speedup',
+    'semantic_speedup': 'Semantic Speedup',
+    'semantic_class': 'Semantic Class',
+    'baseline_compatible': 'Baseline Compatibility',
+    'speedup_status': 'Speedup Status',
+    'speedup_unavailable_reason': 'Speedup Unavailable Reason',
+    'global_rank': 'Global Rank',
+    'semantic_rank': 'Semantic Rank',
+    'semantic_class_size': 'Semantic Class Size',
+}
+
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -61,7 +77,8 @@ def collect(root):
                     'GPUs': ranks, 'Decomposition': decomp.upper(), 'N': n, 'Code': library,
                     'Backend': record.get('communication_backend'), 'Time (s)': seconds,
                     'GFLOP/s': 2*n**3/seconds/1e9 if seconds else None,
-                    'Speedup vs MPI MMM': None, 'Status': row_status, 'MPI ranks': ranks,
+                    'Speedup vs MPI MMM': record.get('speedup_vs_MMM') if valid and record.get('speedup_mode') else None,
+                    'Status': row_status, 'MPI ranks': ranks,
                     'TFLOP/s': 2*n**3/seconds/1e12 if seconds else None,
                     'Platform': 'SDUMONT-V100', 'Campaign ID': user.get('campaign_id'),
                     'Job ID': user.get('allocation_id'), 'Phase': user.get('phase'),
@@ -100,6 +117,11 @@ def collect(root):
                     'Max relative rank-local Frobenius error': max_error('relative_frobenius_error'),
                     'Numerical errors': numerical or None,
                 })
+                rows[-1].update({header: record.get(field) if declared in ('', 'MEASURED') else None
+                                 for field, header in SPEEDUP_HEADERS.items()})
+                if not valid:
+                    for field in ('global_speedup', 'semantic_speedup', 'global_rank', 'semantic_rank', 'semantic_class_size'):
+                        rows[-1][SPEEDUP_HEADERS[field]] = None
     if rows:
         for status_file in sorted(root.rglob('status.txt')):
             case = status_file.parent
@@ -131,8 +153,9 @@ def collect(root):
                      'Repetitions', 'Inner loops', 'Grid rows', 'Grid cols', 'SUMMA BK', 'Binary SHA-256', 'Environment ID')
     def cohort(row):
         return tuple(row[key] for key in cohort_fields)
-    baseline = {cohort(row): row['Time (s)'] for row in rows if row['Code'] == 'MMM' and row['Time (s)']}
-    for row in rows:
+    legacy = [row for row in rows if row['Speedup Mode'] is None]
+    baseline = {cohort(row): row['Time (s)'] for row in legacy if row['Code'] == 'MMM' and row['Time (s)']}
+    for row in legacy:
         if row['Time (s)'] and cohort(row) in baseline:
             row['Speedup vs MPI MMM'] = baseline[cohort(row)] / row['Time (s)']
     scaling_fields = ('Phase', 'N', 'Code', 'Decomposition', 'Compute backend', 'GPU model',
@@ -200,6 +223,11 @@ def write(root, output):
     sheet.append(fields)
     for row in rows:
         sheet.append([cell(row[key]) for key in fields])
+    for field in ('global_speedup', 'semantic_speedup'):
+        column = fields.index(SPEEDUP_HEADERS[field]) + 1
+        for row in sheet.iter_rows(min_row=2, min_col=column, max_col=column):
+            if row[0].value is not None:
+                row[0].number_format = '0.00"x"'
     sheet.freeze_panes = 'A2'
     sheet.auto_filter.ref = sheet.dimensions
     if energy_rows:

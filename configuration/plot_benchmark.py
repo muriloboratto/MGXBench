@@ -21,6 +21,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from benchmark import LIBRARY_NAMES
 from configuration.protocol import input_placement, output_placement
+from configuration.speedup import SPEEDUP_COLUMNS, context_key
 
 COMPARISON_KEYS = ['environment_id', 'label', 'original_inner_loops',
                    'compute_backend', 'memory_requested', 'execution_path',
@@ -88,6 +89,13 @@ def load_results(inputs):
                 r['samples_s'] = r.get('samples_s', [])
                 if any(not math.isfinite(float(x)) or float(x) <= 0 for x in r['samples_s']):
                     raise ValueError(f'{f}: invalid samples')
+                if r.get('speedup_mode') and f.suffix == '.csv':
+                    for field in ('baseline_time_s', 'global_speedup', 'semantic_speedup',
+                                  'global_rank', 'semantic_rank', 'semantic_class_size'):
+                        r[field] = float(r[field]) if r.get(field) else None
+                    compatibility = r.get('baseline_compatible')
+                    r['baseline_compatible'] = compatibility.lower() == 'true' if compatibility else None
+                    r['semantic_class'] = json.loads(r['semantic_class']) if r.get('semantic_class') else None
                 r['source'] = str(f)
                 r['gflops'] = 2*r['size']**3/(r['mean_s']*1e9)
                 rows.append(r)
@@ -99,6 +107,9 @@ def load_results(inputs):
 def consolidate(df):
     """Pool independent launches only inside an identical environment/configuration."""
     keys = [*COMPARISON_KEYS, 'library', 'size', 'ranks']
+    # The native metrics describe each original benchmark run. A pooled row
+    # must not inherit the ranks or baseline of whichever run came first.
+    df = df.drop(columns=[field for field in SPEEDUP_COLUMNS if field != 'status'], errors='ignore')
     rows = []
     for _, group in df.groupby(keys):
         r = group.iloc[0].to_dict()
@@ -129,9 +140,59 @@ def save(fig, out, name, files):
     plt.close(fig)
 
 
+def plot_backend_speedups(data, out, figures):
+    captions = {}
+    contexts = [context_key(row) for row in data.to_dict(orient='records')]
+    groups = data.assign(speedup_context=contexts).groupby(
+        ['source', 'run_id', 'speedup_context', 'baseline_backend', 'speedup_mode'], sort=False)
+    for identity, group in groups:
+        baseline, mode = identity[-2:]
+        first = group.iloc[0]
+        tag = hashlib.sha256(str(identity).encode()).hexdigest()[:10]
+        for metric, title in (('global', 'Global Reference Speedup'),
+                              ('semantic', 'Semantic-Equivalent Speedup')):
+            column = f'{metric}_speedup'
+            if mode not in (metric, 'both'):
+                continue
+            ratios = pd.to_numeric(group[column], errors='coerce')
+            available = group.loc[np.isfinite(ratios) & ratios.gt(0)].sort_values([f'{metric}_rank', 'library'])
+            if available.empty:
+                continue
+            fig, ax = plt.subplots(figsize=(12, 6))
+            legend = {}
+            for row in available.itertuples():
+                if row.library == baseline:
+                    label, color, hatch = 'Baseline', '#ad650f', '///'
+                elif row.baseline_compatible:
+                    label, color, hatch = 'Baseline-equivalent', '#267356', ''
+                else:
+                    label, color, hatch = 'Different semantic class', '#486398', ''
+                bar = ax.bar(row.library, getattr(row, column), color=color, hatch=hatch, edgecolor='#243142')
+                legend.setdefault(label, bar)
+            ax.axhline(1, color='black', linestyle='--', linewidth=1)
+            ax.set(xlabel='Communication backend', ylabel='Observed runtime ratio (×)',
+                   title=f'{title} | {first.decomposition.upper()}, N={first["size"]}, GPUs={first.ranks}\n'
+                         f'{first.label} | {first.compute_backend}/{first.memory_requested} | baseline {baseline}')
+            ax.legend(legend.values(), legend.keys())
+            ax.grid(axis='y', alpha=.25)
+            name = f'{tag}_{column}'
+            save(fig, out, name, figures)
+            captions[name + '.png'] = title
+    return captions
+
+
 def generate(df, output):
     out = Path(output); out.mkdir(parents=True, exist_ok=True)
     data = consolidate(df)
+    native = df['speedup_mode'].notna() if 'speedup_mode' in df else pd.Series(False, index=df.index)
+    relative = df.loc[native]
+    legacy_input = df.loc[~native]
+    legacy = data
+    if not relative.empty:
+        legacy = legacy_input if legacy_input.empty else consolidate(legacy_input)
+    legacy_groups = {} if legacy.empty else {
+        identity: rows for identity, rows in legacy.groupby([*COMPARISON_KEYS, 'size', 'ranks'])
+    }
     figures = []
     notes = ['Only numerically validated measurements are plotted.',
              'Bars show means ± population standard deviation. CI95 is a seeded percentile bootstrap of independent launches (2,000 resamples); small samples give uncertain intervals.',
@@ -141,6 +202,8 @@ def generate(df, output):
              '1D and 2D timed regions retain their original algorithm-specific scope. Equal internal-loop count does not make their communication work identical.',
              'Matrix-size curves describe workload growth; strong scaling fixes N. Weak scaling for dense MM holds N³/p approximately constant, not N²/p.',
              'Kernel and application totals do not identify concurrent phases. This release provides benchmark summaries and kernel statistics only.']
+    if not relative.empty and relative.speedup_mode.isin(('global', 'both')).any():
+        notes.append('Global reference speedup represents descriptive runtime ratios and does not imply semantic equivalence.')
     for identity, family in data.groupby(COMPARISON_KEYS):
         environment, label, loops, compute, memory, execution_path, effective, placement, validation, *_ = identity
         local = execution_path == 'local-gemm'
@@ -154,8 +217,15 @@ def generate(df, output):
             means=group.pivot(index='library',columns='decomposition',values='mean_s').reindex(libs)
             stds=group.pivot(index='library',columns='decomposition',values='stddev_s').reindex(libs)
             width=.8/len(decomps)
-            metrics = ('execution_time', 'throughput') if local else ('execution_time', 'throughput', 'speedup')
+            metrics = ('execution_time', 'throughput')
+            historical = legacy_groups.get((*identity, size, ranks))
+            if not local and historical is not None:
+                historical_libraries = [library for library in libs if library in set(historical.library)]
+                historical_speedups = historical.pivot(index='library', columns='decomposition',
+                                                       values='speedup_vs_MMM').reindex(historical_libraries)
+                metrics += ('speedup',)
             for metric in metrics:
+                plotted_libraries = historical_libraries if metric == 'speedup' else libs
                 fig,ax=plt.subplots(figsize=(12,6))
                 drawn=False
                 for j,d in enumerate(decomps):
@@ -166,16 +236,17 @@ def generate(df, output):
                     elif metric=='throughput':
                         y=2*size**3/(y*1e9)
                     else:
-                        if 'MMM' not in means.index or pd.isna(means.loc['MMM',d]):
+                        if d not in historical_speedups or historical_speedups[d].isna().all():
                             notes.append(f'{prefix}/{d}: MPI-SYNC baseline absent; speedup omitted.')
                             continue
-                        y=means.loc['MMM',d]/y
-                    ax.bar(np.arange(len(libs))+(j-(len(decomps)-1)/2)*width,y,width,yerr=errors,capsize=3,label=d.upper())
+                        y=historical_speedups[d]
+                    ax.bar(np.arange(len(plotted_libraries))+(j-(len(decomps)-1)/2)*width,y,width,yerr=errors,capsize=3,label=d.upper())
                     drawn=True
                 if not drawn:
                     plt.close(fig);continue
                 if metric=='speedup':ax.axhline(1,color='black',ls='--',lw=1)
-                ax.set_xticks(range(len(libs)));ax.set_xticklabels([library_names.get(x,x) for x in libs],rotation=25,ha='right')
+                ax.set_xticks(range(len(plotted_libraries)))
+                ax.set_xticklabels([library_names.get(x,x) for x in plotted_libraries],rotation=25,ha='right')
                 ax.set_ylabel({'execution_time':'Execution time (s)','throughput':'Effective GFLOP/s','speedup':'Speedup relative to MPI-SYNC'}[metric])
                 ax.set_title(f'{metric.replace("_"," ").title()} | N={size}, GPUs={ranks}\n'
                              f'{environment} | {label} | {compute}/{memory}/{effective} | {placement} | {validation} | {execution_path} | inner loops={loops}')
@@ -232,13 +303,22 @@ def generate(df, output):
                 ax.plot(g.ranks,100*float(base.iloc[0].mean_s)/g.mean_s,'o-');ax.axhline(100,color='black',ls='--')
                 ax.set(xlabel='GPUs',ylabel='Weak scaling efficiency (%)',title=f'{decomp.upper()} {lib} | N³/p approximately constant')
                 save(fig,out,f'{tag}_{decomp}_{lib}_weak_scaling',figures)
+    speedup_table = ''
+    captions = {}
+    if not relative.empty:
+        captions = plot_backend_speedups(relative, out, figures)
+        columns = ['source', 'decomposition', 'size', 'ranks', 'library', 'mean_s', *SPEEDUP_COLUMNS]
+        per_run = relative.reindex(columns=columns)
+        speedup_table = ('<h2>Communication-backend speedup by benchmark run</h2><div class="table">'
+                         + per_run.astype(object).where(per_run.notna(), 'N/A').to_html(index=False, escape=True)
+                         + '</div>')
     table=data.drop(columns=['samples_s','runs'],errors='ignore')
     table.to_csv(out/'summary.csv',index=False)
     notes=list(dict.fromkeys(notes))
     (out/'report.md').write_text('# MGXBench Performance Report\n\n'+'\n'.join('- '+n for n in notes)+'\n\n'+'\n\n'.join(f'![{f}]({f})' for f in figures))
     body=''.join('<li>'+html.escape(n)+'</li>' for n in notes)
-    imgs=''.join(f'<figure><img loading="lazy" src="{html.escape(f)}"><figcaption>{html.escape(f)}</figcaption><a href="{html.escape(f[:-4])}.pdf">PDF</a></figure>' for f in figures)
-    (out/'report.html').write_text('<!doctype html><meta charset="utf-8"><title>MGXBench Performance Report</title><style>body{font:16px system-ui;max-width:1250px;margin:30px auto;padding:20px;color:#142b40}img{width:100%}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:6px}.table{overflow:auto}figure{margin:30px 0}</style><h1>MGXBench Performance Report</h1><ul>'+body+'</ul><div class="table">'+table.to_html(index=False,escape=True)+'</div>'+imgs)
+    imgs=''.join(f'<figure><img loading="lazy" src="{html.escape(f)}" alt="{html.escape(captions.get(f, f))}"><figcaption>{html.escape(captions.get(f, f))}</figcaption><a href="{html.escape(f[:-4])}.pdf">PDF</a></figure>' for f in figures)
+    (out/'report.html').write_text('<!doctype html><meta charset="utf-8"><title>MGXBench Performance Report</title><style>body{font:16px system-ui;max-width:1250px;margin:30px auto;padding:20px;color:#142b40}img{width:100%}table{border-collapse:collapse;font-size:12px}td,th{border:1px solid #ddd;padding:6px}.table{overflow:auto}figure{margin:30px 0}</style><h1>MGXBench Performance Report</h1><ul>'+body+'</ul><div class="table">'+table.to_html(index=False,escape=True)+'</div>'+speedup_table+imgs)
     return out/'report.html'
 
 

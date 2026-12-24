@@ -1,9 +1,0 @@
-At least one candidate did not yield complete telemetry; raw failures are preserved.
-Traceback (most recent call last):
-  File "/usr/lib64/python3.9/runpy.py", line 197, in _run_module_as_main
-    return _run_code(code, main_globals, None,
-  File "/usr/lib64/python3.9/runpy.py", line 87, in _run_code
-    exec(code, run_globals)
-  File "/p/scratch/paj2636/mgxbench-jureca-20261213.1mz1hIXF/source/slurm/jupiter/campaign_evidence.py", line 17, in <module>
-    from experiments.mpi_topology_metrics import axis_coefficients, make_metrics
-ModuleNotFoundError: No module named 'experiments.mpi_topology_metrics'

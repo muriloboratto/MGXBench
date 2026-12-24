@@ -5,6 +5,7 @@ import argparse,csv,json,math,os,pathlib,re,shlex,statistics,subprocess,sys,time
 from configuration.experiment import collect_environment, new_run, sample_statistics
 from configuration.protocol import comparison_key, input_placement, output_placement
 from configuration.runtime import application_diagnostics, classify_failure, launch, timed_out_output, timeout_for_run
+from configuration.speedup import SPEEDUP_COLUMNS, SPEEDUP_MODES, annotate_speedups
 LIBRARY_NAMES = {
     'MMM': 'MPI-SYNC',
     'YYY': 'MPI-CHUNKED-ASYNC',
@@ -64,40 +65,99 @@ def run_metadata(args, memory_effective, timeout, reports, output, record=None):
     return metadata
 
 
-def print_summary(results, failures, skipped, args, dest):
-    width = 91
+def format_speedup(value):
+    return f'{value:.2f}x' if value is not None else 'N/A'
+
+
+def print_summary(results, failures, skipped, args, dest, speedup_configuration):
+    metrics = {
+        'global': ('Global S.', 'global_speedup'),
+        'semantic': ('Semantic S.', 'semantic_speedup'),
+    }
+    visible_metrics = [pair for mode, pair in metrics.items() if args.speedup_mode in (mode, 'both')]
+    show_global = args.speedup_mode in ('global', 'both')
+    width = 94 + 12 * len(visible_metrics)
     print('\n' + '=' * width)
     print('MGXBench | Multi-GPU Execution Benchmark'.center(width))
     print('=' * width)
     print(f'Workload: Distributed Matrix Multiplication | Decomposition: {args.decomposition.upper()}')
     print(f'Matrix: {args.size} x {args.size} | MPI ranks / GPUs: {args.ranks} | Warmups: {args.warmup} | Repeats: {args.repeats}')
     print(f'Memory allocation: {args.memory}')
+    print(f'Speedup baseline: {args.speedup_baseline} ({LIBRARY_NAMES[args.speedup_baseline]})')
+    print(f'Speedup mode: {args.speedup_mode}')
+    for warning in speedup_configuration['warnings']:
+        print(f'WARNING: {warning}')
+        if warning == 'SPEEDUP_BASELINE_NOT_SELECTED':
+            print(f'Requested baseline: {args.speedup_baseline}')
+            print(f'Selected backends: {", ".join(args.libraries)}')
+        print('Relative speedup metrics are unavailable. Absolute performance metrics remain available.')
     print('-' * width)
-    print(f'{"Rank":>4}  {"Code":<4}  {"Communication backend":<22} {"Mean (s)":>10} {"GFLOP/s":>12} {"Speedup":>9} {"Status":>8}')
+    metric_headers = ''.join(f'{label:>12}' for label, _ in visible_metrics)
+    global_header = f'{"G.Rank":>6} ' if show_global else ''
+    print(f'{global_header}{"S.Rank":>6}  {"Code":<4}  {"Communication backend":<22} '
+          f'{"Mean (s)":>10} {"GFLOP/s":>12}{metric_headers} {"Status":>8}')
     print('-' * width)
     groups = {}
     for row in results:
-        groups.setdefault(comparison_key(row), []).append(row)
-    ranked = [row for group in groups.values() for row in sorted(group, key=lambda r: r['mean_s'])]
-    for r in ranked:
-        rank = sorted(groups[comparison_key(r)], key=lambda row: row['mean_s']).index(r) + 1
-        speedup = f"{r['speedup_vs_MMM']:.2f}x" if r['speedup_vs_MMM'] is not None else 'N/A'
+        groups.setdefault(row['semantic_class'], []).append(row)
+    ranked = (sorted(results, key=lambda row: (row['global_rank'] or math.inf, row['library'])) if show_global else
+              [row for group in groups.values() for row in sorted(group, key=lambda row: row['semantic_rank'] or math.inf)])
+    for r in [*ranked, *failures, *skipped]:
         backend = 'Local GEMM' if r['execution_path'] == 'local-gemm' else LIBRARY_NAMES.get(r['library'], 'Unknown')
-        print(f"{rank:>4}  {r['library']:<4}  {backend:<22} "
-              f"{r['mean_s']:>10.6f} {r['gflops']:>12.2f} {speedup:>9} {'PASS':>8}")
+        timings = f"{r['mean_s']:>10.6f} {r['gflops']:>12.2f}" if r['status'] == 'PASS' else f'{"N/A":>10} {"N/A":>12}'
+        speeds = ''.join(f'{format_speedup(r[field]):>12}' for _, field in visible_metrics)
+        global_rank = f"{r['global_rank'] or 'N/A':>6} " if show_global else ''
+        print(f"{global_rank}{r['semantic_rank'] or 'N/A':>6}  "
+              f"{r['library']:<4}  {backend:<22} {timings}{speeds} {r['status']:>8}")
     if not results:
         print('No successful measurements.')
     print('-' * width)
+    distributed = [row for row in ranked if row['execution_path'] != 'local-gemm']
+    if len(distributed) > 1 and show_global:
+        best = distributed[0]
+        print(f"Fastest observed backend: {best['library']} ({LIBRARY_NAMES[best['library']]}) | "
+              f"{best['mean_s']:.6f} s | Global reference speedup: {format_speedup(best['global_speedup'])}")
+    if args.speedup_mode in ('semantic', 'both'):
+        best = next((row for row in ranked if row['baseline_compatible'] and row['semantic_class_size'] > 1), None)
+        if best:
+            print(f"Fastest baseline-equivalent backend: {best['library']} ({LIBRARY_NAMES[best['library']]}) | "
+                  f"{best['mean_s']:.6f} s | Semantic-equivalent speedup: {format_speedup(best['semantic_speedup'])}")
     for group in groups.values():
-        best = min(group, key=lambda row: row['mean_s'])
+        best = min(group, key=lambda row: row['semantic_rank'] or math.inf)
         backend = 'Local GEMM' if best['execution_path'] == 'local-gemm' else LIBRARY_NAMES.get(best['library'], 'Unknown')
-        print(f"Fastest result ({best['output_distribution']}, {best['effective_memory']}, {best['execution_path']}): "
+        description = 'Single-candidate class' if len(group) == 1 else 'Fastest result'
+        print(f"{description} ({best['output_distribution']}, {best['effective_memory']}, {best['execution_path']}): "
               f"{best['library']} ({backend}) | {best['mean_s']:.6f} s | {best['gflops']:.2f} GFLOP/s")
     print(f'Validated: {len(results)}/{len(args.libraries)} | Failed: {len(failures)} | Skipped: {len(skipped)}')
+    single = sum(len(group) == 1 for group in groups.values())
+    print(f'Semantic equivalence classes: {len(groups)} | Multiple candidates: {len(groups) - single} | Single candidate: {single}')
+    if show_global:
+        print('Global Speedup: descriptive runtime ratio relative to the selected baseline.')
+    if args.speedup_mode in ('semantic', 'both'):
+        print('Semantic Speedup: restricted to baseline-equivalent configurations.')
     print('Metric: application-reported computation/communication time (MPI_Wtime).')
     print('GFLOP/s: theoretical 2*N^3 / time; not a hardware counter.')
     print(f'Results: {dest / "benchmark.csv"} | {dest / "benchmark.json"}')
     print('=' * width)
+
+
+def json_safe(value):
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {key: json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [json_safe(item) for item in value]
+    return value
+
+
+def csv_result(row, columns):
+    record = {key: row.get(key) for key in columns}
+    if record.get('semantic_class') is not None:
+        record['semantic_class'] = json.dumps(record['semantic_class'])
+    if record.get('baseline_compatible') is not None:
+        record['baseline_compatible'] = json.dumps(record['baseline_compatible'])
+    return record
 
 PARSER=re.compile(r'BENCHMARK_RESULT\s+([^\r\n]+)')
 def parse_result(output):
@@ -219,6 +279,10 @@ def main():
     ap.add_argument('--size',type=int,required=True)
     ap.add_argument('--ranks',type=int,required=True)
     ap.add_argument('--libraries',type=normalize_auto,nargs='+',default=['MMM','YYY','CCC','XXX','NNN','WWW','SSS'])
+    ap.add_argument('--speedup-baseline', choices=LIBRARY_NAMES, default='MMM',
+                    help='Reference communication backend for measured speedups (default: MMM)')
+    ap.add_argument('--speedup-mode', choices=SPEEDUP_MODES,
+                    help='Measured speedup to report; omission preserves semantic-only reporting')
     ap.add_argument('--compute-backend', type=normalize_auto, choices=['cuda','cublas','AUTO'], default='cuda',
                     help='Local multiplication backend (default: CUDA tiled)')
     ap.add_argument('--memory', type=normalize_auto, choices=['explicit','managed','unified','AUTO'], default='explicit',
@@ -262,6 +326,8 @@ def main():
     add_ucx_options(ap)
     ap.add_argument('--ucx-baseline', action='store_true', help='Verify the UCX PML with inherited UCX settings')
     args=ap.parse_args()
+    args.speedup_mode = args.speedup_mode or 'semantic'
+    args.libraries = [code.strip() for value in args.libraries for code in value.split(',')]
     if not 0 <= args.validation_seed <= 2147483647 or (args.validation_mode != 'seeded' and args.validation_seed):
         ap.error('--validation-seed requires seeded mode and must be in [0, 2147483647]')
     ucx_config = ucx_request(args)
@@ -376,7 +442,8 @@ def main():
             ap.error('rebuild the native executable for unified NVSHMEM local allocations')
     environment = collect_environment(args.environment, args.build_dir)
     dest, run_id = new_run(args.output)
-    (dest / 'environment.json').write_text(json.dumps(environment, indent=2, ensure_ascii=False) + '\n')
+    (dest / 'environment.json').write_text(json.dumps(json_safe(environment), indent=2, ensure_ascii=False,
+                                                      allow_nan=False) + '\n')
     if environment.get('gpu_topology'):
         (dest / 'gpu-topology.txt').write_text(environment['gpu_topology'] + '\n')
     child_env = os.environ.copy()
@@ -447,6 +514,7 @@ def main():
             output = ''
             reports = []
             record = None
+            invalid_timing = False
             timeout = timeout_for_run(args, launcher_times)
             try:
                 for attempt in range(args.retries + 1):
@@ -522,7 +590,9 @@ def main():
                 if args.validation_mode != 'constant':
                     validate_numerical_evidence(numerical_records, args, lib)
                 elapsed=float(record['seconds'])
-                if not math.isfinite(elapsed) or elapsed<=0:raise RuntimeError('invalid time')
+                invalid_timing = not math.isfinite(elapsed) or elapsed <= 0
+                if invalid_timing:
+                    raise RuntimeError('invalid time')
                 launcher_times.append(launcher_elapsed)
                 if rep>=0:
                     samples.append(elapsed)
@@ -549,6 +619,10 @@ def main():
                                 **run_metadata(args, effective_memory, timeout, reports, output),
                                 'failure_category':category,'failure_phase':phase,'failure_reason':reason,
                                 'numerical_validation':numerical_validation_records(output, strict=False)})
+                if invalid_timing:
+                    outcome[-1]['invalid_timing'] = True
+                if use_fast_path:
+                    outcome[-1]['execution_path'] = 'local-gemm'
                 print(f'SKIP: {category}: {reason}' if outcome is skipped else f'ERROR: {exc}', file=sys.stderr)
                 break
             finally:
@@ -582,6 +656,24 @@ def main():
         baseline = baselines.get(comparison_key(row))
         if baseline is not None:
             row['speedup_vs_MMM'] = baseline / row['mean_s']
+    context = {
+        'run_id': run_id, 'label': args.label, 'environment_id': environment['id'],
+        'decomposition': args.decomposition, 'size': args.size, 'ranks': args.ranks,
+        'precision': 'FP64', 'operation': 'C=AB', 'validation_protocol': args.validation_mode + '-v1',
+        'validation_seed': args.validation_seed, 'timing_scope': args.decomposition + '-original-MPI_Wtime',
+        'warmup_mode': args.warmup_mode, 'warmups': args.warmup, 'repeats': args.repeats,
+        'original_inner_loops': args.inner_loops, 'seconds_semantics': 'mean_seconds_per_multiplication',
+    }
+    if args.decomposition == '2d':
+        context.update(grid_rows=grid_rows, grid_cols=grid_cols, summa_bk=args.summa_bk)
+    for row in [*results, *failures, *skipped]:
+        for key, value in context.items():
+            row.setdefault(key, value)
+    for row in skipped:
+        row['status'] = 'SKIP'
+    speedup_configuration = annotate_speedups([*results, *failures, *skipped],
+                                               baseline=args.speedup_baseline, mode=args.speedup_mode,
+                                               selected_backends=args.libraries)
     metadata={'run_id':run_id, 'label':args.label, 'environment':environment, 'schema_version':2,'application':'distributed-multi-gpu-mm-domain-decomposition',
         'measurement':'original MPI_Wtime computation/communication region; not process startup',
         'note':'Independent measured process launches; warmups excluded. 1D inner loops configurable; 2D one iteration. seconds is mean time per multiplication.',
@@ -590,30 +682,32 @@ def main():
         'benchmark_name':'MGXBench', 'benchmark_full_name':'Multi-GPU Execution Benchmark',
         'command_args':{**vars(args), 'memory_report':str(args.memory_report) if args.memory_report else None},
         'nvshmem_local_unified':nv_local_unified,
+        'speedup_configuration':speedup_configuration,
         'results':results,'failures':failures,'skipped':skipped,'memory_preflight':preflight,
         'offline_memory_estimates':offline_estimates}
     if ucx_metadata is not None:
         metadata['ucx'] = ucx_metadata
-    for row in results:
-        row.update(run_id=run_id, label=args.label, environment_id=environment['id'])
-    (dest/'benchmark.json').write_text(json.dumps(metadata,indent=2))
+    (dest/'benchmark.json').write_text(json.dumps(json_safe(metadata), indent=2, allow_nan=False))
     cols=['run_id','label','environment_id','cv_pct','ci95_low_s','ci95_high_s','decomposition','library','memory','effective_memory','compute_backend','nvshmem_source_slots','size','ranks','mean_s','median_s','p95_s','stddev_s','gflops','speedup_vs_MMM','validated','original_inner_loops','seconds_semantics']
-    cols += ['output_distribution', 'input_distribution', 'precision', 'operation', 'validation_protocol', 'validation_seed', 'timing_scope', 'warmup_mode', 'warmups', 'repeats'] + EXTENDED_COLUMNS
+    cols += ['output_distribution', 'input_distribution', 'precision', 'operation', 'validation_protocol', 'validation_seed', 'timing_scope', 'warmup_mode', 'warmups', 'repeats'] + EXTENDED_COLUMNS + SPEEDUP_COLUMNS
     with (dest/'benchmark.csv').open('w',newline='') as f:
-        w=csv.DictWriter(f,fieldnames=cols);w.writeheader();w.writerows({k:r[k] for k in cols} for r in results)
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        w.writerows(csv_result(row, cols) for row in results)
     if skipped or failures:
-        outcome_columns = ['library', 'iteration', 'error', 'log'] + EXTENDED_COLUMNS
+        outcome_columns = ['library', 'iteration', 'error', 'log'] + EXTENDED_COLUMNS + SPEEDUP_COLUMNS
         with (dest/'outcomes.csv').open('w', newline='') as f:
             writer = csv.DictWriter(f, fieldnames=outcome_columns, extrasaction='ignore')
             writer.writeheader()
-            writer.writerows(skipped + failures)
+            writer.writerows(csv_result(row, outcome_columns) for row in skipped + failures)
     if preflight or offline_estimates or args.memory_report:
-        report_data = json.dumps({'run_id':run_id, 'environment_id':environment['id'],
+        memory_report = {'run_id':run_id, 'environment_id':environment['id'],
                                   'platform':environment.get('platform'), 'job_id':os.environ.get('SLURM_JOB_ID'),
                                   'timestamp_utc':metadata['timestamp_utc'],
                                   'configuration':metadata['command_args'],
                                   'preflight':preflight,'offline_estimates':offline_estimates,
-                                  'failures':failures,'skipped':skipped}, indent=2) + '\n'
+                                  'failures':failures,'skipped':skipped}
+        report_data = json.dumps(json_safe(memory_report), indent=2, allow_nan=False) + '\n'
         (dest/'memory-report.json').write_text(report_data)
         if preflight:
             rows = [dict({**group['metadata'], **report}, library=group['library'], iteration=group['iteration'], run_id=run_id,
@@ -632,7 +726,7 @@ def main():
             except OSError as exc:
                 print(f'Memory report saved in {dest}. Export failed: {exc}', file=sys.stderr)
                 return 3
-    print_summary(results, failures, skipped, args, dest)
+    print_summary(results, failures, skipped, args, dest, speedup_configuration)
     if args.plot and results:
         plotted = subprocess.run([sys.executable, str(pathlib.Path(__file__).parent / 'configuration' / 'plot_benchmark.py'), '--input', str(dest), '--output', str(dest/'plots')])
         if plotted.returncode:

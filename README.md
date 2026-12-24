@@ -29,6 +29,7 @@ MGXBench supports **1D Row-Block** and **2D Block/SUMMA** decomposition, compare
     - [2D Block/SUMMA](#2d-blocksumma)
     - [Main command-line arguments](#main-command-line-arguments)
   - [Outputs and performance metrics](#-outputs-and-performance-metrics)
+    - [Global and Semantic-Aware Speedup Metrics](#global-and-semantic-aware-speedup-metrics)
   - [Documentation and tutorials](#documentation-and-tutorials)
   - [Validation](#-validation)
   - [Cleaning the build](#-cleaning-the-build)
@@ -187,6 +188,8 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--compute-backend` | Computational backend: `cuda`, `cublas`, or `auto` |
 | `--memory` | Memory management strategy: `explicit`, `managed`, `unified`, or `auto` |
 | `--libraries` | Communication implementations: `MMM`, `YYY`, `CCC`, `XXX`, `NNN`, `WWW`, `SSS`; use `AUTO` alone for predictive selection |
+| `--speedup-baseline` | Reference communication code for measured speedups. Default `MMM`. |
+| `--speedup-mode` | `semantic`, `global`, or `both`. Omission keeps semantic reporting. |
 | `--grid-rows` | Number of process rows in the 2D SUMMA grid |
 | `--grid-cols` | Number of process columns in the 2D SUMMA grid |
 | `--summa-bk` | SUMMA panel width; AUTO selects BK from calibrated candidates |
@@ -238,6 +241,25 @@ results/sweep-4gpus/
     ├── summary.csv
     └── <figures PNG and PDF>
 ```
+
+#### Global and Semantic-Aware Speedup Metrics
+
+> MGXBench reports two complementary performance metrics: Global Reference Speedup (GRS) and Semantic-Equivalent Speedup (SES). GRS quantifies the observed execution-time ratio of each communication backend relative to a user-selected baseline, regardless of its execution semantics. SES restricts relative performance comparisons to configurations belonging to the same semantic equivalence class as the baseline. This dual-metric approach provides a comprehensive performance characterization while preserving the scientific validity of comparisons across heterogeneous communication strategies. Global reference speedup is interpreted as a descriptive runtime ratio rather than evidence of semantic-equivalent superiority.
+
+Both metrics divide the baseline's observed mean time by the candidate's observed mean time. The baseline defaults to `MMM` (MPI-SYNC). Use `--speedup-mode global` for GRS, `--speedup-mode semantic` for SES, or `--speedup-mode both` for both. Commands that omit the mode keep semantic reporting. The measured runner accepts either spaces or commas between library codes.
+
+```bash
+python3 benchmark.py --decomposition 1d --size 4096 --ranks 4 \
+    --libraries MMM,YYY,CCC,XXX,NNN,WWW,SSS --compute-backend cublas \
+    --memory explicit --warmup 1 --repeats 1 \
+    --speedup-baseline MMM --speedup-mode both --plot
+```
+
+To use NCCL as the reference, select `NNN` in `--libraries` and pass `--speedup-baseline NNN`. Each run uses its own reference for a fixed size, GPU count, decomposition and SUMMA grid if applicable, compute backend, requested memory, and measurement protocol. SES also requires the existing contract for input and output placement and effective memory. The single-GPU local GEMM path has no communication baseline. Strong scaling uses a separate one-GPU reference for the same backend and problem. Predictive selection continues to use its existing eligibility and objective criteria.
+
+The global and semantic ranks use ascending observed time, with backend codes ordered alphabetically for equal times. A class with one valid candidate is labeled as such. If the baseline was omitted from the selected libraries, failed, was skipped, has invalid timing, or is ambiguous in its context, the run retains absolute metrics and records the reason. The runner executes only the requested backends.
+
+Native exports append `baseline_backend`, `baseline_time_s`, `baseline_status`, `speedup_mode`, `global_speedup`, `semantic_speedup`, `semantic_class`, `baseline_compatible`, `speedup_status`, `speedup_unavailable_reason`, `global_rank`, `semantic_rank`, `semantic_class_size`, and `status`. Missing values appear as JSON `null`, blank cells in CSV and Excel, and `N/A` in the terminal. `benchmark.csv` still contains successful measurements, while `outcomes.csv` records failures and skips. The historical `speedup_vs_MMM` column retains its original definition. The JSON report keeps version 2 and describes the additive fields in `speedup_configuration` version 1.
 
 ### 📚 Documentation and tutorials
 

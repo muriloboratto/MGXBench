@@ -310,6 +310,12 @@ def _normalized(raw, meta, source, digest, index, kind, declared_status=None):
         (env.get("binaries") or {}).get(f'mm_{row["decomposition"]}'))
     for key in NUMERIC:
         row[key] = _number(row.get(key))
+    for key in ("baseline_time_s", "global_speedup", "semantic_speedup", "global_rank", "semantic_rank",
+                "semantic_class_size"):
+        if key in row:
+            row[key] = _positive(row[key])
+    if row.get("baseline_compatible") is not None:
+        row["baseline_compatible"] = _truth(row["baseline_compatible"])
     for key in ("size", "ranks", "nodes", "grid_rows", "grid_cols", "summa_bk", "original_inner_loops"):
         if not isinstance(row[key], int) or row[key] <= 0:
             row[key] = None
@@ -751,7 +757,15 @@ def excel_export(frame: pd.DataFrame) -> bytes:
     export = _exportable(frame)
     # Excel interprets leading '=' as a formula; keep imported cells literal.
     export = export.map(lambda value: "'" + value if isinstance(value, str) and value.startswith("=") else value)
-    export.to_excel(output, index=False, engine="openpyxl")
+    with pd.ExcelWriter(output, engine="openpyxl") as writer:
+        export.to_excel(writer, index=False)
+        sheet = writer.sheets["Sheet1"]
+        for field in ("global_speedup", "semantic_speedup"):
+            if field in export:
+                column = export.columns.get_loc(field) + 1
+                for row in sheet.iter_rows(min_row=2, min_col=column, max_col=column):
+                    if row[0].data_type == "n" and row[0].value is not None:
+                        row[0].number_format = '0.00"x"'
     return output.getvalue()
 
 

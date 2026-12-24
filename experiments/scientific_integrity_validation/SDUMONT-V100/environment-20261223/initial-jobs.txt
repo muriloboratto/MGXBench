@@ -1,6 +1,0 @@
-build/mm_1d: OK
-build/mm_2d: OK
-01d26730f9c740174ce7eeeb6ce28e6e8acf2c6ba37cfcec1a2414eca6a3eb11  /scratch/treinamento/murilo.boratto2/MGXBench-scientific-integrity-20261223.gCTXVPmt/scientific_integrity_job.sh
-11797474
-sbatch: error: AssocMaxSubmitJobLimit
-sbatch: error: Batch job submission failed: Job violates accounting/QOS policy (job submit limit, user's size and/or time limits)

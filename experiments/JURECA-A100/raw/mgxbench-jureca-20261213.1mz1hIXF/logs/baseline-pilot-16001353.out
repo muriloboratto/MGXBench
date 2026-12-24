@@ -1,7 +1,0 @@
-gpu4-n4096-1d-cuda-explicit-MMM VALIDATED PASS
-gpu4-n4096-1d-cuda-explicit-NNN FAILED NCCL_ERROR
-gpu4-n4096-1d-cuda-explicit-SSS VALIDATED PASS
-gpu4-n4096-2d-cuda-explicit-MMM VALIDATED PASS
-gpu4-n4096-2d-cuda-explicit-NNN FAILED NCCL_ERROR
-gpu4-n4096-2d-cuda-explicit-SSS VALIDATED PASS
-Allocation 16001353 attempted 6 configurations

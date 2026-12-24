@@ -1,3 +1,0 @@
-optional-validation 0
-memory-validation 0
-heap-validation 0

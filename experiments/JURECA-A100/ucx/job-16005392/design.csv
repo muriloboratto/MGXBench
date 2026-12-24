@@ -1,6 +1,0 @@
-condition,tls,max_rndv_rails,protocol_v2
-baseline,"rc_x,self,sm,cuda_ipc,gdr_copy,cuda_copy",1,y
-alternate,"^cma,cuda_ipc",1,y
-rails2,"rc_x,self,sm,cuda_ipc,gdr_copy,cuda_copy",2,y
-protocol-v1,"rc_x,self,sm,cuda_ipc,gdr_copy,cuda_copy",1,n
-joint,"^cma,cuda_ipc",2,n

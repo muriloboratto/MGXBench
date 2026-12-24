@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 
+from openpyxl import load_workbook
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -105,6 +107,20 @@ def test_xlsx_and_csv_interchange_and_explicit_classification():
     assert usable_results(synthetic, measured_only=True).empty
     with pytest.raises(ValueError, match="broken.xlsx"):
         load_upload(b"not a workbook", "broken.xlsx")
+
+
+def test_excel_export_preserves_numeric_benchmark_speedup():
+    doc = benchmark_record(library="NNN")
+    doc["results"][0].update(baseline_backend="MMM", baseline_time_s=5, global_speedup=2.5,
+                             semantic_speedup=None, baseline_compatible=False, global_rank=1, semantic_rank=1)
+    workbook = load_workbook(io.BytesIO(excel_export(as_frame(doc))))
+    header, cells = workbook.active[1], workbook.active[2]
+    row = {field.value: cell for field, cell in zip(header, cells)}
+    assert row["global_speedup"].data_type == "n"
+    assert row["global_speedup"].value == 2.5
+    assert row["global_speedup"].number_format == '0.00"x"'
+    assert row["semantic_speedup"].value is None
+    assert row["baseline_compatible"].value is False
 
 
 def test_strong_and_weak_scaling_require_compatible_evidence():

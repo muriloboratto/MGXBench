@@ -1,5 +1,0 @@
-# Library version: 1.19.0
-# Library path: /p/software/default/stages/2026/software/UCX/default-GCCcore-14.3.0/lib/libucs.so.0
-# API headers version: 1.19.0
-# Git branch '', revision e463614
-# Configured with: --prefix=/p/software/default/stages/2026/software/UCX/default-GCCcore-14.3.0 --build=x86_64-pc-linux-gnu --host=x86_64-pc-linux-gnu --with-verbs --without-java --without-go --disable-doxygen-doc --enable-optimizations --enable-mt --disable-debug --disable-logging --disable-assertions --disable-params-check --disable-dependency-tracking --with-cuda=/p/software/default/stages/2026/software/CUDA/13 --enable-cma --with-rc --with-ud --with-dc --with-mlx5 --with-ib-hw-tm --with-dm --with-avx --with-gdrcopy

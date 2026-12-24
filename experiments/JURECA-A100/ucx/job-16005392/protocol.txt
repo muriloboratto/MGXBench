@@ -1,3 +1,0 @@
-launcher=srun --mpi=pspmix --gpu-bind=none
-UCX_TLS=rc_x,self,sm,cuda_ipc,gdr_copy,cuda_copy
-NVSHMEM_SYMMETRIC_SIZE=32G

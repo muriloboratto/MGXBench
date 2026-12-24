@@ -15,6 +15,16 @@ A comparação exige a mesma operação, precisão, região e semântica da temp
 
 A campanha funcional usa warmup externo 1, três repetições, um loop interno, cuBLAS, explicit, FP64. Essa campanha tem identificação e evidências próprias e não substitui resultados históricos.
 
+## Global and Semantic-Aware Speedup Metrics
+
+Para uma referência medida $T_b$ e um candidato medido $T_i$, o Global Reference Speedup (GRS) é $T_b/T_i$. O Semantic-Equivalent Speedup (SES) usa a mesma razão somente quando a referência e o candidato têm a mesma classe de `configuration.protocol.comparison_key`. A classe exige, entre outros campos, a mesma distribuição de entrada e saída, memória efetiva e caminho de execução. O GRS admite classes distintas e descreve tempos observados. SES restringe a comparação de desempenho ao mesmo contrato de execução.
+
+O agrupamento usa as identidades de campanha, execução, ambiente e alocação quando disponíveis, além de workload, operação, precisão, N, ranks, decomposição, grid e BK de SUMMA, backend computacional e memória solicitada. Protocolo de validação, semente, região e semântica temporal, warmups, repetições e loops internos também integram o grupo. Cada execução do benchmark resolve sua própria referência. As repetições válidas de um backend já produzem uma média. Se houver mais de uma média candidata no grupo, a referência é ambígua.
+
+Somente medições validadas com tempo finito e positivo recebem razões e ranks. Os rankings global e semântico ordenam tempos crescentes e desempates pelo código do backend. O ranking semântico reinicia em cada classe. Classes com um candidato são identificadas pelo tamanho da classe. A indisponibilidade da referência afeta as razões relativas, enquanto os tempos válidos e seus rankings permanecem disponíveis. Os diagnósticos de falha e de compatibilidade acompanham os resultados.
+
+O padrão da CLI é a referência `MMM` com apresentação semântica quando o modo é omitido. `--speedup-mode global` e `--speedup-mode both` habilitam GRS. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU. O autotuner continua aplicando os filtros de entrada, saída e memória e os objetivos de seleção existentes. As métricas novas são calculadas depois das medições.
+
 ## Proveniência e validação
 
 MEASURED requer evidência de execução compatível. PREDICTED identifica predição. EXTRAPOLATED identifica predição fora do domínio de calibração. SYNTHETIC requer evidência de origem sintética. UNVERIFIED indica ausência de sustentação suficiente. UNAVAILABLE indica dado indisponível. O status de verificação registra separadamente a qualidade da evidência e lacunas de metadados. Uma correspondência de tempo por si só não prova ambiente, versão ou semântica.
