@@ -26,6 +26,8 @@ Arquive juntos o modelo GEMM assinado, `topology-metrics.json`, as amostras e os
 
 A aquisição pelo comando integrado pode preceder a calibração GEMM. Escolha um caminho novo para cada arquivo de topologia e registre a identidade do perfil associado ao modelo. Guarde a calibração anterior e os relatórios correspondentes antes de aplicar `--auto-validate --auto-feedback`. [Relatório técnico da integração](TOPOLOGY_CALIBRATION_REPORT.md)
 
+Registre também a revisão do código, `CMAKE_CUDA_ARCHITECTURES`, os valores das opções de build, o resumo de dependências do CMake e os hashes das sondas compiladas. Em um diretório novo, os probes disponíveis são habilitados por padrão. Em um diretório existente, verifique os valores no cache. Reproduza a caracterização com as GPUs alocadas e com a mesma geometria, o mesmo runtime e os probes da campanha. [Configuração de build](../../GUIDE.md#build-configuration) · [Validação da compilação padrão](DEFAULT_TOPOLOGY_BUILD_VALIDATION.md)
+
 A campanha em quatro V100 separou o treino GEMM, a aquisição topológica e a validação no alvo. [Validação da calibração topológica no SDumont](SDUMONT_TOPOLOGY_VALIDATION.md)
 
 ## Pacotes

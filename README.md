@@ -130,7 +130,7 @@ The `build/` and `results/` directories are created locally and are not required
 
 ### 📦 Installation
 
-MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NCCL, NVSHMEM, and Python environment. On a cluster, load the modules supplied by your site before building. The easiest way to try MGXBench using the following commands:
+A full MGXBench build requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NCCL, and NVSHMEM. The runner also requires Python. Load the site modules for the target allocation before building.
 
 ```bash
 # get the code
@@ -140,6 +140,8 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 # start the installation
 [username ~]$ bash install.sh
 ```
+
+New CMake build directories enable the available topology probes by default. Existing CMake caches keep their setting. For per-platform architecture selection, cache migration, and probe-only builds, see the [build configuration guide](GUIDE.md#build-configuration).
 
 ### ▶️ Running 
 

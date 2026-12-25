@@ -40,11 +40,34 @@ BACKENDS = {
 DEFAULT_PAYLOADS = (64, 262144, 1048576, 4194304, 8388608)
 
 
+def _probe_problem(executable):
+    if not executable.is_file():
+        return f'Missing probe executable: {executable}'
+    if not os.access(executable, os.X_OK):
+        return f'Probe is not executable: {executable}. Check execute permission and mount options.'
+    return None
+
+
+def _topology_build_hint(directory):
+    cache = directory / 'CMakeCache.txt'
+    build = shlex.quote(str(directory))
+    if cache.is_file() and re.search(
+            r'^MGXBENCH_BUILD_TOPOLOGY_PROBES:[^=]+=(?:OFF|FALSE|NO|0)$',
+            cache.read_text(errors='replace'), re.MULTILINE | re.IGNORECASE):
+        return (f'Topology probes are disabled in {cache} (MGXBENCH_BUILD_TOPOLOGY_PROBES=OFF). '
+                f'Reconfigure with cmake -S . -B {build} -DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON, '
+                f'then rebuild with cmake --build {build} -j 4.')
+    return (f'Configure with cmake -S . -B {build}, then build with cmake --build {build} -j 4. '
+            'Topology probes are enabled by default in a fresh CMake configuration.')
+
+
 def _run(command, timeout):
     try:
         return subprocess.run(command, capture_output=True, text=True, check=True, timeout=timeout)
     except subprocess.CalledProcessError as exc:
         detail = exc.stderr.strip().splitlines()[-8:]
+        if re.search(r'no kernel image|invalid device function', exc.stderr, re.IGNORECASE):
+            detail.append('Rebuild the probe for the allocated GPU with -DCMAKE_CUDA_ARCHITECTURES.')
         raise ValueError(f'Communication probe failed ({exc.returncode}): {shlex.join(command)}\n'
                          + '\n'.join(detail)) from exc
     except subprocess.TimeoutExpired as exc:
@@ -278,8 +301,11 @@ def calibrate_topology(args):
         probe_dir = Path('build-probes')
     probe_dir = probe_dir.resolve()
     native = probe_dir / 'topology_cuda'
-    if not native.is_file():
-        raise ValueError(f'Missing {native}; build with MGXBENCH_BUILD_TOPOLOGY_PROBES=ON')
+    problem = _probe_problem(native)
+    if problem:
+        if not native.is_file():
+            problem += f'. {_topology_build_hint(probe_dir)}'
+        raise ValueError(problem)
     survey_started = time.monotonic()
     if nodes == 1:
         hardware = [_node_probe(native, gpus_per_node, args.warmups, args.repeats, args.payload_bytes, args.timeout)]
@@ -335,8 +361,9 @@ def calibrate_topology(args):
             libraries = set()
         for library in sorted(libraries):
             binary, transport, participation = BACKENDS.get(library, (None, None, None))
-            if binary is None or not (probe_dir / binary).is_file():
-                reason = 'Unsupported interconnect probe for this library' if binary is None else f'Missing probe executable: {binary}'
+            reason = ('Unsupported interconnect probe for this library' if binary is None
+                      else _probe_problem(probe_dir / binary))
+            if reason:
                 document['unsupported'].append({'signature': signature.get('id'), 'library': library, 'reason': reason})
                 continue
             key = library, rows, cols

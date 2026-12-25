@@ -89,11 +89,60 @@ After loading the required modules, build the benchmark:
 [username ~]$ bash install.sh
 ```
 
-Before building, check that `$NVSHMEM_HOME/lib/libnvshmem.a` exists. The installer defaults to CUDA architecture `70`; set `CUDA_ARCH` for other GPUs. Use `--clean` only for a clean rebuild.
+The installer keeps the existing build directory and CMake cache. Its architecture selection uses `CUDA_ARCH` when supplied, then the existing CMake setting, then `CUDAARCHS`, and otherwise queries the visible GPU with `nvidia-smi`. Set `CUDA_ARCH` for a fresh build without GPU visibility. The installer uses Release mode and cuBLAS support for fresh builds. It keeps an existing build type and cuBLAS setting, and accepts `--with-cublas` or `--without-cublas` to explicitly select cuBLAS support. A full build uses the NCCL and NVSHMEM headers and libraries found in the loaded environment.
 
-### 2.3 Optional CMake build with cuBLAS, NVTX and tests
+<a id="build-configuration"></a>
+### 2.3 Build configuration and GPU architectures
 
-This subsection describes an optional CMake-based build procedure that enables the cuBLAS computational backend, NVTX instrumentation for performance profiling, and automated numerical correctness tests. This configuration allows users to evaluate both the native CUDA kernels and NVIDIA-optimized linear algebra routines, while providing support for detailed performance characterization and numerical validation. The following commands configure, compile, and test MGXBench for the target GPU architecture, ensuring that the computational components are properly validated before conducting experimental campaigns.
+MGXBench uses CMake 3.24 or later. CMake enables topology probes in a new build directory. The conventional build compiles GEMM and the probes supported by the loaded dependencies.
+
+```bash
+cmake -S . -B build
+cmake --build build -j 4
+```
+
+Inspect the actual environment and GPU allocation before choosing an architecture. Record the loaded modules, CUDA toolkit, MPI implementation and host architecture. Query the allocated GPU with:
+
+```bash
+nvidia-smi --query-gpu=name,compute_cap,driver_version --format=csv,noheader
+```
+
+CMake uses `native` when neither `CMAKE_CUDA_ARCHITECTURES` nor the CMake `CUDAARCHS` environment variable supplies an architecture. Set `CMAKE_CUDA_ARCHITECTURES` explicitly when building without GPU visibility or targeting a specific allocation. Use a compiler and CUDA toolkit that support the selected architecture. The table lists the targets for the reference allocations.
+
+| Platform | GPU | Host architecture | CMake option |
+|---|---|---|---|
+| SDumont | NVIDIA V100 | x86-64 | `-DCMAKE_CUDA_ARCHITECTURES=70` |
+| JURECA | NVIDIA A100 | x86-64 | `-DCMAKE_CUDA_ARCHITECTURES=80` |
+| JUPITER | NVIDIA GH200 | ARM64 | `-DCMAKE_CUDA_ARCHITECTURES=90` |
+
+For an existing build with `MGXBENCH_BUILD_TOPOLOGY_PROBES:BOOL=OFF` in `CMakeCache.txt`, reconfigure that directory to opt in. Use the same directory to preserve its other compatible CMake settings.
+
+```bash
+cmake -S . -B build -DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON
+cmake --build build -j 4
+```
+
+Pass `-DMGXBENCH_BUILD_TOPOLOGY_PROBES=OFF` to turn off the default topology probes. `MGXBENCH_BUILD_NVSHMEM_PROBE=AUTO` follows the main topology setting and adds `nvshmem_probe` when its dependencies are available. Explicit `OFF` disables that target. Explicit `ON` requests it independently of the main topology setting and requires its dependencies. An existing cache with explicit `OFF` keeps that choice. Reconfigure with `-DMGXBENCH_BUILD_NVSHMEM_PROBE=AUTO` if you want it to follow the default policy.
+
+The CMake summary lists each probe as enabled, disabled, or unavailable with the missing dependency. CUDA is required for every probe. Runtime support and placement for CUDA-aware MPI and other transports are checked during acquisition.
+
+| Target | Dependencies in addition to CUDA |
+|---|---|
+| `topology_cuda` | None |
+| `topology_mpi_host`, `topology_mpi_cuda` | MPI C++ development package |
+| `topology_nccl` | MPI C++, NCCL headers and library |
+| `nvshmem_probe` | MPI C++, NVSHMEM headers and host and device libraries |
+
+When the full GEMM dependencies are unavailable, configure a probe-only build in a separate directory. Set the SM to match the target GPU. This example targets a V100.
+
+```bash
+cmake -S . -B build-probes -DCMAKE_CUDA_ARCHITECTURES=70 -DMGXBENCH_BUILD_GEMM=OFF
+cmake --build build-probes -j 4
+```
+
+Use `--topology-probe-dir build-probes` to select those binaries. Multi-GPU topology calibration requires measured collective coefficients for at least one supported strategy. A CUDA-only build supplies the local CUDA probe. For a multi-GPU predictive benchmark, use a full GEMM build and match each requested strategy to the measured coefficients.
+
+Enable `-DMGXBENCH_USE_CUBLAS=ON` for direct CMake builds that will run `--compute-backend cublas`. The V100 example below also enables NVTX and the regression targets.
 
 ```bash
 
@@ -972,7 +1021,7 @@ Time selects 16 GPUs, GPU-seconds selects 1 GPU, and energy selects 8 GPUs in th
 
 ### 13.1 Automatic Hardware Topology Discovery and Communication Calibration
 
-Enable `-DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON` in the CMake configuration and build the probes with the CUDA and MPI environment of the target cluster. Enable `-DMGXBENCH_BUILD_NVSHMEM_PROBE=ON` as well when calibrating NVSHMEM. Run discovery and communication calibration inside a GPU allocation. One GPU produces a hardware inventory. Measuring communication between GPUs requires at least two GPUs. Use the same launcher, launcher arguments, and rank layout for the topology and GEMM calibrations.
+The probes are enabled by default in a fresh CMake build. Use the paths reported by CMake, or select a probe directory explicitly when using a separate build. Run discovery and communication calibration inside a GPU allocation. One GPU produces a hardware inventory. Measuring communication between GPUs requires at least two GPUs. Use the same launcher, launcher arguments, and rank layout for the topology and GEMM calibrations. [Build configuration and cache migration](#build-configuration)
 
 **1. Discover hardware and measure communication**
 
@@ -1049,6 +1098,8 @@ Freeze the target forecasts and measure every candidate in a separate compatible
 
 Use `--auto-validate --auto-feedback` with the same measurement protocol as the calibration to append a validated observation. With the training example above, use `--warmup 1 --repeats 2` for feedback. The `feedback` section records the preserved original model as `original_snapshot` and the new observation as `observation`. Use a copy of the calibration for an adaptive run and keep the frozen predictions for reproduction. Evaluate the updated model with a separate held-out dataset. [Adaptive feedback and evaluation](#95-validate-predictions-before-feedback)
 
+When reusing files from an earlier allocation, check that the recorded hardware identity and GEMM signature match the current execution. For an incompatible file, select a new output path and regenerate it. The `topology` model reports missing or incompatible evidence for the affected candidates.
+
 The predictor reads `latency_us` in microseconds, `bandwidth_gb_s` in decimal GB/s, and `source` for each measured candidate strategy. The probe uses the smallest-payload median duration as a latency proxy and fits a transfer slope from the measured payload medians. Schema version 1 accepts aggregate coefficients. Version 2 can also record coefficients for the active row and column axes of a matching SUMMA grid. The communication term is zero for a single rank.
 
 The generated JSON uses schema version 2. It includes `hardware` inventory and measurements by node and `acquisition` protocol and software versions. `hardware_profiles` stores measured collective coefficients by hardware identity, decomposition, and strategy for acquisitions made before GEMM calibration. `allocations[signature][strategy]` continues to identify coefficients measured against a signed GEMM calibration. Those files can include the signed `calibrations` and their hashes. Within each node, `physical_connectivity` and `pair_matrices` use local CUDA device order. The bandwidth matrices use the largest payload. Missing links or unavailable measurements have `null` matrix entries. The collective entries include rank placement, `communicator_scopes`, commands, probe binary hashes, individual times and summary statistics. Keep the full file so the fits can be audited.
@@ -1056,6 +1107,8 @@ The generated JSON uses schema version 2. It includes `hardware` inventory and m
 The predictive model estimates communication time from the logical count of operations and payload bytes, then fits the remaining compute time from the GEMM calibration. The hardware link inventory, point-to-point copy tests, and MPI collective probes describe different observations. Match coefficients to the strategy, communicator, buffer type, and calibration signature used for prediction.
 
 If prediction reports missing coefficients, check the strategy, process grid, and probe diagnostics. An unsupported path or an invalid timing fit makes the corresponding coefficient unavailable. The profile must match the signed GEMM calibration's GPU identity, allocation geometry, rank layout, topology, relevant runtime settings, and launcher. A replacement node can match when those attributes match. `--offline-profile` uses archived calibrations and compatible profiles to forecast without a live allocation.
+
+If acquisition reports a missing or nonexecutable probe, check the CMake summary and the selected probe directory. Build the target for the allocated GPU architecture. For a cache with topology disabled, follow the [cache migration procedure](#build-configuration).
 
 The acquisition can record available UCX device and transport information. UCX-tuned prediction still uses coefficients measured for the corresponding signed UCX configuration. The integrated acquisition uses the configured launcher environment.
 
@@ -1136,21 +1189,13 @@ Remove compiled objects and binaries while retaining the CMake configuration:
 [username ~]$ cmake --build build --target clean
 ```
 
-If the project moved, stale absolute paths in `build/CMakeCache.txt` may prevent cleaning. Delete `build/` and rebuild to reset cached settings and compiled artifacts.
-
-Remove the entire CMake build directory:
+If the project moved or you want a fresh CMake configuration, select a new build directory and specify the architecture of the target allocation. This example selects a V100 target.
 
 ```bash
-[username ~]$ rm -rf build
+[username ~]$ BUILD_DIR=build-v100 CUDA_ARCH=70 bash install.sh
 ```
 
-To configure and build again after deleting `build/`, run:
-
-```bash
-[username ~]$ bash install.sh
-```
-
-Neither cleaning method removes `results/`. Delete a specific result directory explicitly if you intend to discard its reports.
+Pass `--build-dir build-v100` to commands that use this build. Benchmark results stay in their output directories.
 
 ---
 

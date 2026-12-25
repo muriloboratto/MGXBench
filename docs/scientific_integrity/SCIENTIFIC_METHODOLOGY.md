@@ -45,6 +45,8 @@ O inventário registra a topologia observada na alocação e identifica lacunas 
 
 O comando `benchmark.py --topology-calibrate` pode gerar o perfil antes da calibração de GEMM. A seleção associa as medições de comunicação ao modelo de desempenho somente após verificar a compatibilidade dos perfis. O ajuste usa as observações de GEMM do candidato e a latência e a largura de banda das coletivas correspondentes.
 
+A configuração de build define quais sondas podem produzir evidência. Registre os executáveis disponíveis e o conjunto de transportes efetivamente medidos. Um build parcial pode produzir um inventário válido e medições de caminhos suportados. A ausência de uma sonda permanece uma lacuna de cobertura de medição para as estratégias que dependem dela.
+
 O modelo preditivo combina as medições de comunicação com o ajuste feito sobre observações de GEMM do candidato. A avaliação independente deve congelar as previsões antes de medir o tamanho-alvo em outra alocação compatível. Para comparar extrapolação, Ridge e topologia, use candidatos e protocolos em comum e relate a cobertura da referência, MAPE, regret, acurácia de ranking e custos de calibração e predição. [Procedimento de calibração](../../GUIDE.md#topology)
 
 ## Métricas

@@ -67,6 +67,40 @@ def test_topology_cli_rejects_outside_allocation_before_probing(tmp_path, monkey
     assert not output.exists()
 
 
+@pytest.mark.parametrize('executable_exists', [False, True])
+def test_topology_cli_distinguishes_missing_and_nonexecutable_probe(tmp_path, monkeypatch, capsys,
+                                                                 executable_exists):
+    build = tmp_path / 'build'
+    build.mkdir()
+    native = build / 'topology_cuda'
+    if executable_exists:
+        native.write_text('nonexecutable fixture')
+        native.chmod(0o644)
+    else:
+        (build / 'CMakeCache.txt').write_text('MGXBENCH_BUILD_TOPOLOGY_PROBES:BOOL=OFF\n')
+    monkeypatch.delenv('SLURM_NTASKS', raising=False)
+    monkeypatch.delenv('SLURM_JOB_NODELIST', raising=False)
+    monkeypatch.setattr(calibration, '_uncalibrated_signature',
+                        lambda *args: {'slurm_nodes': '1', 'gpus_per_node': '4'})
+    monkeypatch.setattr(calibration, '_node_probe', lambda *args: pytest.fail('probe cannot be executed'))
+    output = tmp_path / 'metrics.json'
+    monkeypatch.setattr(sys, 'argv', ['benchmark.py', '--topology-calibrate', '--ranks', '4',
+                                     '--build-dir', str(build), '--topology-probe-dir', str(build),
+                                     '--output', str(output)])
+    with pytest.raises(SystemExit) as error:
+        benchmark.main()
+    assert error.value.code == 2
+    diagnostic = capsys.readouterr().err
+    assert str(native) in diagnostic
+    if executable_exists:
+        assert 'not executable' in diagnostic.lower()
+    else:
+        assert 'MGXBENCH_BUILD_TOPOLOGY_PROBES=OFF' in diagnostic
+        assert '-DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON' in diagnostic
+        assert 'cmake --build' in diagnostic
+    assert not output.exists()
+
+
 @pytest.mark.parametrize(('contents', 'reason'), [
     (None, 'FILE_NOT_FOUND'),
     ('{broken', 'INVALID_TOPOLOGY_METRICS_SCHEMA'),
@@ -248,7 +282,9 @@ def test_live_calibrator_generates_loadable_1d_metrics(tmp_path, monkeypatch):
     model_file = tmp_path / 'model.json'
     model_file.write_text(json.dumps(model))
     for binary in ('topology_cuda', 'topology_mpi_cuda'):
-        (tmp_path / binary).write_text('fixture')
+        path = tmp_path / binary
+        path.write_text('fixture')
+        path.chmod(0o700)
     monkeypatch.setattr(calibration, 'fingerprint', lambda *args: signature)
     monkeypatch.setattr(calibration, '_node_probe', lambda *args: {'hostname': 'node', 'cuda': {'devices': ['fixture']}})
     stdout = ('axis,bytes,repetition,seconds\n'
@@ -307,7 +343,9 @@ def test_topology_calibration_cli_generates_unbound_metrics(tmp_path, monkeypatc
                                                            ranks, nodes, entry_point, grid):
     gpus = ranks // nodes
     for name in ('topology_cuda', 'topology_mpi_cuda'):
-        (tmp_path / name).write_text('synthetic probe executable')
+        path = tmp_path / name
+        path.write_text('synthetic probe executable')
+        path.chmod(0o700)
     monkeypatch.setenv('SLURM_JOB_ID', '123')
     monkeypatch.setenv('SLURM_NNODES', str(nodes))
     monkeypatch.setenv('SLURM_GPUS_ON_NODE', str(gpus))

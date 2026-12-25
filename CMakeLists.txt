@@ -12,7 +12,7 @@ cmake_minimum_required(VERSION 3.24)
 # ============================================================
 
 # CUDA architecture can be overridden externally.
-if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES AND "$ENV{CUDAARCHS}" STREQUAL "")
     set(CMAKE_CUDA_ARCHITECTURES native)
 endif()
 
@@ -20,6 +20,13 @@ project(MGXBench LANGUAGES CXX CUDA)
 
 # Availability only: runtime remains CUDA tiled unless --compute-backend cublas.
 option(MGXBENCH_USE_CUBLAS "Enable optional runtime cuBLAS backend for mm_1d/mm_2d" OFF)
+option(MGXBENCH_BUILD_GEMM "Build the 1D and 2D GEMM executables" ON)
+option(MGXBENCH_BUILD_TOPOLOGY_PROBES "Build hardware and communication calibration probes" ON)
+option(MGXBENCH_BUILD_TESTS "Build GEMM and MPI regression tests" OFF)
+
+# Preserve historical ON/OFF cache values. AUTO follows the master option.
+set(MGXBENCH_BUILD_NVSHMEM_PROBE AUTO CACHE STRING "Build NVSHMEM topology probe: AUTO, ON or OFF")
+set_property(CACHE MGXBENCH_BUILD_NVSHMEM_PROBE PROPERTY STRINGS AUTO ON OFF)
 
 # Suppress unused-function diagnostic on legacy NVIDIA CUDA compilers.
 option(MGXBENCH_SUPPRESS_UNUSED_FUNCTION
@@ -44,15 +51,16 @@ set(CMAKE_CUDA_EXTENSIONS OFF)
 # ============================================================
 
 find_package(CUDAToolkit REQUIRED)
-find_package(MPI REQUIRED COMPONENTS CXX)
+find_package(MPI QUIET COMPONENTS CXX)
 
 include(CMakePushCheckState)
 include(CheckCXXSourceCompiles)
 
 option(MGXBENCH_MPI_LEGACY_COUNTS "Force the segmented MPI large-count fallback" OFF)
 
-cmake_push_check_state(RESET)
-set(CMAKE_REQUIRED_LIBRARIES MPI::MPI_CXX)
+if(MPI_CXX_FOUND AND (MGXBENCH_BUILD_GEMM OR MGXBENCH_BUILD_TESTS))
+    cmake_push_check_state(RESET)
+    set(CMAKE_REQUIRED_LIBRARIES MPI::MPI_CXX)
 
 check_cxx_source_compiles([=[
 #include <mpi.h>
@@ -69,7 +77,8 @@ int main() {
 }
 ]=] MGXBENCH_MPI_LARGE_COUNT_FOUND)
 
-cmake_pop_check_state()
+    cmake_pop_check_state()
+endif()
 
 set(MGX_HAVE_MPI_LARGE_COUNT 0)
 
@@ -82,14 +91,12 @@ find_path(NCCL_INCLUDE_DIR
     NAMES nccl.h
     HINTS ENV NCCL_HOME ENV NCCL_ROOT
     PATH_SUFFIXES include
-    REQUIRED
 )
 
 find_library(NCCL_LIBRARY
     NAMES nccl
     HINTS ENV NCCL_HOME ENV NCCL_ROOT
     PATH_SUFFIXES lib lib64
-    REQUIRED
 )
 
 # NVSHMEM include directory
@@ -97,7 +104,6 @@ find_path(NVSHMEM_INCLUDE_DIR
     NAMES nvshmem.h
     HINTS ENV NVSHMEM_HOME ENV NVSHMEM_ROOT
     PATH_SUFFIXES include
-    REQUIRED
 )
 
 # NVSHMEM host library
@@ -105,7 +111,6 @@ find_library(NVSHMEM_HOST_LIBRARY
     NAMES nvshmem_host
     HINTS ENV NVSHMEM_HOME ENV NVSHMEM_ROOT
     PATH_SUFFIXES lib lib64
-    REQUIRED
 )
 
 # NVSHMEM device library
@@ -113,74 +118,117 @@ find_library(NVSHMEM_DEVICE_LIBRARY
     NAMES nvshmem_device
     HINTS ENV NVSHMEM_HOME ENV NVSHMEM_ROOT
     PATH_SUFFIXES lib lib64
-    REQUIRED
 )
 
 # ============================================================
-# Shared dependencies
+# Probe availability and dependency boundaries
 # ============================================================
 
-add_library(mgx_dependencies INTERFACE)
+set(MGX_MISSING_NCCL "")
+if(NOT NCCL_INCLUDE_DIR)
+    list(APPEND MGX_MISSING_NCCL "NCCL headers (nccl.h)")
+endif()
+if(NOT NCCL_LIBRARY)
+    list(APPEND MGX_MISSING_NCCL "NCCL library (nccl)")
+endif()
 
-target_include_directories(mgx_dependencies INTERFACE
-    ${NCCL_INCLUDE_DIR}
-    ${NVSHMEM_INCLUDE_DIR}
-)
+set(MGX_MISSING_NVSHMEM "")
+if(NOT NVSHMEM_INCLUDE_DIR)
+    list(APPEND MGX_MISSING_NVSHMEM "NVSHMEM headers (nvshmem.h and nvshmemx.h)")
+elseif(NOT EXISTS "${NVSHMEM_INCLUDE_DIR}/nvshmemx.h")
+    list(APPEND MGX_MISSING_NVSHMEM "NVSHMEM extension header (nvshmemx.h)")
+endif()
+if(NOT NVSHMEM_HOST_LIBRARY)
+    list(APPEND MGX_MISSING_NVSHMEM "NVSHMEM host library (nvshmem_host)")
+endif()
+if(NOT NVSHMEM_DEVICE_LIBRARY)
+    list(APPEND MGX_MISSING_NVSHMEM "NVSHMEM device library (nvshmem_device)")
+endif()
 
-target_link_libraries(mgx_dependencies INTERFACE
-    MPI::MPI_CXX
-    CUDA::cudart
-    ${NCCL_LIBRARY}
-    ${NVSHMEM_HOST_LIBRARY}
-    ${NVSHMEM_DEVICE_LIBRARY}
-)
+set(MGX_MISSING_MPI "")
+if(NOT MPI_CXX_FOUND)
+    list(APPEND MGX_MISSING_MPI "MPI CXX")
+endif()
 
-option(MGXBENCH_BUILD_NVSHMEM_PROBE "Build the NVSHMEM pair topology probe" OFF)
-option(MGXBENCH_BUILD_TOPOLOGY_PROBES "Build hardware and communication calibration probes" OFF)
+set(MGX_NVCC_DIAG_177_SUPPRESSED OFF)
+if(MGXBENCH_BUILD_GEMM)
+    set(missing ${MGX_MISSING_MPI} ${MGX_MISSING_NCCL} ${MGX_MISSING_NVSHMEM})
+    if(missing)
+        list(JOIN missing ", " reason)
+        message(FATAL_ERROR "GEMM dependencies unavailable: ${reason}. Load the corresponding modules "
+            "or configure with -DMGXBENCH_BUILD_GEMM=OFF for an available probes-only build.")
+    endif()
+endif()
+if(MGXBENCH_BUILD_TESTS AND MGX_MISSING_MPI)
+    message(FATAL_ERROR "MGXBENCH_BUILD_TESTS=ON requires MPI CXX.")
+endif()
+
+foreach(probe topology_cuda topology_mpi_host topology_mpi_cuda topology_nccl nvshmem_probe)
+    set(status_${probe} "DISABLED")
+endforeach()
 
 if(MGXBENCH_BUILD_TOPOLOGY_PROBES)
     set_source_files_properties(experiments/mpi_bcast_probe.c PROPERTIES LANGUAGE CUDA)
     add_executable(topology_cuda autotuning/topology_cuda.cu)
     target_link_libraries(topology_cuda PRIVATE CUDA::cudart)
-    foreach(probe topology_mpi_host topology_mpi_cuda topology_nccl)
-        add_executable(${probe} experiments/mpi_bcast_probe.c)
-        target_compile_definitions(${probe} PRIVATE OMPI_SKIP_MPICXX)
-        target_link_libraries(${probe} PRIVATE MPI::MPI_CXX CUDA::cudart)
-    endforeach()
-    target_compile_definitions(topology_mpi_cuda PRIVATE MGX_CUDA_AWARE_PROBE)
-    target_compile_definitions(topology_nccl PRIVATE MGX_CUDA_AWARE_PROBE MGX_NCCL_PROBE)
-    target_include_directories(topology_nccl PRIVATE ${NCCL_INCLUDE_DIR})
-    target_link_libraries(topology_nccl PRIVATE ${NCCL_LIBRARY})
+    set(status_topology_cuda "ENABLED")
+
+    if(MPI_CXX_FOUND)
+        foreach(probe topology_mpi_host topology_mpi_cuda)
+            add_executable(${probe} experiments/mpi_bcast_probe.c)
+            target_compile_definitions(${probe} PRIVATE OMPI_SKIP_MPICXX)
+            target_link_libraries(${probe} PRIVATE MPI::MPI_CXX CUDA::cudart)
+            set(status_${probe} "ENABLED")
+        endforeach()
+        target_compile_definitions(topology_mpi_cuda PRIVATE MGX_CUDA_AWARE_PROBE)
+    else()
+        set(status_topology_mpi_host "UNAVAILABLE: missing MPI CXX")
+        set(status_topology_mpi_cuda "UNAVAILABLE: missing MPI CXX")
+    endif()
+
+    set(missing_nccl_probe ${MGX_MISSING_MPI} ${MGX_MISSING_NCCL})
+    if(missing_nccl_probe)
+        list(JOIN missing_nccl_probe ", " reason)
+        set(status_topology_nccl "UNAVAILABLE: missing ${reason}")
+    else()
+        add_executable(topology_nccl experiments/mpi_bcast_probe.c)
+        target_compile_definitions(topology_nccl PRIVATE OMPI_SKIP_MPICXX MGX_CUDA_AWARE_PROBE MGX_NCCL_PROBE)
+        target_include_directories(topology_nccl PRIVATE ${NCCL_INCLUDE_DIR})
+        target_link_libraries(topology_nccl PRIVATE MPI::MPI_CXX CUDA::cudart ${NCCL_LIBRARY})
+        set(status_topology_nccl "ENABLED")
+    endif()
 endif()
 
-if(MGXBENCH_BUILD_NVSHMEM_PROBE)
-
-    set_source_files_properties(
-        experiments/mpi_bcast_probe.c
-        PROPERTIES LANGUAGE CUDA
-    )
-
-    add_executable(
-        nvshmem_probe
-        experiments/mpi_bcast_probe.c
-    )
-
-    target_compile_definitions(nvshmem_probe PRIVATE
-        OMPI_SKIP_MPICXX
-        MGX_CUDA_AWARE_PROBE
-        MGX_NVSHMEM_PROBE
-    )
-
-    target_link_libraries(nvshmem_probe PRIVATE
-        mgx_dependencies
-    )
-
-    set_target_properties(nvshmem_probe PROPERTIES
-        CUDA_SEPARABLE_COMPILATION ON
-        CUDA_RESOLVE_DEVICE_SYMBOLS ON
-    )
-
+if(MGXBENCH_BUILD_NVSHMEM_PROBE STREQUAL "AUTO")
+    set(build_nvshmem_probe ${MGXBENCH_BUILD_TOPOLOGY_PROBES})
+else()
+    set(build_nvshmem_probe ${MGXBENCH_BUILD_NVSHMEM_PROBE})
 endif()
+if(build_nvshmem_probe)
+    set(missing_nvshmem_probe ${MGX_MISSING_MPI} ${MGX_MISSING_NVSHMEM})
+    if(missing_nvshmem_probe)
+        list(JOIN missing_nvshmem_probe ", " reason)
+        if(NOT MGXBENCH_BUILD_NVSHMEM_PROBE STREQUAL "AUTO")
+            message(FATAL_ERROR "Requested nvshmem_probe is unavailable: missing ${reason}.")
+        endif()
+        set(status_nvshmem_probe "UNAVAILABLE: missing ${reason}")
+    else()
+        set_source_files_properties(experiments/mpi_bcast_probe.c PROPERTIES LANGUAGE CUDA)
+        add_executable(nvshmem_probe experiments/mpi_bcast_probe.c)
+        target_compile_definitions(nvshmem_probe PRIVATE OMPI_SKIP_MPICXX MGX_CUDA_AWARE_PROBE MGX_NVSHMEM_PROBE)
+        target_include_directories(nvshmem_probe PRIVATE ${NVSHMEM_INCLUDE_DIR})
+        target_link_libraries(nvshmem_probe PRIVATE MPI::MPI_CXX CUDA::cudart
+            ${NVSHMEM_HOST_LIBRARY} ${NVSHMEM_DEVICE_LIBRARY})
+        set_target_properties(nvshmem_probe PROPERTIES CUDA_SEPARABLE_COMPILATION ON CUDA_RESOLVE_DEVICE_SYMBOLS ON)
+        set(status_nvshmem_probe "ENABLED")
+    endif()
+endif()
+
+if(MGXBENCH_BUILD_GEMM)
+    add_library(mgx_dependencies INTERFACE)
+    target_include_directories(mgx_dependencies INTERFACE ${NCCL_INCLUDE_DIR} ${NVSHMEM_INCLUDE_DIR})
+    target_link_libraries(mgx_dependencies INTERFACE MPI::MPI_CXX CUDA::cudart
+        ${NCCL_LIBRARY} ${NVSHMEM_HOST_LIBRARY} ${NVSHMEM_DEVICE_LIBRARY})
 
 # ============================================================
 # 1D Row-Block Matrix Multiplication
@@ -216,8 +264,6 @@ add_executable(mm_2d
 #   - mm_2d target
 #   - CUDA compilation only
 # ============================================================
-
-set(MGX_NVCC_DIAG_177_SUPPRESSED OFF)
 
 if(MGXBENCH_SUPPRESS_UNUSED_FUNCTION
    AND CMAKE_CUDA_COMPILER_ID STREQUAL "NVIDIA"
@@ -337,6 +383,8 @@ set_target_properties(mm_1d mm_2d PROPERTIES
     CUDA_RESOLVE_DEVICE_SYMBOLS ON
 )
 
+endif() # MGXBENCH_BUILD_GEMM
+
 # ============================================================
 # Configuration summary
 # ============================================================
@@ -358,16 +406,17 @@ message(STATUS "NVSHMEM Device      : ${NVSHMEM_DEVICE_LIBRARY}")
 message(STATUS "1D/2D cuBLAS support: ${MGXBENCH_USE_CUBLAS}")
 message(STATUS "NVCC suppress #177  : ${MGX_NVCC_DIAG_177_SUPPRESSED}")
 message(STATUS "Runtime default     : CUDA tiled")
+message(STATUS "Build GEMM           : ${MGXBENCH_BUILD_GEMM}")
+message(STATUS "Topology probes requested: ${MGXBENCH_BUILD_TOPOLOGY_PROBES}")
+message(STATUS "NVSHMEM probe policy     : ${MGXBENCH_BUILD_NVSHMEM_PROBE}")
+foreach(probe topology_cuda topology_mpi_host topology_mpi_cuda topology_nccl nvshmem_probe)
+    message(STATUS "  ${probe}: ${status_${probe}}")
+endforeach()
 message(STATUS "========================================")
 
 # ============================================================
 # Regression tests
 # ============================================================
-
-option(MGXBENCH_BUILD_TESTS
-    "Build GEMM and MPI regression tests"
-    OFF
-)
 
 if(MGXBENCH_BUILD_TESTS)
 
@@ -424,7 +473,7 @@ if(MGXBENCH_BUILD_TESTS)
     add_executable(test_numerical_validation tests/test_numerical_validation.cpp)
     add_test(NAME numerical_validation COMMAND test_numerical_validation)
 
-    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/2D-block-matrix/tests/test_gemm.cu")
+    if(MGXBENCH_BUILD_GEMM AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/2D-block-matrix/tests/test_gemm.cu")
         add_executable(test_gemm_2d
             2D-block-matrix/tests/test_gemm.cu
             2D-block-matrix/mulmat_kernel.cu
@@ -459,7 +508,7 @@ if(MGXBENCH_BUILD_TESTS)
             )
 
         endif()
-    else()
+    elseif(MGXBENCH_BUILD_GEMM)
         message(STATUS "Optional test_gemm_2d source is unavailable")
     endif()
 
