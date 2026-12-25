@@ -249,6 +249,7 @@ Open `results/comparison/report.html` on your computer, keeping the images in th
 | `--plot` | Generates plots for this configuration after measurement |
 | `--output` | Base directory for run history |
 | `--memory` | Memory mode (e.g. `explicit`; check installed help) |
+| `--memory-preflight {auto,strict,warn,off}` | Memory feasibility assessment policy. Default `off`. |
 | `--compute-backend` | Compute backend, e.g. `cublas` |
 | `--grid-rows`, `--grid-cols` | SUMMA process grid |
 | `--summa-bk` | SUMMA panel width (default 256) |
@@ -333,9 +334,29 @@ Compare memory modes with the same backend and grid:
               done
 ```
 
-### 4.6 Run without memory preflight
+<a id="memory-preflight"></a>
+### 4.6 Enable Memory Preflight
 
-For a measured run, `--memory-preflight off` goes directly to device initialization and allocation. The benchmark emits no `MGX_PREFLIGHT` records and applies no preventive HBM, RAM, or NVSHMEM heap limits. If an allocation fails, the run records it as a failure. Rebuild the native executables after updating MGXBench. Use `--preflight-only` with a capacity-estimating policy to inspect feasibility before a measurement.
+Omitting `--memory-preflight` has the same effect as passing `--memory-preflight off`. A measured run goes directly to device initialization and allocation. Native allocation and CUDA errors are still reported. A run with the policy `off` emits no `MGX_PREFLIGHT` records. Rebuild the native executables if the current build lacks the `memory-preflight-bypass-v1` capability.
+
+| Policy | Behavior |
+|---|---|
+| `off` | Skip preventive memory feasibility assessment. This is the default. |
+| `auto` | Apply the standard preventive capacity checks using available evidence. |
+| `strict` | Require capacity evidence and enforce the safety budget. |
+| `warn` | Report potential capacity issues while still enforcing the policy's hard limits. |
+
+To inspect feasibility before measuring, pair `--preflight-only` with `--memory-preflight auto`, `strict`, or `warn`.
+
+```bash
+python3 benchmark.py --decomposition 1d --size 4096 --ranks 4 \
+    --libraries MMM --compute-backend cublas --memory explicit \
+    --memory-preflight strict --preflight-only --output results/memory-preflight
+```
+
+`--memory-safety-margin FRACTION` sets an assessment margin in `[0, 1)`. `--max-host-memory-mib` supplies a host budget per node. `--allow-oversubscription` configures managed-memory screening. Choose an enabled policy for these settings to affect the preventive assessment. `--memory-report PATH` exports the selected policy even with preflight disabled.
+
+`benchmark.json` and `autotuning_prediction.json` record `memory_preflight_policy` and `memory_preflight_enabled`. The `memory_preflight` array in `benchmark.json` contains runtime evidence. With `off`, the array is empty and entries in measured results and predictive rankings use the memory capacity class `NOT_EVALUATED`. The benchmark CLI applies its selected policy to the native child process. A standalone invocation of a native binary uses its own runtime configuration.
 
 <a id="outputs"></a>
 ## 5. Read Results and Generate Reports
@@ -591,6 +612,8 @@ Calibration accepts validated, positive, finite median times from matching repor
 
 Save models by machine, architecture, and GPU count with `--model`, e.g. `autotuning/models/sdumont/v100/4gpus/calibration-2d-4gpu.json`. Prediction searches `autotuning/models/` recursively by default; `--auto-model` selects a file or directory.
 
+Calibration models retain their existing format. MGXBench derives the placement of C from the decomposition and communication strategy, so existing models can participate without a separate placement field.
+
 ### 9.1 Calibrate 1D
 
 ```bash
@@ -661,29 +684,35 @@ For an uncalibrated target, the report includes `prediction_interval_s` when at 
 
 ### 9.4 Predict an unseen size
 
+Use a calibration compatible with the current environment and the four-GPU allocation.
+
 ```bash
-[username ~]$ python3 benchmark.py \
-            --decomposition 1d \
-            --size 16384 \
-            --ranks 4 \
-            --libraries AUTO \
-            --compute-backend AUTO \
-            --memory AUTO \
-            --prediction-model ml \
-            --auto-model autotuning/models/calibration-1d-4gpus.json \
-            --output results/auto_prediction_ml_1d              
+python3 benchmark.py \
+    --decomposition 1d \
+    --size 32768 \
+    --ranks 4 \
+    --libraries AUTO \
+    --compute-backend AUTO \
+    --memory AUTO \
+    --prediction-model extrapolation \
+    --auto-model autotuning/models/calibration-1d-4gpus.json \
+    --output results/auto_prediction_extrapolation_1d
 ```
 
 `--libraries AUTO` must be used alone. It loads calibration data, checks the environment signature, filters compatible candidates, predicts their times, sorts them, and returns the best candidate for the selected objective. By default, it exits without running the target multiplication.
+
+Predictive `AUTO` uses the same default of `--memory-preflight off`. Select an explicit policy for memory-aware candidate screening. To request runtime capacity evidence for the selected configuration, use the policy with `--auto-validate` for a measured run or `--preflight-only` for just the assessment. [Memory capacity options](#memory)
+
+The **Unified Predictive Autotuning Candidate Space** ranks eligible candidates together across gathered (`root`), distributed and replicated outputs. Use `--output-distribution` when the application requires a particular placement of C. The ranking checks input placement, effective memory contracts and measurement protocols. If those checks report a conflict, select compatible strategies, memory modes or calibration files. The global ranking orders configurations by the requested objective and can include different output contracts. Use matching contracts for a semantically equivalent performance comparison.
 
 Each prediction writes `<output>/autotuning_prediction.json`:
 
 | Field | Meaning |
 |---|---|
-| `best` | Selected library, grid, BK, predicted seconds, and extrapolation flag |
-| `ranking` | Compatible predictions ordered by the selected objective |
+| `best` | Selected configuration, predicted seconds, extrapolation flag, and `output_distribution` |
+| `ranking` | Compatible predictions ordered by the selected objective, with `output_distribution` on each row |
 | `prediction_model` | Prediction method actually used |
-| `speedup_vs_MPI_predicted` | Predicted MMM time / best time, using the best candidate's grid and BK; null if that baseline is absent |
+| `speedup_vs_MPI_predicted` | Predicted MMM time divided by the best time, when the ranking includes an MMM baseline with the same calibration, grid, BK, output distribution, and memory contract |
 | `status`, `measured` | `PREDICTED`, `false` |
 | `architecture_id` | Matched calibration/environment signature identifier |
 
@@ -699,7 +728,7 @@ Evaluate:
 - Selection regret (%) = `100 × (T_selected - T_best) / T_best`, using measured times.
 - Energy savings (%) = `100 × (1 - E_selected / E_baseline)`.
 
-Measuring the target problem size is optional and can be performed using `--auto-validate` within the corresponding resource allocation. The `--auto-feedback` option incorporates the measured results into the predictive model. Therefore, prediction accuracy experiments should use a copy of the model obtained before feedback is applied. Hardware topology, executable version, memory mode, and matrix C distribution metadata constrain the selection of eligible configurations.
+For a prediction accuracy experiment, save a copy of the model before any `--auto-feedback` run. Keep the calibration signature, prevalidation prediction, and measured report together to identify the hardware, binary, execution settings, and placement of C.
 
 ### 9.6 Recover and troubleshoot
 
@@ -788,7 +817,7 @@ Inspect `results/auto-constrained/autotuning_prediction.json` for the selected c
 <a id="memory"></a>
 ## 11. Apply Memory Capacity Constraints
 
-`--max-hbm-occupancy`, `--hbm-safety-margin`, and `--gpu-memory-mib` apply the most restrictive HBM budget. `--max-host-memory-mib` limits estimated host memory use per node. Estimates cover fixed buffers, panels, managed memory, the NVSHMEM symmetric heap, and host buffers. `--allow-oversubscription` requires a known HBM capacity, a host-memory budget, and fixed allocations that fit on the GPU. Verify the job's available RAM and managed-memory migration support before running an oversubscription case.
+The examples in this section opt in to Memory Preflight. `--max-hbm-occupancy`, `--hbm-safety-margin`, and `--gpu-memory-mib` apply the most restrictive HBM budget. `--max-host-memory-mib` limits estimated host memory use per node. Estimates cover fixed buffers, panels, managed memory, the NVSHMEM symmetric heap, and host buffers. `--allow-oversubscription` requires a known HBM capacity, a host-memory budget, and fixed allocations that fit on the GPU. Verify the job's available RAM and managed-memory migration support before running an oversubscription case.
 
 | Option | Purpose |
 |---|---|
@@ -815,6 +844,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
               --gpus-per-node-options 4 \
               --auto-model models/ \
               --objective time \
+              --memory-preflight auto \
               --gpu-memory-mib 32768 \
               --max-host-memory-mib 262144 \
               --output results/auto-memory-sdumont
@@ -835,6 +865,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
               --gpus-per-node-options 4 \
               --auto-model models/ \
               --objective gpu-seconds \
+              --memory-preflight auto \
               --gpu-memory-mib 114440 \
               --max-host-memory-mib 524288 \
               --output results/auto-memory-jupiter
@@ -855,6 +886,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
               --gpus-per-node-options 4 \
               --auto-model models/ \
               --objective time \
+              --memory-preflight auto \
               --gpu-memory-mib 114440 \
               --max-host-memory-mib 524288 \
               --allow-oversubscription \
@@ -981,6 +1013,7 @@ Select a configuration for N=65536, minimizing GPU energy under memory, resource
               --topology-metrics models/topology-metrics.json \
               --energy-metrics models/energy-metrics.json \
               --objective energy \
+              --memory-preflight auto \
               --gpu-memory-mib 114440 \
               --max-host-memory-mib 524288 \
               --max-gpus 16 \
@@ -1043,4 +1076,4 @@ python3 benchmark.py --decomposition 2d --size 1024 --ranks 4 \
   --warmup 1 --repeats 3 --validation-mode index --output results/index-validation
 ```
 
-Use `--validation-mode seeded --validation-seed 42` for the separate reproducible seeded protocol. The historical default is `constant` and does not need additional arguments. The autotuner may require `--output-distribution root`, `distributed`, or `replicated`, plus a concrete decomposition or memory selection when the candidate set contains incompatible contracts. For a prospective evaluation, generate `autotuning.evaluation freeze` from calibration evidence before running the target, then use `score` against independent source reports.
+Use `--validation-mode seeded --validation-seed 42` for the separate reproducible seeded protocol. The historical default is `constant` and does not need additional arguments. For a prospective evaluation, generate `autotuning.evaluation freeze` from calibration evidence before running the target, then use `score` against independent source reports.

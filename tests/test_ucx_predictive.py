@@ -114,8 +114,10 @@ def test_ranking_selects_joint_candidate_and_honors_fixed_and_omitted_axes(tmp_p
         ranked, _ = rank_models(tmp_path, args(tmp_path, ucx_tls=None, ucx_rndv_rails=2))
         assert [row['ucx'] for row in ranked] == [JOINT, RAILS]
 
-        with pytest.raises(ValueError, match='different output placements'):
-            rank_models(tmp_path, args(tmp_path, libraries=['CCC', 'NNN']))
+        ranked, _ = rank_models(tmp_path, args(tmp_path, libraries=['CCC', 'NNN']))
+        assert [(row['library'], row['output_distribution']) for row in ranked] == [
+            ('CCC', 'root'), ('NNN', 'replicated'), ('CCC', 'root'), ('CCC', 'root'), ('CCC', 'root'),
+        ]
         ranked, _ = rank_models(tmp_path, args(tmp_path, libraries=['CCC', 'NNN'], output_distribution='root'))
         assert all(row['library'] == 'CCC' and row['output_distribution'] == 'root' for row in ranked)
 

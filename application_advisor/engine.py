@@ -106,6 +106,7 @@ def _gemm(d, platform, source, topology, energy):
                     gpu_power_w=o.assumed_gpu_power_w, energy_metrics=energy, topology_metrics=topology,
                     max_gpus=r.max_gpus, max_nodes=r.max_nodes, gpu_memory_mib=r.hbm_budget_mib,
                     max_host_memory_mib=r.host_budget_mib, hbm_safety_margin=100 * r.memory_margin,
+                    memory_preflight="auto",
                 )
                 report = predict(request)
                 reports.append(report)

@@ -4,6 +4,20 @@
 
 No diretório raiz, verificar `shasum -a 256 -c docs/scientific_integrity/original_results.sha256` (macOS) ou `sha256sum -c docs/scientific_integrity/original_results.sha256` (Linux). A lista cobre o inventário anterior ao trabalho. Os registros derivados ficam em `experiments/scientific_integrity_validation/` e não alteram as planilhas originais.
 
+## Unified Predictive Autotuning Candidate Space
+
+Para reproduzir um ranking, guarde o comando completo, o arquivo de calibração com seu SHA-256 e `autotuning_prediction.json`. Registre o ambiente, a alocação, o tamanho de matriz, o modelo preditivo e o objetivo. Quando a execução especificar `--output-distribution`, guarde também o valor do filtro. Compare `ranking` e `best` e verifique `output_distribution` em cada candidato.
+
+O exemplo de extrapolação 1D em quatro GPUs está no guia. Para medir o candidato selecionado, acrescente `--auto-validate` dentro de uma alocação compatível e guarde `prevalidation_prediction.json` junto com o resultado medido e o job ID. Para calcular acurácia e regret com referência independente, use o protocolo `autotuning.evaluation freeze` e `score`. [Guia de calibração e predição](../../GUIDE.md#autotuning) · [Avaliação independente](MODEL_ENERGY_SCALABILITY.md#nc06--avaliação-independente)
+
+## Memory Preflight
+
+Registre a política efetiva de Memory Preflight com o comando e os relatórios. Na CLI atual, a omissão de `--memory-preflight` equivale a `--memory-preflight off`. Para reproduzir uma campanha anterior, identifique a política pela versão e pelos artefatos originais e especifique-a ao repetir a campanha. Para comparar a omissão com `off` no autotuning, use a mesma calibração e alocação e compare a política, o conjunto elegível, o ranking e o candidato escolhido. Ao medir o candidato, compare os resultados de validação e registre a variabilidade dos tempos. [Políticas e exemplos](../../GUIDE.md#memory-preflight)
+
+O job `11800001` compara esses cenários em quatro GPUs. [Validação do padrão de Memory Preflight no SDumont](SDUMONT_DEFAULT_PREFLIGHT_VALIDATION.md)
+
+O job `11799993` registra a previsão 1D e a validação FP64 do vencedor para N = 32768. [Validação do ranking preditivo no SDumont](SDUMONT_UNIFIED_AUTOTUNING_VALIDATION.md)
+
 ## Pacotes
 
 ```bash

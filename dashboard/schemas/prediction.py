@@ -42,7 +42,7 @@ class PredictionRequest(BaseModel):
     max_hbm_occupancy: float | None = Field(default=None, gt=0, le=100)
     hbm_safety_margin: float = Field(default=0, ge=0, lt=100)
     max_host_memory_mib: PositiveInt | None = None
-    memory_preflight: Literal["auto", "strict", "warn", "off"] = "auto"
+    memory_preflight: Literal["auto", "strict", "warn", "off"] = "off"
     allow_oversubscription: bool = False
     ucx_tls: str | None = None
     ucx_rndv_rails: PositiveInt | Literal["AUTO"] | None = None

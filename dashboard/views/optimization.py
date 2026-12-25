@@ -94,7 +94,8 @@ def prediction_form(platform, key_prefix="prediction"):
             a, b, c = st.columns(3)
             nodes = a.text_input("Node candidates", help="Comma-separated counts. Blank uses available calibrations.")
             per_node = b.text_input("GPU-per-node candidates", help="Comma-separated counts.")
-            placement = c.selectbox("Output placement", (None, "root", "distributed", "replicated"))
+            placement = c.selectbox("Output placement filter", (None, "root", "distributed", "replicated"),
+                                    format_func=lambda value: value or "Any")
             a, b, c = st.columns(3)
             max_gpus = a.number_input("Maximum GPUs", min_value=1, value=None)
             max_nodes = b.number_input("Maximum nodes", min_value=1, value=None)
@@ -106,7 +107,7 @@ def prediction_form(platform, key_prefix="prediction"):
             a, b, c = st.columns(3)
             deadline = a.number_input("Deadline (s)", min_value=0.0, value=None)
             deadline_policy = b.selectbox("Deadline policy", ("point", "upper-bound"))
-            preflight = c.selectbox("Memory preflight policy", ("auto", "strict", "warn", "off"))
+            preflight = c.selectbox("Memory preflight policy", ("off", "auto", "strict", "warn"))
             a, b, c = st.columns(3)
             gpu_memory = a.number_input("GPU memory limit (MiB)", min_value=1, value=None)
             host_memory = b.number_input("Host memory limit per node (MiB)", min_value=1, value=None)
@@ -153,6 +154,7 @@ def _candidate_table(rows):
         "Nodes": item.nodes,
         "Compute": item.compute_backend,
         "Memory": item.memory,
+        "Output placement": item.output_distribution,
         "Grid": f"{item.grid_rows} × {item.grid_cols}" if item.grid_rows else None,
         "Panel": item.summa_bk,
         "Time (s)": item.predicted_s,
@@ -162,7 +164,7 @@ def _candidate_table(rows):
         "Mean power (W/GPU)": item.mean_gpu_power_w,
         "Energy input source": ("Operator-provided power assumption"
                                 if item.energy_source == "cli:--gpu-power-w" else item.energy_source),
-        "HBM estimate (GiB)": item.memory_preflight_estimate["estimated_peak_memory_bytes"] / 1024**3,
+        "HBM estimate (GiB)": item.estimated_peak_memory_gib,
         "Preflight class": item.memory_preflight_estimate["memory_capacity_class"],
         "Preflight decision": item.memory_preflight_estimate["decision"].upper(),
         "Model": item.prediction_model,
@@ -193,8 +195,11 @@ def render_prediction(report, key_prefix="prediction"):
             st.caption(f"Deadline accepted using the {report.request.deadline_policy} forecast "
                        f"of {_number(best.deadline_forecast_s, 's')}.")
         evidence = best.memory_preflight_estimate
-        st.write(f"Memory · {evidence['memory_capacity_class']} / {evidence['decision'].upper()} · "
-                 f"{_number(evidence['estimated_peak_memory_bytes'] / 1024**3, 'GiB peak/GPU')}")
+        if evidence["decision"] == "not_evaluated":
+            st.write("Memory preflight is off.")
+        else:
+            st.write(f"Memory · {evidence['memory_capacity_class']} / {evidence['decision'].upper()} · "
+                     f"{_number(best.estimated_peak_memory_gib, 'GiB peak/GPU')}")
         if best.prediction_interval_s:
             interval = best.prediction_interval_s
             st.caption(f"Empirical prediction interval · {_number(interval['lower'], 's')} to "
@@ -204,6 +209,9 @@ def render_prediction(report, key_prefix="prediction"):
         st.caption(f"Calibration source · {_source_label(best.calibration_file)} · "
                    f"{best.calibration_provenance} · {best.calibration_signature_id}")
         st.subheader("Candidate ranking")
+        if len({row.output_distribution for row in report.ranking}) > 1:
+            st.caption("The global ranking spans different output contracts. "
+                       "A performance ranking alone cannot establish semantic equivalence.")
         table = _candidate_table(report.ranking)
         st.dataframe(table, hide_index=True)
         compared = st.multiselect("Compare ranked candidates", table["Rank"].tolist(),

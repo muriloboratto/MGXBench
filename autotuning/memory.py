@@ -333,6 +333,20 @@ class MemoryEstimate:
                       self.symmetric_heap_reserved_bytes_per_gpu or 0))
 
 
+def add_preflight_policy(parser):
+    parser.add_argument('--memory-preflight', choices=('auto', 'strict', 'warn', 'off'), default='off',
+                        help='Memory feasibility assessment policy. Default: off.')
+
+
+def preflight_policy(args):
+    return getattr(args, 'memory_preflight', None) or 'off'
+
+
+def preflight_metadata(args):
+    policy = preflight_policy(args)
+    return {'memory_preflight_policy': policy, 'memory_preflight_enabled': policy != 'off'}
+
+
 def add_memory_options(parser):
     parser.add_argument('--allow-oversubscription', action='store_true',
                         help='Allow CUDA managed allocations above the per-GPU HBM budget')

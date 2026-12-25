@@ -18,7 +18,10 @@ class ConfigurationLayout(unittest.TestCase):
 
     def test_campaign_and_benchmark_plot_subprocess_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root=Path(tmp);build=root/'build';build.mkdir();(build/'mm_1d').touch()
+            root=Path(tmp);build=root/'build';build.mkdir()
+            binary = build / 'mm_1d'
+            binary.write_text('#!/bin/sh\necho memory-preflight-v1 memory-preflight-bypass-v1\n')
+            binary.chmod(0o755)
             launcher=root/'launcher.py'
             launcher.write_bytes((ROOT / 'tests/benchmark_launcher.py').read_bytes())
             command=[sys.executable,str(ROOT/'configuration/run_campaign.py'),'--decompositions','1d','--sizes','16','--ranks','1','--warmup','0','--repeats','2','--libraries','MMM','NNN','--launcher',sys.executable,'--launcher-args',str(launcher),'--build-dir',str(build),'--output',str(root/'out'),'--plot']

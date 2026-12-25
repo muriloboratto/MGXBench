@@ -69,7 +69,8 @@ def test_legacy_failures_preserve_original_error(output, category):
     assert classify_failure(RuntimeError(output), output) == (category, None, output)
 
 
-def test_preflight_off_requires_native_support_for_bypassing_preflight(tmp_path):
+@pytest.mark.parametrize('policy', [[], ['--memory-preflight', 'off']])
+def test_preflight_off_requires_native_support_for_bypassing_preflight(tmp_path, policy):
     driver = tmp_path / 'mm_1d'
     driver.write_text('#!/bin/sh\n[ "$1" = --mgx-capabilities ] && echo memory-preflight-v1 memory-preflight-off-v1\n')
     driver.chmod(0o700)
@@ -78,7 +79,7 @@ def test_preflight_off_requires_native_support_for_bypassing_preflight(tmp_path)
     process = subprocess.run(
         [sys.executable, str(root / 'benchmark.py'), '--decomposition', '1d',
          '--size', '64', '--ranks', '1', '--libraries', 'MMM',
-         '--memory-preflight', 'off', '--build-dir', str(tmp_path), '--output', str(output)],
+         *policy, '--build-dir', str(tmp_path), '--output', str(output)],
         capture_output=True, text=True,
     )
     assert process.returncode == 2
@@ -86,7 +87,23 @@ def test_preflight_off_requires_native_support_for_bypassing_preflight(tmp_path)
     assert not output.exists()
 
 
-def test_preflight_only_reports_skip_without_creating_measurements(tmp_path):
+@pytest.mark.parametrize('policy', [[], ['--memory-preflight', 'off']])
+def test_preflight_only_requires_an_enabled_policy(tmp_path, policy):
+    root = Path(__file__).resolve().parents[1]
+    output = tmp_path / 'results'
+    process = subprocess.run(
+        [sys.executable, str(root / 'benchmark.py'), '--decomposition', '1d',
+         '--size', '64', '--ranks', '1', '--libraries', 'MMM', '--preflight-only',
+         *policy, '--output', str(output)],
+        capture_output=True, text=True,
+    )
+    assert process.returncode == 2
+    assert '--preflight-only requires' in process.stderr and '--memory-preflight' in process.stderr
+    assert not output.exists()
+
+
+@pytest.mark.parametrize('policy', ['auto', 'strict', 'warn'])
+def test_preflight_only_reports_skip_without_creating_measurements(tmp_path, policy):
     build = tmp_path / 'build'
     build.mkdir()
     driver = build / 'mm_1d'
@@ -96,6 +113,7 @@ def test_preflight_only_reports_skip_without_creating_measurements(tmp_path):
     launcher.write_text(
         "import os, sys\n"
         "assert os.environ['MGXBENCH_PREFLIGHT_ONLY'] == '1'\n"
+        f"assert os.environ['MGXBENCH_MEMORY_PREFLIGHT'] == {policy!r}\n"
         "print('MGX_PREFLIGHT {\"scope\":\"global\",\"decision\":\"skip\","
         "\"memory_capacity_class\":\"INFEASIBLE\"}')\n"
         "print('MGX_FAILURE {\"failure_category\":\"SKIPPED_MEMORY_CAPACITY\","
@@ -107,12 +125,15 @@ def test_preflight_only_reports_skip_without_creating_measurements(tmp_path):
     root = Path(__file__).resolve().parents[1]
     command = [sys.executable, str(root / 'benchmark.py'), '--decomposition', '1d',
                '--size', '65536', '--ranks', '1', '--libraries', 'MMM', '--preflight-only',
+               '--memory-preflight', policy,
                '--launcher', sys.executable, '--launcher-args', str(launcher), '--build-dir',
                str(build), '--output', str(output), '--memory-report', str(export)]
     process = subprocess.run(command, capture_output=True, text=True)
     assert process.returncode == 0, process.stderr
     report, = output.glob('runs/*/benchmark.json')
     data = json.loads(report.read_text())
+    assert data['memory_preflight_policy'] == policy
+    assert data['memory_preflight_enabled'] is True
     assert data['results'] == data['failures'] == []
     assert data['skipped'][0]['failure_category'] == 'SKIPPED_MEMORY_CAPACITY'
     assert data['skipped'][0]['memory_capacity_class'] == 'INFEASIBLE'
@@ -124,7 +145,7 @@ def test_local_gemm_reports_effective_memory_and_has_no_backend_speedup(tmp_path
     build = tmp_path / 'build'
     build.mkdir()
     driver = build / 'mm_2d'
-    driver.write_text('#!/bin/sh\necho memory-preflight-v1 local-gemm-v1\n')
+    driver.write_text('#!/bin/sh\necho memory-preflight-v1 memory-preflight-bypass-v1 local-gemm-v1\n')
     driver.chmod(0o700)
     launcher = tmp_path / 'launcher.py'
     launcher.write_text(

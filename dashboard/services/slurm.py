@@ -194,11 +194,8 @@ def benchmark_command(request: JobRequest, experiment_id: str) -> list[str]:
         command.extend(("--grid-rows", str(rows), "--grid-cols", str(cols)))
         if request.summa_bk is not None:
             command.extend(("--summa-bk", str(request.summa_bk)))
-    preflight = request.memory_preflight
-    if preflight is None and request.max_host_memory_mib is not None:
-        preflight = "auto"
-    if preflight is not None:
-        command.extend(("--memory-preflight", preflight))
+    if request.memory_preflight is not None:
+        command.extend(("--memory-preflight", request.memory_preflight))
     if request.memory_safety_margin is not None:
         command.extend(("--memory-safety-margin", str(request.memory_safety_margin)))
     if request.max_host_memory_mib is not None:

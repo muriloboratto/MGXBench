@@ -117,6 +117,7 @@ class JointPredictionTest(unittest.TestCase):
                 self.assertEqual((fastest['ranks'], fastest['compute_backend']), (4, 'cublas'))
                 args.objective = 'gpu-seconds'
                 self.assertEqual(rank_models(root, args)[0][0]['ranks'], 1)
+                args.memory_preflight = 'auto'
                 args.gpu_memory_mib = 1
                 with self.assertRaisesRegex(ValueError, 'No compatible'):
                     rank_models(root, args)
@@ -133,7 +134,8 @@ class JointPredictionTest(unittest.TestCase):
         with TemporaryDirectory() as name:
             root = Path(name)
             binary = root / 'mm_2d'
-            binary.write_bytes(b'test binary')
+            binary.write_text('#!/bin/sh\necho memory-preflight-v1 memory-preflight-bypass-v1\n')
+            binary.chmod(0o755)
             smi = root / 'nvidia-smi'
             smi.write_text("#!/bin/sh\ncase \"$1\" in\n"
                            "  --query-gpu=name,driver_version) echo 'V100, 560' ;;\n"

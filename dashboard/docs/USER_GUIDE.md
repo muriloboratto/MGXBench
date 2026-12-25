@@ -22,6 +22,10 @@ On **Scalability Analysis**, use a matched one-GPU baseline for comparable speed
 4. Review exclusions, the selected candidate, complete candidate table, memory status and source calibration. Download the report, copy the equivalent CLI or save the configuration.
 5. Use **Prediction Validation** with independent measured evidence that matches the forecast's workload and measurement protocol.
 
+Under advanced search, leave **Output placement filter** set to **Any** to consider all eligible placements of C. Set a placement when the application requires one. The candidate table shows the placement for each configuration, and a global ranking may span different output contracts.
+
+**Memory preflight policy** defaults to **off** in predictive search. Choose `auto`, `strict`, or `warn` to include preventive feasibility in candidate selection. The **Memory Capacity** page provides a separate, on-demand estimate.
+
 If the platform lacks compatible calibration, generate a model within the target allocation with `python -m autotuning.predictive calibrate`. Consult the CLI's `--help` and the repository's MGXBench guide for site and protocol requirements. The SDumont legacy calibration supports offline replay with limited provenance.
 
 ## Review and monitor a job

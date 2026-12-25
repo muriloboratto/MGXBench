@@ -11,7 +11,7 @@ O workload de referência é GEMM, C = AB, matrizes quadradas FP64. Contabiliza�
 | 1D | SSS | Distribuída |
 | 2D | Todas | Distribuída |
 
-A comparação exige a mesma operação, precisão, região e semântica da temporização, distribuição de entrada/saída, memória efetiva e ambiente experimental compatível. O caminho local de uma GPU constitui um contrato distinto. Warmups, repetições, loops internos e estatística são parâmetros de protocolo e devem constar nos artefatos. Os resultados históricos conservam sua estatística original. Speedup em relação a MMM precisa indicar o baseline. Strong scaling usa o mesmo problema, estratégia e contrato, com speedup T(1)/T(p) e eficiência T(1)/(p T(p)).
+A comparação de desempenho semanticamente equivalente exige a mesma operação, precisão, região e semântica da temporização, distribuição de entrada/saída, memória efetiva e ambiente experimental compatível. O caminho local de uma GPU constitui um contrato distinto. Warmups, repetições, loops internos e estatística são parâmetros de protocolo e devem constar nos artefatos. Os resultados históricos conservam sua estatística original. Speedup em relação a MMM precisa indicar o baseline. Strong scaling usa o mesmo problema, estratégia e contrato, com speedup T(1)/T(p) e eficiência T(1)/(p T(p)).
 
 A campanha funcional usa warmup externo 1, três repetições, um loop interno, cuBLAS, explicit, FP64. Essa campanha tem identificação e evidências próprias e não substitui resultados históricos.
 
@@ -23,11 +23,17 @@ O agrupamento usa as identidades de campanha, execução, ambiente e alocação 
 
 Somente medições validadas com tempo finito e positivo recebem razões e ranks. Os rankings global e semântico ordenam tempos crescentes e desempates pelo código do backend. O ranking semântico reinicia em cada classe. Classes com um candidato são identificadas pelo tamanho da classe. A indisponibilidade da referência afeta as razões relativas, enquanto os tempos válidos e seus rankings permanecem disponíveis. Os diagnósticos de falha e de compatibilidade acompanham os resultados.
 
-Os relatórios da campanha de speedup de 24/12/2026 usam GRS e SES. A CLI atual destaca a estratégia validada com menor tempo médio e registra em `speedup_vs_MMM` a razão descritiva contra o MMM distribuído e validado na mesma execução, inclusive entre classes distintas. O campo `speedup_vs_MMM_scope` identifica essa razão com o valor `same-run`. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU. O autotuner aplica seus filtros de entrada, saída e memória e os critérios do objetivo selecionado.
+Os relatórios da campanha de speedup de 24/12/2026 usam GRS e SES. A CLI atual destaca a estratégia validada com menor tempo médio e registra em `speedup_vs_MMM` a razão descritiva contra o MMM distribuído e validado na mesma execução, inclusive entre classes distintas. O campo `speedup_vs_MMM_scope` identifica essa razão com o valor `same-run`. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU.
+
+## Unified Predictive Autotuning Candidate Space
+
+O autotuner ordena os candidatos calibrados elegíveis pelo objetivo solicitado. Distribuições diferentes de C podem participar do mesmo ranking. Cada previsão registra `output_distribution`, e a CLI aplica esse filtro somente quando recebe `--output-distribution`. A classificação de desempenho semanticamente equivalente continua a usar `configuration.protocol.comparison_key`, incluindo a distribuição final de C.
 
 ## Proveniência e validação
 
 MEASURED requer evidência de execução compatível. PREDICTED identifica predição. EXTRAPOLATED identifica predição fora do domínio de calibração. SYNTHETIC requer evidência de origem sintética. UNVERIFIED indica ausência de sustentação suficiente. UNAVAILABLE indica dado indisponível. O status de verificação registra separadamente a qualidade da evidência e lacunas de metadados. Uma correspondência de tempo por si só não prova ambiente, versão ou semântica.
+
+Na CLI, o Memory Preflight é opcional e a política padrão é `off` para medições e predições. Registre a política com a execução. Um candidato com política `off` permanece sem avaliação preventiva. Com a política ativada, a estimativa preditiva de capacidade e a avaliação nativa na alocação fornecem evidências distintas. Uma multiplicação concluída ou uma falha de alocação é evidência da execução correspondente.
 
 As medições são preservadas byte a byte. As extensões de validação não constante são explicitamente identificadas para reprodução. A validação probabilística, quando utilizada, tem seu próprio contrato e nível de confiança. O custo de verificação é registrado separadamente da multiplicação conforme a temporização instrumentada.
 

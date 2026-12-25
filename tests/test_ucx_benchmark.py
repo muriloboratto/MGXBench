@@ -12,7 +12,9 @@ from autotuning import predictive, ucx
 def arguments(tmp_path):
     build = tmp_path / 'build'
     build.mkdir()
-    (build / 'mm_1d').touch()
+    binary = build / 'mm_1d'
+    binary.write_text('#!/bin/sh\necho memory-preflight-v1 memory-preflight-bypass-v1\n')
+    binary.chmod(0o755)
     return [
         'benchmark.py', '--decomposition', '1d', '--size', '64', '--ranks', '2',
         '--build-dir', str(build), '--output', str(tmp_path / 'results'),

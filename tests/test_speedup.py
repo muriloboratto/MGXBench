@@ -23,7 +23,7 @@ def run_benchmark(tmp_path, monkeypatch):
     output = tmp_path / 'results'
     monkeypatch.setattr(benchmark, 'collect_environment', lambda *args: {'id': 'fixture'})
 
-    def run(decomposition, libraries, extra=(), fail=None):
+    def run(decomposition, libraries, extra=(), fail=None, expected_policy=None):
         calls = []
         argv = [
             'benchmark.py', '--decomposition', decomposition, '--size', '4096', '--ranks', '4',
@@ -35,6 +35,8 @@ def run_benchmark(tmp_path, monkeypatch):
         def launch(command, *, timeout, env):
             library = command[command.index('--memory') - 1]
             calls.append(library)
+            if expected_policy is not None:
+                assert env['MGXBENCH_MEMORY_PREFLIGHT'] == expected_policy
             if library == fail:
                 assert env['MGXBENCH_MEMORY_PREFLIGHT'] == 'off'
                 error = ('MGX_FAILURE category=NVSHMEM_HEAP_ALLOCATION_FAILURE phase=MEMORY_ALLOCATION '
@@ -109,13 +111,16 @@ def test_removed_speedup_options_are_rejected(run_benchmark, capsys, option, val
     assert 'unrecognized arguments: ' + option in capsys.readouterr().err
 
 
-def test_allocation_failure_with_preflight_off_is_a_failure_and_cannot_win(run_benchmark, capsys):
+@pytest.mark.parametrize('policy', [[], ['--memory-preflight', 'off']])
+def test_allocation_failure_with_preflight_off_is_a_failure_and_cannot_win(run_benchmark, capsys, policy):
     exit_code, dest, report, calls = run_benchmark(
-        '1d', ['WWW', 'NNN'], ['--memory-preflight', 'off'], fail='WWW',
+        '1d', ['WWW', 'NNN'], policy, fail='WWW',
     )
     assert exit_code == 2
     assert calls == ['WWW', 'NNN']
     assert report['skipped'] == report['memory_preflight'] == report['offline_memory_estimates'] == []
+    assert report['command_args']['memory_preflight'] == report['memory_preflight_policy'] == 'off'
+    assert report['memory_preflight_enabled'] is False
     failure, = report['failures']
     assert failure['library'] == 'WWW'
     assert failure['failure_category'] == 'NVSHMEM_HEAP_ALLOCATION_FAILURE'
@@ -123,6 +128,28 @@ def test_allocation_failure_with_preflight_off_is_a_failure_and_cannot_win(run_b
     assert 'Fastest result: NNN' in terminal
     assert 'Failed: 1 | Skipped: 0' in terminal
     assert (dest / 'outcomes.csv').is_file()
+
+
+@pytest.mark.parametrize('policy', [[], ['--memory-preflight', 'off']])
+def test_preflight_controls_do_not_activate_capacity_assessment(run_benchmark, tmp_path, monkeypatch, policy):
+    def unexpected_estimate(*args, **kwargs):
+        pytest.fail('rank memory estimates must not run with preflight off')
+
+    monkeypatch.setattr('autotuning.memory.estimate_rank_memory', unexpected_estimate)
+    export = tmp_path / 'capacity.json'
+    extra = [*policy, '--max-host-memory-mib', '1', '--memory-safety-margin', '0.25',
+             '--memory-report', str(export)]
+    exit_code, dest, report, calls = run_benchmark('1d', ['MMM'], extra, expected_policy='off')
+    assert exit_code == 0 and calls == ['MMM']
+    assert report['memory_preflight'] == report['offline_memory_estimates'] == []
+    assert report['memory_preflight_policy'] == 'off' and report['memory_preflight_enabled'] is False
+    result, = report['results']
+    assert result['memory_capacity_class'] == 'NOT_EVALUATED'
+    exported = json.loads(export.read_text())
+    assert exported['configuration']['memory_preflight'] == 'off'
+    assert exported['memory_preflight_policy'] == 'off' and exported['memory_preflight_enabled'] is False
+    assert exported['preflight'] == exported['offline_estimates'] == []
+    assert not (dest / 'memory-report.csv').exists()
 
 
 def test_summary_when_no_strategy_finishes(run_benchmark, capsys):

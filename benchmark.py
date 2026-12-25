@@ -49,6 +49,8 @@ def run_metadata(args, memory_effective, timeout, reports, output, record=None):
     aggregate = next((report for report in reversed(reports) if report.get('scope') == 'global'), {})
     metadata = dict.fromkeys(EXTENDED_COLUMNS)
     metadata.update({field: aggregate.get(field) for field in MEMORY_FIELDS})
+    if args.memory_preflight == 'off':
+        metadata['memory_capacity_class'] = 'NOT_EVALUATED'
     mpi_lines = re.findall(r'\bMGX_MPI ([^\r\n]+)', output)
     mpi_records = dict(re.findall(r'(mpi_[a-z_]+)=([01])\b', mpi_lines[-1])) if mpi_lines else {}
     mpi_records.update(aggregate)
@@ -222,7 +224,7 @@ def build_command(args, exe, lib, *, verify_ucx=False):
 
 
 def main():
-    from autotuning.memory import estimate_rank_memory, evaluate_preflight
+    from autotuning.memory import add_preflight_policy, estimate_rank_memory, evaluate_preflight, preflight_metadata
     from autotuning.predictive import PREDICTION_MODELS, add_search_options, current_slots, normalize_auto
     from autotuning.ucx import (
         UCX_ENV_KEYS, UCX_LIBRARIES, add_ucx_options, automatic, discover_ucx, observed_ucx,
@@ -250,8 +252,7 @@ def main():
     ap.add_argument('--timeout-policy', choices=['fixed','adaptive'], default='fixed')
     ap.add_argument('--timeout-factor', type=float, default=3.0)
     ap.add_argument('--max-timeout', type=int, default=3600)
-    ap.add_argument('--memory-preflight', choices=['auto','strict','warn','off'], default=None,
-                    help='Memory capacity policy (default: auto). Off runs directly without memory preflight.')
+    add_preflight_policy(ap)
     ap.add_argument('--memory-safety-margin', type=float, default=None, metavar='FRACTION')
     ap.add_argument('--preflight-only', action='store_true')
     ap.add_argument('--memory-report', type=pathlib.Path)
@@ -292,13 +293,10 @@ def main():
     if args.hbm_safety_margin and args.memory_safety_margin is not None:
         ap.error('specify only one memory safety margin')
     if args.preflight_only and args.memory_preflight == 'off':
-        ap.error('--preflight-only requires memory preflight')
+        ap.error('--preflight-only requires --memory-preflight auto, strict, or warn')
     if args.max_host_memory_mib is not None and args.max_host_memory_mib <= 0:
         ap.error('--max-host-memory-mib must be positive')
-    args.memory_preflight_explicit = args.memory_preflight is not None
-    native_preflight_explicit = (args.memory_preflight_explicit or args.memory_safety_margin is not None
-                                 or args.allow_oversubscription or args.preflight_only or args.memory_report is not None)
-    args.memory_preflight = args.memory_preflight or 'auto'
+    preflight_config = preflight_metadata(args)
     prediction_requested = args.prediction_model is not None
     args.prediction_model = args.prediction_model or 'extrapolation'
     # Preserve the existing internal predictive API contract.
@@ -318,7 +316,6 @@ def main():
         args.gpu_memory_mib, args.max_hbm_occupancy, args.deadline,
         args.max_gpus, args.max_nodes, args.gpu_power_w, args.topology_metrics, args.energy_metrics,
     ))
-    legacy_host_limit = args.max_host_memory_mib is not None and not native_preflight_explicit
     if (args.libraries == ['AUTO'] or automatic(ucx_config) or 'auto' in (args.decomposition, args.compute_backend, args.memory)
             or prediction_requested or args.auto_model or args.auto_validate
             or args.rank_options or args.objective != 'time' or args.node_options
@@ -326,7 +323,7 @@ def main():
             or getattr(args, 'pareto_policy', 'fastest') != 'fastest'
             or getattr(args, 'offline_profile', False)
             or getattr(args, 'hbm_safety_margin', 0) != 0
-            or legacy_host_limit or limits_requested):
+            or limits_requested):
         if args.validation_mode != 'constant':
             ap.error('nonconstant validation requires fixed benchmark configurations distinct from calibrated AUTO protocols')
         if args.ucx_baseline:
@@ -373,26 +370,24 @@ def main():
             ap.error(str(exc))
         ucx_metadata = {'request': ucx_config, 'baseline': bool(args.ucx_baseline),
                         'discovery': ucx_discovery, 'libraries': {}}
-    native_preflight_explicit = native_preflight_explicit or args.max_host_memory_mib is not None
     nv_local_unified = args.memory == 'unified' and os.getenv('MGXBENCH_UNIFIED_NVSHMEM_LOCAL') in ('1', 'yes', 'on', 'true')
-    if native_preflight_explicit or use_fast_path or args.phase_timings or nv_local_unified or args.validation_mode != 'constant':
-        try:
-            capabilities = subprocess.run([str(exe), '--mgx-capabilities'], capture_output=True,
-                                          text=True, timeout=5, check=True)
-        except (OSError, subprocess.SubprocessError):
-            ap.error('rebuild the native executable for the requested runtime options')
-        if args.memory_preflight == 'off' and 'memory-preflight-bypass-v1' not in capabilities.stdout.split():
-            ap.error('rebuild the native executable for --memory-preflight off to bypass native preflight')
-        if args.validation_mode != 'constant' and 'nonconstant-validation-v1' not in capabilities.stdout.split():
-            ap.error('rebuild the native executable for nonconstant validation')
-        if native_preflight_explicit and 'memory-preflight-v1' not in capabilities.stdout.split():
-            ap.error('rebuild both native executables for memory preflight options')
-        if use_fast_path and 'local-gemm-v1' not in capabilities.stdout.split():
-            ap.error('rebuild the native executable for the single GPU fast path')
-        if args.phase_timings and 'phase-timings-v1' not in capabilities.stdout.split():
-            ap.error('rebuild the native executable for phase timing')
-        if nv_local_unified and 'unified-nvshmem-local-v1' not in capabilities.stdout.split():
-            ap.error('rebuild the native executable for unified NVSHMEM local allocations')
+    try:
+        capabilities = subprocess.run([str(exe), '--mgx-capabilities'], capture_output=True,
+                                      text=True, timeout=5, check=True).stdout.split()
+    except (OSError, subprocess.SubprocessError):
+        ap.error('rebuild the native executable for the requested runtime options')
+    if args.memory_preflight == 'off' and 'memory-preflight-bypass-v1' not in capabilities:
+        ap.error('rebuild the native executable for --memory-preflight off to bypass native preflight')
+    if preflight_config['memory_preflight_enabled'] and 'memory-preflight-v1' not in capabilities:
+        ap.error('rebuild the native executable for memory preflight options')
+    if args.validation_mode != 'constant' and 'nonconstant-validation-v1' not in capabilities:
+        ap.error('rebuild the native executable for nonconstant validation')
+    if use_fast_path and 'local-gemm-v1' not in capabilities:
+        ap.error('rebuild the native executable for the single GPU fast path')
+    if args.phase_timings and 'phase-timings-v1' not in capabilities:
+        ap.error('rebuild the native executable for phase timing')
+    if nv_local_unified and 'unified-nvshmem-local-v1' not in capabilities:
+        ap.error('rebuild the native executable for unified NVSHMEM local allocations')
     environment = collect_environment(args.environment, args.build_dir)
     dest, run_id = new_run(args.output)
     (dest / 'environment.json').write_text(json.dumps(json_safe(environment), indent=2, ensure_ascii=False,
@@ -419,7 +414,8 @@ def main():
         child_env['MGXBENCH_HOST_BUDGET_BYTES'] = str(args.max_host_memory_mib * 1024**2)
     results, failures, skipped, preflight, offline_estimates = [], [], [], [], []
     cache = exe.parent / 'CMakeCache.txt'
-    direct_host_b = cache.is_file() and 'MGXBENCH_DIRECT_HOST_B:BOOL=ON' in cache.read_text()
+    direct_host_b = (preflight_config['memory_preflight_enabled'] and cache.is_file()
+                     and 'MGXBENCH_DIRECT_HOST_B:BOOL=ON' in cache.read_text())
     print('\nMGXBench — Multi-GPU Execution Benchmark')
     print(f'Running {args.decomposition.upper()} matrix multiplication, N={args.size}, GPUs={args.ranks}, memory={args.memory}\n', flush=True)
     for lib in args.libraries:
@@ -488,7 +484,8 @@ def main():
                         continue
                     break
                 launcher_elapsed = time.monotonic() - start
-                reports = memory_reports(output)
+                if preflight_config['memory_preflight_enabled']:
+                    reports = memory_reports(output)
                 if proc.returncode != 0:
                     raise RuntimeError(f"launcher/application exit={proc.returncode}: {output[-2000:].strip()}")
                 (dest / f'{lib}_{rep}.log').write_text(output)
@@ -627,7 +624,7 @@ def main():
         'command_args':{**vars(args), 'memory_report':str(args.memory_report) if args.memory_report else None},
         'nvshmem_local_unified':nv_local_unified,
         'results':results,'failures':failures,'skipped':skipped,'memory_preflight':preflight,
-        'offline_memory_estimates':offline_estimates}
+        'offline_memory_estimates':offline_estimates, **preflight_config}
     if ucx_metadata is not None:
         metadata['ucx'] = ucx_metadata
     (dest/'benchmark.json').write_text(json.dumps(json_safe(metadata), indent=2, allow_nan=False))
@@ -650,7 +647,7 @@ def main():
                                   'timestamp_utc':metadata['timestamp_utc'],
                                   'configuration':metadata['command_args'],
                                   'preflight':preflight,'offline_estimates':offline_estimates,
-                                  'failures':failures,'skipped':skipped}
+                                  'failures':failures,'skipped':skipped, **preflight_config}
         report_data = json.dumps(json_safe(memory_report), indent=2, allow_nan=False) + '\n'
         (dest/'memory-report.json').write_text(report_data)
         if preflight:

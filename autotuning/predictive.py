@@ -23,8 +23,11 @@ import time
 if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from autotuning.memory import add_memory_options, estimate_memory, validate_memory_options
-from autotuning.memory_constraints import screen_candidate
+from autotuning.memory import (
+    add_memory_options, add_preflight_policy, estimate_memory, preflight_metadata, preflight_policy,
+    validate_memory_options,
+)
+from autotuning.memory_constraints import effective_memory_mode, screen_candidate, unassessed_memory_fields
 from autotuning.resource_selection import (
     add_resource_options, candidate_power, load_energy_metrics, ranked_candidates, validate_resource_limits,
 )
@@ -748,19 +751,11 @@ def select_predictions(model, size, ranks, decomposition, requested_grid, method
         _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter,
                                candidate_excluded, use_profile_slots, candidate_rejected)
     ]
-    if len({output_placement(decomposition, row['library']) for row, _, _ in candidates}) > 1:
-        raise ValueError('Candidates use different output placements. Specify --output-distribution for a comparable ranking.')
     if len({input_placement(decomposition, row['library']) for row, _, _ in candidates}) > 1:
         raise ValueError('Candidates use different input placements. Restrict --libraries for a comparable ranking.')
-    memory_modes = set()
-    for row, _, _ in candidates:
-        mode = row['memory']
-        runtime = (model['signature'].get('runtime_settings') or {}) if use_profile_slots else os.environ
-        local_managed = str(runtime.get('MGXBENCH_UNIFIED_NVSHMEM_LOCAL', '')).lower() in ('1', 'true', 'on', 'yes')
-        if row['library'] in ('WWW', 'SSS') and not (mode == 'unified' and local_managed and
-                (row['library'] == 'SSS' or decomposition == '2d')):
-            mode = 'symmetric-only'
-        memory_modes.add(memory_comparison_contract(mode))
+    runtime = (model['signature'].get('runtime_settings') or {}) if use_profile_slots else os.environ
+    memory_modes = {memory_comparison_contract(effective_memory_mode(decomposition, row['library'], row['memory'], runtime))
+                    for row, _, _ in candidates}
     if len(memory_modes) > 1 or ('unknown' in memory_modes and len(candidates) > 1):
         raise ValueError('Candidates use different or unknown effective memory contracts. Restrict --memory or --libraries to comparable candidates.')
     selection = None
@@ -1256,10 +1251,9 @@ def validate_and_feedback(args, best, report, model, model_path, root):
     if args.decomposition == '2d':
         command += ['--grid-rows', str(best['grid_rows']),
                     '--grid-cols', str(best['grid_cols']), '--summa-bk', str(best['summa_bk'])]
-    policy = getattr(args, 'memory_preflight', None)
+    policy = preflight_policy(args)
     host_limit = getattr(args, 'max_host_memory_mib', None)
-    if getattr(args, 'memory_preflight_explicit', policy is not None) or host_limit is not None:
-        command += ['--memory-preflight', policy or 'auto']
+    command += ['--memory-preflight', policy]
     margin = getattr(args, 'memory_safety_margin', None)
     if margin is not None:
         command += ['--memory-safety-margin', str(margin)]
@@ -1396,7 +1390,7 @@ def add_search_options(parser):
     parser.add_argument('--rank-options', nargs='+', type=int,
                         help='Compare calibrated GPU counts instead of a single --ranks value')
     parser.add_argument('--output-distribution', choices=('root', 'distributed', 'replicated'),
-                        help='Required placement of C; joint decomposition search defaults to distributed; mixed placements require an explicit choice')
+                        help='Optionally restrict the ranking to this placement of C')
     parser.add_argument('--gpu-memory-mib', type=int,
                         help='Per-GPU memory budget for the resident working set')
     parser.add_argument('--gpus-per-node-options', nargs='+', type=int,
@@ -1427,12 +1421,16 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
     started = time.monotonic()
     validate_resource_limits(args)
     validate_memory_options(args)
-    policy = getattr(args, 'memory_preflight', None) or 'auto'
+    policy = preflight_policy(args)
+    preflight_enabled = policy != 'off'
     margin = getattr(args, 'memory_safety_margin', None)
     if margin is not None and (not 0 <= margin < 1 or getattr(args, 'hbm_safety_margin', 0)):
         raise ValueError('Specify only one valid memory safety margin')
-    if getattr(args, 'preflight_only', False) and (policy == 'off' or getattr(args, 'auto_feedback', False)):
-        raise ValueError('Preflight-only requires an enabled preflight policy and cannot collect calibration feedback')
+    if getattr(args, 'preflight_only', False):
+        if not preflight_enabled:
+            raise ValueError('--preflight-only requires --memory-preflight auto, strict, or warn')
+        if getattr(args, 'auto_feedback', False):
+            raise ValueError('--preflight-only cannot collect calibration feedback')
     offline = getattr(args, 'offline_profile', False)
     ucx = ucx_request(args)
     tune_ucx = ucx_requested(ucx)
@@ -1581,18 +1579,19 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
             if grid and (decomp != '2d' or min(grid) <= 0 or grid[0] * grid[1] != ranks):
                 reject_model('Requested process grid is incompatible with the calibrated decomposition or GPU count')
                 continue
-            required = args.output_distribution or ('distributed' if args.decomposition == 'auto' else None)
+            required = args.output_distribution
             requested_bk = getattr(args, 'summa_bk', None)
             libraries = getattr(args, 'libraries', ['AUTO'])
             selected_allocation, fallback_allocation = (stored, actual) if planned_allocation else (actual, stored)
             source = ('archived-profile' if offline else 'planned-allocation-profile' if planned_allocation
                       else 'current-allocation')
-            selected_allocation = dict(
-                selected_allocation, memory_mib=(selected_allocation.get('memory_mib')
-                                                 or fallback_allocation.get('memory_mib')),
-                gpus_per_node=(selected_allocation.get('gpus_per_node')
-                              or fallback_allocation.get('gpus_per_node')),
-            )
+            if preflight_enabled:
+                selected_allocation = dict(
+                    selected_allocation, memory_mib=(selected_allocation.get('memory_mib')
+                                                     or fallback_allocation.get('memory_mib')),
+                    gpus_per_node=(selected_allocation.get('gpus_per_node')
+                                  or fallback_allocation.get('gpus_per_node')),
+                )
             memory_fields = {}
             memory_rejections = set()
             power_samples = energy_allocations.get(stored.get('id'), {})
@@ -1624,6 +1623,8 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                     excluded['energy_evidence'] += 1
                     reject(candidate, 'Candidate lacks GPU power evidence for the energy objective')
                     return False
+                if not preflight_enabled:
+                    return True
                 source_slots = nvshmem_slots(decomp, library, stored.get('nvshmem_source_slots', 1))
                 counts['memory_evaluated'] += 1
                 started_preflight = time.monotonic()
@@ -1676,7 +1677,13 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                                           - (preflight_seconds - preflight_before))
             counts['predicted'] += len(predictions)
             deadline_rejections = set()
+            runtime = os.environ if source == 'current-allocation' else selected_allocation.get('runtime_settings') or {}
             for row in predictions:
+                if preflight_enabled:
+                    memory_fields_for_row = memory_fields[key(row)]
+                else:
+                    memory_fields_for_row = unassessed_memory_fields(decomp, row['library'], memory, runtime, source)
+                memory_evidence = memory_fields_for_row['memory_preflight_estimate']
                 if deadline is not None:
                     interval = row['prediction_interval_s']
                     if deadline_policy == 'upper-bound' and not (
@@ -1684,18 +1691,17 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                         deadline_rejections.add('uncertain without an independently evaluated upper bound')
                         excluded['deadline_uncertain'] += 1
                         reject(row, 'Deadline requires an independently evaluated upper bound',
-                               memory_fields[key(row)]['memory_preflight_estimate'])
+                               memory_evidence)
                         continue
                     bound = interval['upper'] if deadline_policy == 'upper-bound' else row['predicted_s']
                     if bound > deadline:
                         deadline_rejections.add('forecast exceeds deadline')
                         excluded['deadline'] += 1
-                        reject(row, 'Forecast exceeds deadline', memory_fields[key(row)]['memory_preflight_estimate'],
+                        reject(row, 'Forecast exceeds deadline', memory_evidence,
                                deadline_bound=bound)
                         continue
                     row.update(deadline_policy=deadline_policy, deadline_forecast_s=bound)
                 placement = output_placement(decomp, row['library'])
-                memory_evidence = memory_fields[key(row)]['memory_preflight_estimate']
                 effective = memory_evidence['memory_effective']
                 capacity = memory_evidence.get('gpu_memory_total_bytes')
                 exceeds_hbm = bool(capacity and memory_evidence['estimated_peak_memory_bytes'] > capacity)
@@ -1731,7 +1737,7 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                                     calibration_file=str(path), architecture_id=actual['id'],
                                     calibration_signature_id=stored['id'],
                                     measurement_protocol=stored.get('measurement_protocol'),
-                                    **memory_fields[key(row)]))
+                                    **memory_fields_for_row))
             if deadline_rejections:
                 rejected[str(path)] = '. '.join(sorted(deadline_rejections))
         except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -1747,7 +1753,8 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
             predicted_candidates=counts['predicted'], ranked_candidates=len(ranking),
             exclusions_by_reason=dict(excluded), memory_failures_by_category=dict(memory_failures),
             memory_search_reduction_percent=(100 * (screened - remaining) / screened if screened else None),
-            pre_prediction_search_reduction_percent=(100 * (initial - remaining) / initial if initial else None),
+            pre_prediction_search_reduction_percent=(100 * (initial - remaining) / initial
+                                                     if preflight_enabled and initial else None),
             infeasible_candidate_ratio_percent=(100 * counts['infeasible'] / screened if screened else None),
             python_memory_preflight_seconds=preflight_seconds,
             python_selection_and_prediction_seconds=prediction_seconds,
@@ -1761,8 +1768,6 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
         deadline_note = f' within the {deadline:g} s deadline' if deadline is not None else ''
         raise ValueError(f'No compatible calibrated candidates{deadline_note}. '
                          + json.dumps(rejected, sort_keys=True))
-    if len({row['output_distribution'] for row in ranking}) > 1:
-        raise ValueError('Candidates use different output placements. Specify --output-distribution for a comparable ranking.')
     if len({row['input_distribution'] for row in ranking}) > 1:
         raise ValueError('Candidates use different input placements. Restrict --decomposition or --libraries for a comparable ranking.')
     contracts = {row['memory_comparison_contract'] for row in ranking}
@@ -1794,6 +1799,7 @@ def auto(args):
     ucx = ucx_request(args)
     ucx_diagnostics = [] if ucx_requested(ucx) else None
     extra = {'ucx_request': ucx, 'candidate_exclusions': ucx_diagnostics} if ucx_diagnostics is not None else {}
+    extra.update(preflight_metadata(args))
     try:
         ranking, rejected = rank_models(root, args, search_metrics=search_space,
                                         candidate_diagnostics=ucx_diagnostics)
@@ -1861,7 +1867,7 @@ def auto(args):
         try:
             with Path(args.memory_report).open('x') as export:
                 json.dump({'measured': False, 'search_space': search_space,
-                           'selected': best['memory_preflight_estimate']}, export, indent=2)
+                           'selected': best['memory_preflight_estimate'], **preflight_metadata(args)}, export, indent=2)
                 export.write('\n')
         except OSError as exc:
             print(f'AUTO memory report export failed: {exc}. Prediction saved at {out}.', file=sys.stderr)
@@ -1890,6 +1896,9 @@ def auto(args):
           f'\n  Extrapolation     : {"YES" if best["extrapolated"] else "NO"}'
           f'{ucx_line}'
           f'\n\nStatus: {report["status"]}\nReport: {out}\n'+'='*48)
+    if len({row['output_distribution'] for row in ranking}) > 1:
+        print('The global ranking compares forecasts across different output contracts. '
+              'A performance ranking alone cannot establish semantic equivalence.')
     if validate:
         print('Validation status:', report.get('validation', {}).get('status', 'UNKNOWN'))
         if report.get('feedback'):
@@ -1951,7 +1960,7 @@ def main():
     c.add_argument('--launcher', default='mpirun')
     c.add_argument('--launcher-args', default='')
     c.add_argument('--build-dir', default='build')
-    c.add_argument('--memory-preflight', choices=('auto', 'strict', 'warn', 'off'))
+    add_preflight_policy(c)
     c.add_argument('--environment', type=Path, help='JSON metadata to include in each calibration report')
     c.add_argument('--output', default='results/auto_calibration')
     c.add_argument('--model', default=None)
@@ -1993,7 +2002,7 @@ def main():
     a_parser.add_argument('--timeout-policy', choices=('fixed', 'adaptive'), default='fixed')
     a_parser.add_argument('--timeout-factor', type=float, default=3.0)
     a_parser.add_argument('--max-timeout', type=int, default=3600)
-    a_parser.add_argument('--memory-preflight', choices=('auto', 'strict', 'warn', 'off'))
+    add_preflight_policy(a_parser)
     a_parser.add_argument('--memory-safety-margin', type=float, metavar='FRACTION')
     a_parser.add_argument('--preflight-only', action='store_true')
     a_parser.add_argument('--memory-report', type=Path)

@@ -147,10 +147,12 @@ def test_runtime_constraints_in_benchmark_cli(request_):
                          nvshmem_source_slots=2, allow_oversubscription=True)
     command = benchmark_command(configured, EXPERIMENT)
     assert command[:2] == ["env", "MGXBENCH_NVSHMEM_SOURCE_SLOTS=2"]
-    assert command[command.index("--memory-preflight") + 1] == "auto"
+    assert "--memory-preflight" not in command
     assert command[command.index("--memory-safety-margin") + 1] == "0.1"
     assert command[command.index("--max-host-memory-mib") + 1] == "512"
     assert "--allow-oversubscription" in command
+    command = benchmark_command(replace(configured, memory_preflight="strict"), EXPERIMENT)
+    assert command[command.index("--memory-preflight") + 1] == "strict"
 
 
 def test_ucx_policy_is_preserved_in_reviewed_benchmark(request_):

@@ -40,7 +40,8 @@ def test_real_archive_prediction_matches_cli(tmp_path):
 
 
 def test_candidate_rejections_and_extrapolated_energy():
-    request = PredictionRequest(platform="sdumont", size=8192, decomposition="2d", objective="energy", gpu_power_w=150)
+    request = PredictionRequest(platform="sdumont", size=8192, decomposition="2d", objective="energy",
+                                gpu_power_w=150, memory_preflight="auto")
     report = predict(request)
     assert report.best.provenance == "EXTRAPOLATED"
     assert report.best.predicted_gpu_energy_j == pytest.approx(report.best.predicted_gpu_seconds * 150)
@@ -217,12 +218,18 @@ def test_validation_excludes_training_and_refuses_incomparable_regret(tmp_path):
     assert validate_prediction(report, files)["metrics"]["Top-1 accuracy (%)"] is None
 
 
-def test_prediction_refuses_ambiguous_output_contract(tmp_path):
+def test_prediction_ranks_mixed_output_contracts_and_honors_explicit_filter(tmp_path):
     model, _ = _validation_fixture(tmp_path, "NNN")
     request = PredictionRequest(platform="sdumont", calibration=str(model), size=2048,
                                 ranks=(1,), decomposition="1d")
     report = predict(request)
-    assert report.best is None and "output" in report.failure_reason.lower()
+    assert report.best.library == "MMM"
+    assert [(row.library, row.output_distribution) for row in report.ranking] == [
+        ("MMM", "root"), ("NNN", "replicated"),
+    ]
+    assert request.memory_preflight == "off"
+    assert report.best.memory_preflight_estimate["decision"] == "not_evaluated"
+    assert report.best.estimated_peak_memory_gib is None
     report = predict(request.model_copy(update={"output_distribution": "root"}))
     assert report.best.library == "MMM"
     assert {row.output_distribution for row in report.ranking} == {"root"}

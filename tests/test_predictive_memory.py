@@ -105,7 +105,8 @@ class PredictiveMemoryTests(unittest.TestCase):
                                       allow_oversubscription=True, max_host_memory_mib=256,
                                       libraries=['AUTO'], build_dir='build',
                                       gpus_per_node_options=None, node_options=None, auto_validate=False,
-                                      prediction_model='AUTO', objective='time', output_distribution=None)
+                                      prediction_model='AUTO', objective='time', output_distribution=None,
+                                      memory_preflight='auto')
             with patch.dict(os.environ, {'MM_PIPELINE_K_CHUNK': '2048'}, clear=True), \
                     patch('autotuning.predictive.fingerprint', return_value=signature), \
                     patch('autotuning.predictive._physical_fit', return_value=1.0) as score:

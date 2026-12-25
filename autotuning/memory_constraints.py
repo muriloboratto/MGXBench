@@ -4,18 +4,35 @@ import os
 
 from autotuning.memory import (
     MIB, _symmetric_reservation, estimate_memory, estimate_rank_memory, evaluate_preflight, memory_budget_mib,
-    screen_memory,
+    preflight_policy, screen_memory,
 )
+
+
+def effective_memory_mode(decomposition, library, mode, runtime):
+    local_managed = str(runtime.get('MGXBENCH_UNIFIED_NVSHMEM_LOCAL', '')).lower() in ('1', 'true', 'on', 'yes')
+    if library in ('WWW', 'SSS') and not (mode == 'unified' and local_managed and
+                                        (library == 'SSS' or decomposition == '2d')):
+        return 'symmetric-only'
+    return mode
+
+
+def unassessed_memory_fields(decomposition, library, memory, runtime, source):
+    return {'memory_preflight_estimate': {
+        'policy': 'off', 'source': source, 'measured': False, 'decision': 'not_evaluated',
+        'memory_capacity_class': 'NOT_EVALUATED', 'memory_requested': memory,
+        'memory_effective': effective_memory_mode(decomposition, library, memory, runtime),
+    }}
 
 
 def screen_candidate(args, candidate, allocation, *, size, ranks, nodes, decomposition,
                      memory, compute_backend, source_slots, source, include_rank_reports=False):
     """Use total HBM only as an upper bound until the allocation is probed."""
+    policy = preflight_policy(args)
+    runtime = os.environ if source == 'current-allocation' else allocation.get('runtime_settings') or {}
+    if policy == 'off':
+        return unassessed_memory_fields(decomposition, candidate['library'], memory, runtime, source), None
     row = dict(candidate, nvshmem_source_slots=source_slots)
-    if source == 'current-allocation':
-        runtime = os.environ
-    else:
-        runtime = allocation.get('runtime_settings') or {}
+    if source != 'current-allocation':
         for key, name, default in (('chunk', 'MM_PIPELINE_K_CHUNK', 2048),
                                    ('symmetric_stage', 'MGXBENCH_SSS_SYMMETRIC_STAGE', 1)):
             try:
@@ -31,13 +48,12 @@ def screen_candidate(args, candidate, allocation, *, size, ranks, nodes, decompo
                              compute_backend=compute_backend)
         for rank in range(ranks)
     ]
-    policy = getattr(args, 'memory_preflight', None) or 'auto'
     safety_margin = getattr(args, 'memory_safety_margin', None)
     if safety_margin is None:
         safety_margin = (getattr(args, 'hbm_safety_margin', 0) or 10) / 100
     allow_spill = getattr(args, 'allow_oversubscription', False)
     verify_at_runtime = getattr(args, 'auto_validate', False) or getattr(args, 'preflight_only', False)
-    report = evaluate_preflight(estimates, policy='off' if policy == 'off' else 'auto',
+    report = evaluate_preflight(estimates, policy='auto',
                                 safety_margin=safety_margin, allow_oversubscription=allow_spill)
     capacity = allocation.get('memory_mib')
     total_bytes = int(capacity * MIB) if capacity is not None else None

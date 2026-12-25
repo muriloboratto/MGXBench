@@ -184,19 +184,27 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--ranks` | Number of MPI ranks / participating GPUs |
 | `--compute-backend` | Computational backend: `cuda`, `cublas`, or `auto` |
 | `--memory` | Memory management strategy: `explicit`, `managed`, `unified`, or `auto` |
-| `--memory-preflight` | Memory capacity policy. `off` runs directly without preflight and reports any allocation failure during execution. Rebuild the native executables after updating. |
+| `--memory-preflight` | Memory feasibility assessment policy. Choose `auto`, `strict`, `warn`, or `off`. Default `off`. |
 | `--libraries` | Communication implementations: `MMM`, `YYY`, `CCC`, `XXX`, `NNN`, `WWW`, `SSS`; use `AUTO` alone for predictive selection |
 | `--grid-rows` | Number of process rows in the 2D SUMMA grid |
 | `--grid-cols` | Number of process columns in the 2D SUMMA grid |
 | `--summa-bk` | SUMMA panel width; AUTO selects BK from calibrated candidates |
-| `--output-distribution` | Result matrix distribution: `root`, `distributed`, or `replicated` |
 | `--device-map` | Controls the mapping of MPI ranks to GPU devices |
 
+> Memory Preflight is disabled by default in MGXBench. Users may explicitly enable proactive memory-feasibility assessment through the `--memory-preflight` option using the `auto`, `strict`, or `warn` policies. This opt-in approach preserves conventional benchmark execution while providing optional memory-aware feasibility assessment for resource-constrained multi-GPU environments.
+
+[Memory Preflight examples](GUIDE.md#memory-preflight)
+
 #### ☆ Predictive autotuning and optimization
+
+**Unified Predictive Autotuning Candidate Space**
+
+> MGXBench adopts a unified predictive autotuning candidate space, enabling calibrated configurations with different output distributions to participate in a global optimization ranking. Output-placement information is preserved as experimental metadata rather than enforced as a mandatory candidate eligibility constraint. Rankings across different output contracts are explicitly distinguished from semantically equivalent performance comparisons.
 
 | Argument | Purpose |
 | --- | --- |
 | `--auto-model` | Path to the calibrated performance prediction model or model directory |
+| `--output-distribution` | Optional filter for where C is placed. Values are `root` (gathered), `distributed`, and `replicated`. The default considers every eligible placement. |
 | `--prediction-model` | Prediction strategy: `extrapolation`, `ml` (Ridge regression), `topology`, or `auto` |
 | `--objective` | Optimization objective: `time`, `gpu-seconds`, `pareto`, or `energy` |
 | `--rank-options` | Candidate numbers of MPI ranks / GPUs considered by the autotuner |
