@@ -39,6 +39,12 @@ Na CLI, o Memory Preflight é opcional e a política padrão é `off` para medi�
 
 As medições são preservadas byte a byte. As extensões de validação não constante são explicitamente identificadas para reprodução. A validação probabilística, quando utilizada, tem seu próprio contrato e nível de confiança. O custo de verificação é registrado separadamente da multiplicação conforme a temporização instrumentada.
 
+## Automatic Hardware Topology Discovery and Communication Calibration
+
+O inventário registra a topologia observada na alocação e identifica lacunas de descoberta. Os microbenchmarks são associados à alocação, aos dispositivos, ao caminho usado, ao tamanho da mensagem e ao protocolo. Coeficientes de uma coletiva dependem do comunicador e do tipo de buffer. Medições ponto a ponto caracterizam o enlace sondado. A evidência de cada operação recebe sua própria identificação de origem.
+
+O modelo preditivo combina as medições de comunicação com o ajuste feito sobre observações de GEMM do candidato. A avaliação independente deve congelar as previsões antes de medir o tamanho-alvo em outra alocação compatível. Para comparar extrapolação, Ridge e topologia, use candidatos e protocolos em comum e relate a cobertura da referência, MAPE, regret, acurácia de ranking e custos de calibração e predição. [Procedimento de calibração](../../GUIDE.md#topology)
+
 ## Métricas
 
 GPU-seconds = p × T. Energia estimada = p × T × potência assumida, proporcional a GPU-seconds quando a potência é constante. Energia GPU medida requer amostras com identificação de GPU e integração temporal cobrindo os limites de tempo da execução. A energia de nós requer uma medição independente em nível de nó.

@@ -208,6 +208,7 @@ AUTO measures the selected configuration by default within a compatible allocati
 | `--auto-model` | Path to the calibrated performance prediction model or model directory |
 | `--output-distribution` | Optional filter for where C is placed. Values are `root` (gathered), `distributed`, and `replicated`. The default considers every eligible placement. |
 | `--prediction-model` | Prediction strategy: `extrapolation`, `ml` (Ridge regression), `topology`, or `auto` |
+| `--topology-metrics` | Measured communication coefficients for a compatible GEMM calibration. Generate the file in a GPU allocation with `autotuning/calibrate_topology.py`. |
 | `--objective` | Optimization objective: `time`, `gpu-seconds`, `pareto`, or `energy` |
 | `--rank-options` | Candidate numbers of MPI ranks / GPUs considered by the autotuner |
 | `--node-options` | Candidate numbers of compute nodes considered by the autotuner |
@@ -223,6 +224,8 @@ AUTO measures the selected configuration by default within a compatible allocati
 | `--offline-profile` | Produces forecasts from an archived profile without a live allocation |
 | `--auto-validate` | Explicitly requests the execution that AUTO performs by default |
 | `--auto-feedback` | Incorporates validated measurements into the calibration. Requires explicit `--auto-validate`. |
+
+**Automatic Hardware Topology Discovery and Communication Calibration** records the hardware and measures communication within an allocation. The topology predictive model uses measured coefficients matched to the GEMM calibration. [Topology calibration workflow](GUIDE.md#topology)
 
 #### ☆ Optimization objectives
 

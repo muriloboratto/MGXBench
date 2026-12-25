@@ -136,6 +136,22 @@ target_link_libraries(mgx_dependencies INTERFACE
 )
 
 option(MGXBENCH_BUILD_NVSHMEM_PROBE "Build the NVSHMEM pair topology probe" OFF)
+option(MGXBENCH_BUILD_TOPOLOGY_PROBES "Build hardware and communication calibration probes" OFF)
+
+if(MGXBENCH_BUILD_TOPOLOGY_PROBES)
+    set_source_files_properties(experiments/mpi_bcast_probe.c PROPERTIES LANGUAGE CUDA)
+    add_executable(topology_cuda autotuning/topology_cuda.cu)
+    target_link_libraries(topology_cuda PRIVATE CUDA::cudart)
+    foreach(probe topology_mpi_host topology_mpi_cuda topology_nccl)
+        add_executable(${probe} experiments/mpi_bcast_probe.c)
+        target_compile_definitions(${probe} PRIVATE OMPI_SKIP_MPICXX)
+        target_link_libraries(${probe} PRIVATE MPI::MPI_CXX CUDA::cudart)
+    endforeach()
+    target_compile_definitions(topology_mpi_cuda PRIVATE MGX_CUDA_AWARE_PROBE)
+    target_compile_definitions(topology_nccl PRIVATE MGX_CUDA_AWARE_PROBE MGX_NCCL_PROBE)
+    target_include_directories(topology_nccl PRIVATE ${NCCL_INCLUDE_DIR})
+    target_link_libraries(topology_nccl PRIVATE ${NCCL_LIBRARY})
+endif()
 
 if(MGXBENCH_BUILD_NVSHMEM_PROBE)
 

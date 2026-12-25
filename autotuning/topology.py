@@ -18,7 +18,12 @@ def _validate_coefficients(metrics, label):
 
 def load_topology_metrics(path):
     """Read measured per-signature/per-backend communication coefficients."""
-    data = json.loads(Path(path).read_text())
+    try:
+        data = json.loads(Path(path).read_text())
+    except FileNotFoundError as exc:
+        raise ValueError(f'Missing topology metrics file: {path}') from exc
+    except json.JSONDecodeError as exc:
+        raise ValueError(f'Invalid topology metrics JSON in {path}: {exc.msg}') from exc
     version = data.get('schema_version') if isinstance(data, dict) else None
     if type(version) is not int or version not in (1, 2):
         raise ValueError('Topology metrics must use schema_version 1 or 2')

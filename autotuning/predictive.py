@@ -1685,8 +1685,10 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
 
             topology_metrics = topology_allocations.get(stored.get('id'))
             if args.prediction_model == 'topology' and ranks > 1 and topology_metrics is None:
-                reject_model('No measured topology metrics for this calibration signature')
-                raise ValueError('No measured topology metrics for this calibration signature')
+                reason = ('Hardware topology or calibration signature mismatch: '
+                          f'no measured topology metrics for {stored.get("id")}')
+                reject_model(reason)
+                raise ValueError(reason)
             counts['initial'] += len(model['candidates'])
             prediction_start = time.monotonic()
             preflight_before = preflight_seconds

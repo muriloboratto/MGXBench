@@ -20,6 +20,12 @@ O job `11800001` compara esses cenários em quatro GPUs. [Validação do padrão
 
 O job `11799993` registra a previsão 1D e a validação FP64 do vencedor para N = 32768. [Validação do ranking preditivo no SDumont](SDUMONT_UNIFIED_AUTOTUNING_VALIDATION.md)
 
+## Automatic Hardware Topology Discovery and Communication Calibration
+
+Arquive juntos o modelo GEMM assinado, `topology-metrics.json`, as amostras e os diagnósticos dos probes. Registre os hashes, o job Slurm, a colocação de ranks e GPUs, as versões do CUDA e MPI, os tamanhos de mensagens, warmups e repetições. Guarde a previsão congelada e os relatórios do alvo de uma alocação independente para reproduzir a avaliação. Compare os modelos sobre o mesmo conjunto de candidatos com métricas disponíveis e identifique lacunas de cobertura. [Comandos de calibração e predição](../../GUIDE.md#topology)
+
+A campanha em quatro V100 separou o treino GEMM, a aquisição topológica e a validação no alvo. [Validação da calibração topológica no SDumont](SDUMONT_TOPOLOGY_VALIDATION.md)
+
 ## Pacotes
 
 ```bash
