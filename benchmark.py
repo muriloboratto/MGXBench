@@ -224,6 +224,7 @@ def build_command(args, exe, lib, *, verify_ucx=False):
 
 
 def main():
+    from autotuning.calibrate_topology import DEFAULT_PAYLOADS, run_cli as run_topology_calibration
     from autotuning.memory import add_preflight_policy, estimate_rank_memory, evaluate_preflight, preflight_metadata
     from autotuning.predictive import PREDICTION_MODELS, add_auto_execution_options, add_search_options, current_slots, normalize_auto
     from autotuning.ucx import (
@@ -232,10 +233,18 @@ def main():
     )
 
     ap=argparse.ArgumentParser(description='MGXBench — Multi-GPU Execution Benchmark')
-    ap.add_argument('--decomposition',type=normalize_auto, choices=['1d','2d','AUTO'],required=True)
-    ap.add_argument('--size',type=int,required=True)
+    ap.add_argument('--decomposition',type=normalize_auto, choices=['1d','2d','AUTO'],help='Required for GEMM')
+    ap.add_argument('--size',type=int,help='Matrix size, required for GEMM')
     ap.add_argument('--ranks',type=int,required=True)
-    ap.add_argument('--libraries',type=normalize_auto,nargs='+',default=['MMM','YYY','CCC','XXX','NNN','WWW','SSS'])
+    ap.add_argument('--libraries',type=normalize_auto,nargs='+')
+    topology_options = ap.add_argument_group('Hardware topology calibration')
+    topology_options.add_argument('--topology-calibrate', action='store_true',
+                                  help='Discover hardware and measure topology without running GEMM')
+    topology_options.add_argument('--topology-warmup', type=int, default=5)
+    topology_options.add_argument('--topology-repeats', type=int, default=20)
+    topology_options.add_argument('--topology-message-sizes', type=int, nargs='+', default=DEFAULT_PAYLOADS,
+                                  metavar='BYTES')
+    topology_options.add_argument('--topology-probe-dir', type=pathlib.Path)
     ap.add_argument('--compute-backend', type=normalize_auto, choices=['cuda','cublas','AUTO'], default='cuda',
                     help='Local multiplication backend (default: CUDA tiled)')
     ap.add_argument('--memory', type=normalize_auto, choices=['explicit','managed','unified','AUTO'], default='explicit',
@@ -247,7 +256,7 @@ def main():
     ap.add_argument('--launcher',default='mpirun')
     ap.add_argument('--launcher-args',default='')
     ap.add_argument('--build-dir',default='build')
-    ap.add_argument('--output',default='results')
+    ap.add_argument('--output', help='GEMM results directory or topology metrics JSON file')
     ap.add_argument('--timeout',type=int,default=600)
     ap.add_argument('--timeout-policy', choices=['fixed','adaptive'], default='fixed')
     ap.add_argument('--timeout-factor', type=float, default=3.0)
@@ -278,6 +287,25 @@ def main():
     add_ucx_options(ap)
     ap.add_argument('--ucx-baseline', action='store_true', help='Verify the UCX PML with inherited UCX settings')
     args=ap.parse_args()
+    if args.topology_calibrate:
+        if (args.auto_validate or args.auto_feedback or args.predict_only or args.offline_profile or args.ucx_baseline
+                or requested(ucx_request(args))):
+            ap.error('--topology-calibrate measures the live hardware with the configured launcher environment')
+        options = argparse.Namespace(
+            ranks=args.ranks, launcher=args.launcher, launcher_args=args.launcher_args,
+            warmups=args.topology_warmup, repeats=args.topology_repeats, payload_bytes=args.topology_message_sizes,
+            auto_model=pathlib.Path(args.auto_model) if args.auto_model else None, platform=None,
+            output=pathlib.Path(args.output or 'autotuning/models/topology-metrics.json'),
+            build_dir=pathlib.Path(args.build_dir), probe_dir=args.topology_probe_dir,
+            grid_rows=args.grid_rows, grid_cols=args.grid_cols, timeout=args.timeout,
+            libraries=None if args.libraries in (None, ['AUTO']) else args.libraries,
+        )
+        return run_topology_calibration(options, ap)
+    missing = [flag for flag in ('decomposition', 'size') if getattr(args, flag) is None]
+    if missing:
+        ap.error('the following arguments are required: ' + ', '.join('--' + flag for flag in missing))
+    args.output = args.output or 'results'
+    args.libraries = args.libraries or list(LIBRARY_NAMES)
     args.libraries = [code.strip() for value in args.libraries for code in value.split(',')]
     if not 0 <= args.validation_seed <= 2147483647 or (args.validation_mode != 'seeded' and args.validation_seed):
         ap.error('--validation-seed requires seeded mode and must be in [0, 2147483647]')

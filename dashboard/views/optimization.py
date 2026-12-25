@@ -573,11 +573,14 @@ def _topology_comparison(report, path):
 
 
 def _topology_evidence(metrics):
+    groups = list(metrics.items())
+    groups.extend((f'Hardware profile {index} ({profile["decomposition"]})', profile['backends'])
+                  for index, profile in enumerate(getattr(metrics, 'hardware_profiles', ()), 1))
     return [{"Signature": signature, "Strategy": strategy, "Path": axis,
              "Grid": f"{geometry['grid_rows']} × {geometry['grid_cols']}" if geometry else None,
              "Latency (µs)": coefficient["latency_us"], "Bandwidth (GB/s)": coefficient["bandwidth_gb_s"],
              "Source": coefficient["source"], "Provenance": "MEASURED"}
-            for signature, strategies in metrics.items()
+            for signature, strategies in groups
             for strategy, evidence in strategies.items()
             for geometry in [evidence.get("summa_sequential")]
             for axis, coefficient in ([("Collective", evidence)] if geometry is None else

@@ -208,7 +208,8 @@ AUTO measures the selected configuration by default within a compatible allocati
 | `--auto-model` | Path to the calibrated performance prediction model or model directory |
 | `--output-distribution` | Optional filter for where C is placed. Values are `root` (gathered), `distributed`, and `replicated`. The default considers every eligible placement. |
 | `--prediction-model` | Prediction strategy: `extrapolation`, `ml` (Ridge regression), `topology`, or `auto` |
-| `--topology-metrics` | Measured communication coefficients for a compatible GEMM calibration. Generate the file in a GPU allocation with `autotuning/calibrate_topology.py`. |
+| `--topology-calibrate` | Discover allocated hardware and write measured communication metrics to a JSON file. This mode requires `--ranks`. |
+| `--topology-metrics` | Use measured communication coefficients with a compatible GEMM calibration for topology-aware prediction. |
 | `--objective` | Optimization objective: `time`, `gpu-seconds`, `pareto`, or `energy` |
 | `--rank-options` | Candidate numbers of MPI ranks / GPUs considered by the autotuner |
 | `--node-options` | Candidate numbers of compute nodes considered by the autotuner |
@@ -225,7 +226,11 @@ AUTO measures the selected configuration by default within a compatible allocati
 | `--auto-validate` | Explicitly requests the execution that AUTO performs by default |
 | `--auto-feedback` | Incorporates validated measurements into the calibration. Requires explicit `--auto-validate`. |
 
-**Automatic Hardware Topology Discovery and Communication Calibration** records the hardware and measures communication within an allocation. The topology predictive model uses measured coefficients matched to the GEMM calibration. [Topology calibration workflow](GUIDE.md#topology)
+**Hardware-Aware Predictive Intelligence**
+
+**What if your workload could understand the underlying hardware topology before deciding how to execute?**
+
+Automatic Hardware Topology Discovery and Communication Calibration records the allocated hardware and measures communication. The topology predictor combines compatible measured coefficients with observations from a separate GEMM calibration. [Topology calibration workflow](GUIDE.md#topology)
 
 #### ☆ Optimization objectives
 

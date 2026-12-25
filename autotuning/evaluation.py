@@ -22,7 +22,7 @@ from autotuning.predictive import (
     _auto_selection, _candidate_prediction, _canonical_hash, _launcher_protocol, _points, _signed_calibration, key,
     load_model, SIGNATURE_SCHEMA,
 )
-from autotuning.topology import load_topology_metrics
+from autotuning.topology import load_topology_metrics, topology_for_calibration
 from configuration.protocol import input_placement, output_placement
 
 METHODS = ('extrapolation', 'ml', 'physical', 'topology', 'AUTO')
@@ -277,7 +277,7 @@ def freeze(model_path, evidence_root, target, *, topology_path=None):
         raise ValueError('Evaluation requires a signed, traceable calibration model')
     signature = model['signature']
     sources = _raw_reports(evidence_root)
-    topology = load_topology_metrics(topology_path).get(signature['id']) if topology_path else None
+    topology = topology_for_calibration(load_topology_metrics(topology_path), signature) if topology_path else None
     calibrated, rejected = {}, []
     prior_samples = [sample for candidate in model['candidates']
                      for sample in candidate['measurements'] + candidate.get('independent_interval_measurements', [])]

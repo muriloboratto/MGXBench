@@ -14,7 +14,7 @@ import tarfile
 import plotly.graph_objects as go
 
 from application_advisor.workloads import stencil_distribution
-from autotuning.topology import load_topology_metrics
+from autotuning.topology import load_topology_metrics, topology_for_calibration
 from dashboard.components.advisor_performance import ACCENT, AMBER, GREEN, MUTED
 from dashboard.services.prediction import ROOT
 from dashboard.services.results import site_allocations
@@ -82,7 +82,7 @@ def match_probe(row, signature, allocation, metrics):
             or _int(signature.get("gpus_per_node")) != row.get("ranks_per_node")
             or signature.get("decomposition") != row.get("decomposition")):
         return None
-    coefficient = metrics.get(signature["id"], {}).get(row.get("strategy"))
+    coefficient = (topology_for_calibration(metrics, signature) or {}).get(row.get("strategy"))
     if not coefficient or not coefficient.get("source"):
         return None
     axes = coefficient.get("summa_sequential")

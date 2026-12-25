@@ -10,6 +10,7 @@ import json
 import math
 import os
 from pathlib import Path
+import platform
 import re
 import shlex
 import socket
@@ -24,11 +25,11 @@ if __package__ in (None, ''):
 
 from autotuning.predictive import (
     SIGNATURE_SCHEMA, _launcher_protocol, _signed_calibration, _versioned_signature_mismatches,
-    discover_models, fingerprint, load_model,
+    discover_models, fingerprint, hardware_signature, load_model,
 )
-from autotuning.topology import load_topology_metrics
+from autotuning.topology import load_topology_metrics, topology_identity
 from configuration.experiment import probe
-from experiments.mpi_topology_metrics import axis_coefficients, make_metrics
+from experiments.mpi_topology_metrics import axis_coefficients
 
 BACKENDS = {
     'MMM': ('topology_mpi_host', 'host MPI broadcast', None),
@@ -52,37 +53,60 @@ def _run(command, timeout):
 
 def _node_probe(executable, gpus, warmups, repeats, payloads, timeout):
     data = json.loads(_run([str(executable), *map(str, (gpus, warmups, repeats, *payloads))], timeout).stdout)
+    inventory_started = time.monotonic()
     if len(data.get('devices', [])) != gpus:
         raise ValueError(f'Insufficient GPUs on {socket.gethostname()}: expected {gpus} visible devices')
     topology = probe(['nvidia-smi', 'topo', '-m'])
     inventory = probe(['nvidia-smi', '--query-gpu=index,uuid,pci.bus_id,driver_version',
                        '--format=csv,noheader'])
-    return {
+    connectivity, affinity = _physical_topology(data['devices'], inventory, topology)
+    record = {
         'hostname': socket.gethostname(),
+        'os': platform.platform(),
+        'cpu_architecture': platform.machine(),
+        'cpu_inventory': probe(['lscpu', '-J']),
+        'nvidia_smi_devices': probe(['nvidia-smi', '-L']),
         'nvidia_smi_inventory': inventory,
         'nvidia_smi_topology': topology,
-        'physical_connectivity': _physical_matrix(data['devices'], inventory, topology),
+        'physical_connectivity': connectivity,
+        'gpu_affinity': affinity,
         'pair_matrices': _pair_matrices(data['measurements'], gpus, min(payloads), max(payloads)),
         'nvlink_status': probe(['nvidia-smi', 'nvlink', '--status']),
         'numa': probe(['numactl', '--hardware']),
-        'network_devices': {'ibstat': probe(['ibstat']), 'rdma_links': probe(['rdma', 'link'])},
+        'p2p_read': probe(['nvidia-smi', 'topo', '-p2p', 'r']),
+        'p2p_write': probe(['nvidia-smi', 'topo', '-p2p', 'w']),
+        'network_devices': {'ibstat': probe(['ibstat']), 'rdma_links': probe(['rdma', 'link']),
+                            'interfaces': probe(['ip', '-br', 'link']), 'ucx_devices': probe(['ucx_info', '-d'])},
         'cuda': data,
     }
+    record['inventory_elapsed_seconds'] = time.monotonic() - inventory_started
+    return record
 
 
 def _physical_matrix(devices, inventory, topology):
+    return _physical_topology(devices, inventory, topology)[0]
+
+
+def _physical_topology(devices, inventory, topology):
     if not inventory or not topology:
-        return None
+        return None, []
     bus_to_gpu = {row[2].strip().lower().lstrip('0'): f'GPU{row[0].strip()}'
                   for row in csv.reader(inventory.splitlines()) if len(row) == 4}
     labels = [bus_to_gpu.get(device['pci_bus_id'].lower().lstrip('0')) for device in devices]
     topology = re.sub(r'\x1b\[[0-?]*[ -/]*[@-~]', '', topology)
     rows = [line.split() for line in topology.splitlines() if line.strip()]
-    headers = [token for token in rows[0] if re.fullmatch(r'GPU\d+', token)]
-    gpu_rows = {row[0]: dict(zip(headers, row[1:])) for row in rows[1:] if row[0] in headers}
+    headers = [token for token in rows[0] if re.fullmatch(r'(GPU|NIC)\d+', token)]
+    gpu_rows = {row[0]: row[1:] for row in rows[1:] if row[0] in headers}
     if any(label not in gpu_rows for label in labels):
-        return None
-    return [[gpu_rows[source].get(target) for target in labels] for source in labels]
+        return None, []
+    links = {label: dict(zip(headers, gpu_rows[label])) for label in labels}
+    affinity = []
+    for ordinal, label in enumerate(labels):
+        values = gpu_rows[label][len(headers):]
+        affinity.append({'ordinal': ordinal, 'cpu_affinity': values[0] if values else None,
+                         'numa_affinity': int(values[1]) if len(values) > 1 and values[1].isdigit() else None,
+                         'nic_paths': {key: value for key, value in links[label].items() if key.startswith('NIC')}})
+    return [[links[source].get(target) for target in labels] for source in labels], affinity
 
 
 def _pair_matrices(measurements, gpus, small, large):
@@ -137,7 +161,7 @@ def _matching_models(args, root):
             rejected[str(path)] = str(exc)
     if not valid:
         detail = json.dumps(rejected, sort_keys=True)
-        raise ValueError(f'No compatible GEMM calibration at {args.auto_model}: {detail}')
+        raise ValueError(f'INCOMPATIBLE_CALIBRATION_MODEL: No compatible GEMM calibration at {args.auto_model}: {detail}')
     return valid, rejected
 
 
@@ -187,7 +211,8 @@ def _collective_statistics(data, payloads, repeats, participation):
     for (axis, size), trials in sorted(groups.items()):
         values = [trials[trial] for trial in range(repeats)]
         summaries.append({'axis': axis, 'bytes': size, 'samples_seconds': values,
-                          'seconds': {'mean': statistics.mean(values), 'median': statistics.median(values),
+                          'seconds': {'min': min(values), 'max': max(values),
+                                      'mean': statistics.mean(values), 'median': statistics.median(values),
                                       'stddev': statistics.pstdev(values)}})
     return summaries
 
@@ -196,7 +221,7 @@ def _communicator_scopes(observations, rows, cols, nodes):
     rank_nodes = {int(rank): host for rank, host in
                   re.findall(r'^rank=(\d+) .*?\bnode=(\S+)', observations, re.MULTILINE)}
     if set(rank_nodes) != set(range(rows * cols)) or len(set(rank_nodes.values())) != nodes:
-        raise ValueError('Hardware topology mismatch: collective probe rank placement differs from the allocation')
+        raise ValueError('HARDWARE_TOPOLOGY_MISMATCH: Hardware topology mismatch: collective probe rank placement differs from the allocation')
     scopes = {}
     for axis, groups in (
         ('row', [range(row * cols, (row + 1) * cols) for row in range(rows)] if cols > 1 else []),
@@ -208,24 +233,54 @@ def _communicator_scopes(observations, rows, cols, nodes):
     return rank_nodes, scopes
 
 
+def _check_allocation(ranks):
+    tasks = os.getenv('SLURM_NTASKS', '')
+    if tasks.isdecimal() and ranks > int(tasks):
+        raise ValueError(f'INSUFFICIENT_ALLOCATED_GPUS: requested {ranks} ranks, Slurm allocated {tasks} tasks')
+    nodelist = os.getenv('SLURM_JOB_NODELIST')
+    if nodelist:
+        hosts = probe(['scontrol', 'show', 'hostnames', nodelist])
+        if not hosts or socket.gethostname().split('.')[0] not in {host.split('.')[0] for host in hosts.splitlines()}:
+            raise ValueError('INSUFFICIENT_ALLOCATED_NODES: run on a compute node inside the Slurm allocation')
+
+
+def _uncalibrated_signature(args):
+    try:
+        signature = hardware_signature(args.ranks)
+    except ValueError as exc:
+        raise ValueError(f'INSUFFICIENT_ALLOCATED_GPUS: {exc}') from exc
+    launcher, launcher_hash = _launcher_protocol(args.launcher, args.launcher_args)
+    signature['decomposition'] = '2d' if args.grid_rows is not None else '1d'
+    signature['measurement_protocol'] = {'launcher': Path(launcher).name,
+                                         'launcher_args_sha256': launcher_hash,
+                                         'launcher_version': probe([launcher, '--version']),
+                                         'device_map': 'local'}
+    return signature
+
+
 def calibrate_topology(args):
     started = time.monotonic()
     root = Path(__file__).resolve().parents[1]
-    models, rejected = _matching_models(args, root)
-    if args.output.is_dir() or any(args.output.resolve() == path.resolve() for path, _ in models):
-        raise ValueError('Topology output must be a file separate from the GEMM calibrations')
-    signatures = [model['signature'] for _, model in models]
+    _check_allocation(args.ranks)
+    models, rejected = _matching_models(args, root) if args.auto_model else ([], {})
+    if args.output.exists():
+        raise ValueError(f'output already exists: {args.output}. Choose a new path.')
+    signatures = [model['signature'] for _, model in models] or [_uncalibrated_signature(args)]
     nodes = int(signatures[0]['slurm_nodes'])
     gpus_per_node = int(signatures[0].get('gpus_per_node') or args.ranks)
     if nodes < 1 or gpus_per_node < 1 or nodes * gpus_per_node != args.ranks:
-        raise ValueError('Insufficient GPUs: a uniform allocation with one rank per visible GPU is required')
+        raise ValueError('INSUFFICIENT_ALLOCATED_GPUS: expected a uniform allocation with one rank per visible GPU')
     if any((int(sig['slurm_nodes']), int(sig.get('gpus_per_node') or args.ranks)) != (nodes, gpus_per_node)
            for sig in signatures):
         raise ValueError('Calibrations disagree on the node and GPU allocation')
-    probe_dir = (args.probe_dir or args.build_dir).resolve()
+    probe_dir = args.probe_dir or args.build_dir
+    if args.probe_dir is None and not (probe_dir / 'topology_cuda').is_file() and Path('build-probes/topology_cuda').is_file():
+        probe_dir = Path('build-probes')
+    probe_dir = probe_dir.resolve()
     native = probe_dir / 'topology_cuda'
     if not native.is_file():
         raise ValueError(f'Missing {native}; build with MGXBENCH_BUILD_TOPOLOGY_PROBES=ON')
+    survey_started = time.monotonic()
     if nodes == 1:
         hardware = [_node_probe(native, gpus_per_node, args.warmups, args.repeats, args.payload_bytes, args.timeout)]
     else:
@@ -234,40 +289,55 @@ def calibrate_topology(args):
         command = ['srun', f'--nodes={nodes}', f'--ntasks={nodes}', '--ntasks-per-node=1', *worker]
         hardware = [json.loads(line) for line in _run(command, args.timeout + 30).stdout.splitlines()]
         if len({node['hostname'] for node in hardware}) != nodes or len(hardware) != nodes:
-            raise ValueError('Hardware topology mismatch: expected one CUDA inventory per allocated node')
+            raise ValueError('HARDWARE_TOPOLOGY_MISMATCH: expected one CUDA inventory per allocated node')
+    cluster = os.getenv('SLURM_CLUSTER_NAME')
     document = {
-        'schema_version': 2, 'allocations': {},
-        'platform': args.platform or os.getenv('SLURM_CLUSTER_NAME') or socket.gethostname(),
+        'schema_version': 2, 'allocations': {}, 'hardware_profiles': [],
+        'platform': args.platform or (cluster if cluster and cluster != '(null)' else socket.gethostname()),
         'acquisition': {
             'measured_at_utc': datetime.now(timezone.utc).isoformat(), 'slurm_job_id': os.getenv('SLURM_JOB_ID'),
             'nodes': nodes, 'gpu_count': args.ranks, 'gpus_per_node': gpus_per_node,
+            'mpi_ranks': args.ranks,
             'warmups': args.warmups, 'repeats': args.repeats, 'payload_bytes': args.payload_bytes,
             'launcher': shlex.split(args.launcher) + shlex.split(args.launcher_args),
             'units': {'payload': 'byte', 'duration': 's', 'latency': 'us', 'bandwidth': 'GB/s (decimal)'},
-            'software': signatures[0]['software'],
+            'software': signatures[0].get('software') or {
+                'cuda': probe(['nvcc', '--version']), 'mpi': signatures[0]['measurement_protocol'].get('launcher_version'),
+                'ucx': probe(['ucx_info', '-v']), 'nvshmem': probe(['nvshmem_info', '-v']),
+                'loaded_modules': os.getenv('LOADEDMODULES'),
+            },
+            'scheduler': {key: os.environ[key] for key in ('SLURM_JOB_ID', 'SLURM_JOB_PARTITION',
+                          'SLURM_JOB_NODELIST', 'SLURM_NTASKS', 'SLURM_GPUS_ON_NODE') if key in os.environ},
             'cuda_probe_sha256': hashlib.sha256(native.read_bytes()).hexdigest(),
+            'node_surveys_elapsed_seconds': time.monotonic() - survey_started,
         },
         'hardware': hardware, 'calibrations': [], 'unsupported': [], 'rejected_calibrations': rejected,
     }
     probes = {}
-    for path, model in models:
-        signature = model['signature']
-        libraries = {item['library'] for item in model['candidates']}
+    configurations = [(path, model['signature'], model['candidates']) for path, model in models]
+    for path, signature, candidates in configurations or [(None, signatures[0], None)]:
+        libraries = {item['library'] for item in candidates} if candidates is not None else set(BACKENDS)
         if args.libraries:
             libraries.intersection_update(args.libraries)
         if not libraries:
             continue
-        rows, cols = _grid(model, args, libraries)
-        libraries = {item['library'] for item in model['candidates'] if item['library'] in libraries
-                     and (signature['decomposition'] == '1d'
-                          or (item['grid_rows'], item['grid_cols']) == (rows, cols))}
-        document['calibrations'].append({'path': str(path), 'signature': signature,
-                                         'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+        if path is not None:
+            rows, cols = _grid({'signature': signature, 'candidates': candidates}, args, libraries)
+            libraries = {item['library'] for item in candidates if item['library'] in libraries
+                         and (signature['decomposition'] == '1d'
+                              or (item['grid_rows'], item['grid_cols']) == (rows, cols))}
+            document['calibrations'].append({'path': str(path), 'signature': signature,
+                                             'sha256': hashlib.sha256(path.read_bytes()).hexdigest()})
+        else:
+            rows, cols = (args.grid_rows, args.grid_cols) if args.grid_rows is not None else (1, args.ranks)
+        coefficients = {}
+        if args.ranks == 1:
+            libraries = set()
         for library in sorted(libraries):
             binary, transport, participation = BACKENDS.get(library, (None, None, None))
             if binary is None or not (probe_dir / binary).is_file():
                 reason = 'Unsupported interconnect probe for this library' if binary is None else f'Missing probe executable: {binary}'
-                document['unsupported'].append({'signature': signature['id'], 'library': library, 'reason': reason})
+                document['unsupported'].append({'signature': signature.get('id'), 'library': library, 'reason': reason})
                 continue
             key = library, rows, cols
             if key not in probes:
@@ -282,25 +352,37 @@ def calibrate_topology(args):
             source = f'{transport}; validated probe; Slurm job {os.getenv("SLURM_JOB_ID") or "not available"}'
             active_csv = _active_collective_csv(result.stdout, rows, cols)
             samples = _collective_statistics(active_csv, args.payload_bytes, args.repeats, participation)
+            axes = {axis: axis_coefficients({row['bytes']: row['samples_seconds'] for row in samples
+                                             if row['axis'] == axis}, source)
+                    for axis, peers in (('row', cols), ('column', rows)) if peers > 1}
             if signature['decomposition'] == '1d':
-                coeff = axis_coefficients({row['bytes']: row['samples_seconds'] for row in samples}, source)
+                coeff = axes['row']
             else:
-                measured = make_metrics(active_csv.encode(), model, rows, cols, source, 2,
-                                        backend=library, participation=participation)
-                coeff = measured['allocations'][signature['id']][library]
+                coeff = {'latency_us': max(axis['latency_us'] for axis in axes.values()),
+                         'bandwidth_gb_s': min(axis['bandwidth_gb_s'] for axis in axes.values()),
+                         'source': source, 'summa_sequential': {'grid_rows': rows, 'grid_cols': cols, **axes}}
             coeff['measurements'] = samples
             coeff['probe_sha256'] = hashlib.sha256(result.stdout.encode()).hexdigest()
             coeff['command'] = command
             coeff['probe_binary_sha256'] = hashlib.sha256((probe_dir / binary).read_bytes()).hexdigest()
             coeff['runtime_observations'] = result.stderr.splitlines()
+            coeff['linked_libraries'] = probe(['ldd', str(probe_dir / binary)])
             rank_nodes, scopes = _communicator_scopes(result.stderr, rows, cols, nodes)
             coeff['rank_nodes'] = {str(rank): host for rank, host in sorted(rank_nodes.items())}
+            coeff['rank_gpu_pci_bus'] = dict(re.findall(r'^rank=(\d+) .*?\bpci_bus=(\S+)',
+                                                       result.stderr, re.MULTILINE))
             coeff['communicator_scopes'] = scopes
             if library == 'SSS' and 'MM_PIPELINE_K_CHUNK' in signature.get('runtime_settings', {}):
                 coeff['pipeline_chunk_k'] = int(signature['runtime_settings']['MM_PIPELINE_K_CHUNK'])
-            document['allocations'].setdefault(signature['id'], {})[library] = coeff
-    if not document['allocations']:
-        raise ValueError('Unsupported interconnect: no measurable calibrated candidates. '
+            coefficients[library] = coeff
+        if path is not None and coefficients:
+            document['allocations'].setdefault(signature['id'], {}).update(coefficients)
+        elif path is None and (coefficients or args.ranks == 1):
+            document['hardware_profiles'].append({'identity': topology_identity(signature),
+                                                  'decomposition': signature['decomposition'],
+                                                  'backends': coefficients})
+    if not (document['allocations'] or document['hardware_profiles']):
+        raise ValueError('UNSUPPORTED_INTERCONNECT: no measurable communication paths. '
                          + json.dumps(document['unsupported'], sort_keys=True))
     document['acquisition']['elapsed_seconds'] = time.monotonic() - started
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -311,10 +393,69 @@ def calibrate_topology(args):
             handle.write('\n')
             handle.close()
             load_topology_metrics(pending)
-            pending.replace(args.output)
+            os.link(pending, args.output)
         finally:
             pending.unlink(missing_ok=True)
     return document
+
+
+def run_cli(args, parser):
+    if args.ranks < 1:
+        parser.error('INSUFFICIENT_ALLOCATED_GPUS: --ranks must be positive')
+    if not (0 <= args.warmups <= 1000 and 1 <= args.repeats <= 1000 and args.timeout > 0):
+        parser.error('Use 0–1000 warmups, 1–1000 repetitions and a positive timeout')
+    if (len(set(args.payload_bytes)) < 3 or len(set(args.payload_bytes)) != len(args.payload_bytes)
+            or min(args.payload_bytes) < 1 or max(args.payload_bytes) > 128 * 1024**2):
+        parser.error('MISSING_LATENCY_MEASUREMENTS / MISSING_BANDWIDTH_MEASUREMENTS: '
+                     'use at least three unique payloads from 1 byte to 128 MiB')
+    if (args.grid_rows is None) != (args.grid_cols is None) or (args.grid_rows is not None and
+            (min(args.grid_rows, args.grid_cols) < 1 or args.grid_rows * args.grid_cols != args.ranks)):
+        parser.error('Supply both grid dimensions with a product equal to --ranks')
+    args.payload_bytes = sorted(args.payload_bytes)
+    try:
+        document = calibrate_topology(args)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        parser.exit(2, f'Topology calibration: TOPOLOGY_CALIBRATION_FAILED: {exc}\n')
+    for skipped in document['unsupported']:
+        print(f'SKIPPED {skipped["library"]}: {skipped["reason"]}', file=sys.stderr)
+    _print_summary(document, args.output)
+    return 0
+
+
+def _print_summary(document, output):
+    acquisition = document['acquisition']
+    devices = [device for node in document['hardware'] for device in node['cuda']['devices']]
+    backends = [backend for group in document['allocations'].values() for backend in group.values()]
+    backends += [backend for item in document['hardware_profiles'] for backend in item['backends'].values()]
+    pairwise = [row for node in document['hardware'] for row in node['cuda']['measurements']
+                if row['status'] == 'measured']
+    divider = '=' * 56
+    print(divider, 'MGXBench - HARDWARE TOPOLOGY CALIBRATION'.center(56), divider, sep='\n')
+    fields = {
+        'System': document['platform'],
+        'GPU Architecture': ', '.join(sorted({gpu['compute_capability'] for gpu in devices})),
+        'GPU Model': ', '.join(sorted({gpu['name'] for gpu in devices})),
+        'Allocated GPUs': acquisition['gpu_count'], 'Allocated Nodes': acquisition['nodes'],
+        'GPUs per Node': acquisition['gpus_per_node'], 'Hardware Discovery': 'PASS',
+        'Physical Connectivity': ('PASS' if all(node['physical_connectivity'] is not None
+                                                for node in document['hardware']) else 'NOT_AVAILABLE'),
+        'P2P Characterization': ('PASS' if any(row['transport'] == 'p2p' for row in pairwise) else
+                                 'NOT_APPLICABLE' if acquisition['gpus_per_node'] == 1 else 'NOT_AVAILABLE'),
+        'Communication Probes': 'PASS' if backends else 'NOT_APPLICABLE (single GPU)',
+        'Measurement Source': 'EXPERIMENTAL', 'Schema Validation': 'PASS', 'Calibration Status': 'COMPLETED',
+    }
+    for name, value in fields.items():
+        print(f'{name:22} {value}')
+    for scope in ('intra-node', 'inter-node', 'mixed'):
+        paths = [metric for backend in backends for axis, path_scope in backend['communicator_scopes'].items()
+                 if path_scope == scope for metric in [backend.get('summa_sequential', {}).get(axis, backend)]]
+        if paths:
+            bw = [path['bandwidth_gb_s'] for path in paths]
+            latency = [path['latency_us'] for path in paths]
+            print(f'{scope:22} {min(bw):.3f}–{max(bw):.3f} GB/s, {min(latency):.3f}–{max(latency):.3f} us')
+        elif scope == 'inter-node' and acquisition['nodes'] == 1:
+            print(f'{scope:22} NOT_APPLICABLE (single node)')
+    print(f'Output                 {output}\n{divider}')
 
 
 def main():
@@ -325,8 +466,8 @@ def main():
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ranks', type=int, required=True)
-    parser.add_argument('--auto-model', type=Path, default=Path('autotuning/models'),
-                        help='Signed GEMM calibration file or directory (default: autotuning/models)')
+    parser.add_argument('--auto-model', type=Path,
+                        help='Optionally bind metrics to a signed GEMM calibration file or directory')
     parser.add_argument('--output', type=Path, default=Path('autotuning/models/topology-metrics.json'))
     parser.add_argument('--build-dir', type=Path, default=Path('build'), help='Directory containing calibrated GEMM binaries')
     parser.add_argument('--probe-dir', type=Path, help='Directory containing topology probes (defaults to --build-dir)')
@@ -340,25 +481,7 @@ def main():
     parser.add_argument('--repeats', type=int, default=20)
     parser.add_argument('--payload-bytes', nargs='+', type=int, default=DEFAULT_PAYLOADS)
     parser.add_argument('--timeout', type=int, default=180, help='Timeout in seconds per probe')
-    args = parser.parse_args()
-    if args.ranks < 2:
-        parser.error('Insufficient GPUs: topology calibration requires at least two ranks')
-    if not (0 <= args.warmups <= 1000 and 1 <= args.repeats <= 1000 and args.timeout > 0):
-        parser.error('Use 0–1000 warmups, 1–1000 repetitions and a positive timeout')
-    if (len(set(args.payload_bytes)) < 3 or len(set(args.payload_bytes)) != len(args.payload_bytes)
-            or min(args.payload_bytes) < 1 or max(args.payload_bytes) > 128 * 1024**2):
-        parser.error('Latency and bandwidth require at least three unique payloads from 1 byte to 128 MiB')
-    if (args.grid_rows is None) != (args.grid_cols is None) or (args.grid_rows is not None and
-            (min(args.grid_rows, args.grid_cols) < 1 or args.grid_rows * args.grid_cols != args.ranks)):
-        parser.error('Supply both grid dimensions with a product equal to --ranks')
-    args.payload_bytes = sorted(args.payload_bytes)
-    try:
-        document = calibrate_topology(args)
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        parser.exit(2, f'Topology calibration: {exc}\n')
-    for skipped in document['unsupported']:
-        print(f'Skipped {skipped["library"]}: {skipped["reason"]}', file=sys.stderr)
-    print(f'Topology calibration saved: {args.output}')
+    return run_cli(parser.parse_args(), parser)
 
 
 if __name__ == '__main__':

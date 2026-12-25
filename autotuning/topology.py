@@ -11,50 +11,116 @@ def _validate_coefficients(metrics, label):
     for name in ('latency_us', 'bandwidth_gb_s'):
         value = metrics.get(name)
         if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
-            raise ValueError(f'Topology metrics require a positive {name} for {label}')
+            category = 'MISSING_LATENCY_MEASUREMENTS' if name == 'latency_us' else 'MISSING_BANDWIDTH_MEASUREMENTS'
+            raise ValueError(f'{category}: Topology metrics require a positive {name} for {label}')
     if not isinstance(metrics.get('source'), str) or not metrics['source'].strip():
         raise ValueError(f'Topology metrics require a measurement source for {label}')
 
 
-def load_topology_metrics(path):
-    """Read measured per-signature/per-backend communication coefficients."""
+HARDWARE_FIELDS = (
+    'gpu_models', 'ranks', 'slurm_nodes', 'gpus_per_node', 'driver_versions',
+    'gpu_compute_capabilities', 'local_topology_sha256', 'memory_mib',
+    'rank_placement', 'runtime_settings',
+)
+LAUNCHER_FIELDS = ('launcher', 'launcher_args_sha256', 'launcher_version', 'device_map')
+
+
+def topology_identity(signature):
+    """Select hardware and placement identity without tying it to a GEMM binary."""
+    return {
+        **{key: signature.get(key) for key in HARDWARE_FIELDS},
+        **{key: (signature.get('measurement_protocol') or {}).get(key) for key in LAUNCHER_FIELDS},
+    }
+
+
+class TopologyMetrics(dict):
+    def __init__(self, allocations, hardware_profiles):
+        super().__init__(allocations)
+        self.hardware_profiles = hardware_profiles
+
+
+def _validate_backends(backends, version, label, *, allow_empty=False):
+    if not isinstance(backends, dict) or not (backends or allow_empty):
+        raise ValueError(f'No backend metrics for {label}')
+    for backend, metrics in backends.items():
+        key = f'{label}/{backend}'
+        _validate_coefficients(metrics, key)
+        chunk = metrics.get('pipeline_chunk_k', 2048)
+        if type(chunk) is not int or chunk <= 0:
+            raise ValueError(f'Invalid pipeline_chunk_k for {key}')
+        if 'summa_sequential' not in metrics:
+            continue
+        if version != 2:
+            raise ValueError(f'summa_sequential requires schema_version 2 for {key}')
+        paths = metrics['summa_sequential']
+        if not isinstance(paths, dict) or not all(
+            type(paths.get(dim)) is int and paths[dim] > 0 for dim in ('grid_rows', 'grid_cols')
+        ):
+            raise ValueError(f'summa_sequential requires a measured process grid for {key}')
+        if paths['grid_rows'] == paths['grid_cols'] == 1:
+            raise ValueError(f'summa_sequential requires an active axis for {key}')
+        for axis, peers in (('row', paths['grid_cols']), ('column', paths['grid_rows'])):
+            if peers > 1:
+                _validate_coefficients(paths.get(axis), f'{key}/{axis}')
+            elif axis in paths:
+                raise ValueError(f'Unexpected measurements for inactive axis {key}/{axis}')
+
+
+def load_topology_metrics(path, *, ranks=None):
+    """Read legacy per-signature metrics and independent hardware profiles."""
     try:
         data = json.loads(Path(path).read_text())
     except FileNotFoundError as exc:
-        raise ValueError(f'Missing topology metrics file: {path}') from exc
+        import shlex
+        command = f'python3 benchmark.py --topology-calibrate --ranks {ranks or "<GPU_COUNT>"} --output {shlex.quote(str(path))}'
+        raise ValueError(f'TOPOLOGY_METRICS_FILE_NOT_FOUND: {path}\nGenerate it with: {command}') from exc
     except json.JSONDecodeError as exc:
-        raise ValueError(f'Invalid topology metrics JSON in {path}: {exc.msg}') from exc
+        raise ValueError(f'INVALID_TOPOLOGY_METRICS_SCHEMA: {path}: {exc.msg}') from exc
     version = data.get('schema_version') if isinstance(data, dict) else None
-    if type(version) is not int or version not in (1, 2):
-        raise ValueError('Topology metrics must use schema_version 1 or 2')
-    allocations = data.get('allocations')
-    if not isinstance(allocations, dict) or not allocations:
-        raise ValueError('Topology metrics must contain at least one calibration signature')
-    for signature, backends in allocations.items():
-        if not isinstance(backends, dict) or not backends:
-            raise ValueError(f'No backend metrics for calibration signature {signature}')
-        for backend, metrics in backends.items():
-            label = f'{signature}/{backend}'
-            _validate_coefficients(metrics, label)
-            chunk = metrics.get('pipeline_chunk_k', 2048)
-            if type(chunk) is not int or chunk <= 0:
-                raise ValueError(f'Invalid pipeline_chunk_k for {label}')
-            if 'summa_sequential' in metrics:
-                if version != 2:
-                    raise ValueError(f'summa_sequential requires schema_version 2 for {label}')
-                paths = metrics['summa_sequential']
-                if not isinstance(paths, dict) or not all(
-                    type(paths.get(key)) is int and paths[key] > 0 for key in ('grid_rows', 'grid_cols')
-                ):
-                    raise ValueError(f'summa_sequential requires a measured process grid for {label}')
-                if paths['grid_rows'] == paths['grid_cols'] == 1:
-                    raise ValueError(f'summa_sequential requires an active axis for {label}')
-                for axis, peers in (('row', paths['grid_cols']), ('column', paths['grid_rows'])):
-                    if peers > 1:
-                        _validate_coefficients(paths.get(axis), f'{label}/{axis}')
-                    elif axis in paths:
-                        raise ValueError(f'Unexpected measurements for inactive axis {label}/{axis}')
-    return allocations
+    try:
+        if type(version) is not int or version not in (1, 2):
+            raise ValueError('Topology metrics must use schema_version 1 or 2')
+        allocations = data.get('allocations', {})
+        profiles = data.get('hardware_profiles', [])
+        if not isinstance(allocations, dict) or not isinstance(profiles, list) or not (allocations or profiles):
+            raise ValueError('Topology metrics must contain a calibration signature or hardware profile')
+        if profiles and version != 2:
+            raise ValueError('Hardware profiles require schema_version 2')
+        for signature, backends in allocations.items():
+            _validate_backends(backends, version, f'calibration signature {signature}')
+        identities = []
+        for profile in profiles:
+            if not isinstance(profile, dict) or profile.get('decomposition') not in ('1d', '2d'):
+                raise ValueError('Invalid hardware profile decomposition')
+            identity = profile.get('identity')
+            if (not isinstance(identity, dict) or set(identity) != set(HARDWARE_FIELDS + LAUNCHER_FIELDS)
+                    or type(identity['ranks']) is not int or identity['ranks'] <= 0
+                    or not identity['gpu_models'] or not identity['gpu_compute_capabilities']
+                    or not identity['local_topology_sha256'] or not identity['driver_versions']
+                    or not identity['gpus_per_node'] or not identity['memory_mib']):
+                raise ValueError('Incomplete hardware profile identity')
+            key = profile['decomposition'], identity
+            if key in identities:
+                raise ValueError('Duplicate topology hardware profile')
+            identities.append(key)
+            _validate_backends(profile.get('backends'), version, 'hardware profile',
+                               allow_empty=identity['ranks'] == 1)
+    except ValueError as exc:
+        raise ValueError(f'INVALID_TOPOLOGY_METRICS_SCHEMA: {path}: {exc}') from exc
+    return TopologyMetrics(allocations, profiles)
+
+
+def topology_for_calibration(metrics, signature):
+    if signature.get('id') in metrics:
+        return metrics[signature['id']]
+    # UCX policies require their own measured coefficients and signed provenance.
+    if 'ucx_platform' in signature:
+        return None
+    identity = topology_identity(signature)
+    for profile in getattr(metrics, 'hardware_profiles', ()):
+        if profile['decomposition'] == signature.get('decomposition') and profile['identity'] == identity:
+            return profile['backends']
+    return None
 
 
 def _alpha_beta(startups, payload_bytes, metrics):

@@ -43,6 +43,8 @@ As medições são preservadas byte a byte. As extensões de validação não co
 
 O inventário registra a topologia observada na alocação e identifica lacunas de descoberta. Os microbenchmarks são associados à alocação, aos dispositivos, ao caminho usado, ao tamanho da mensagem e ao protocolo. Coeficientes de uma coletiva dependem do comunicador e do tipo de buffer. Medições ponto a ponto caracterizam o enlace sondado. A evidência de cada operação recebe sua própria identificação de origem.
 
+O comando `benchmark.py --topology-calibrate` pode gerar o perfil antes da calibração de GEMM. A seleção associa as medições de comunicação ao modelo de desempenho somente após verificar a compatibilidade dos perfis. O ajuste usa as observações de GEMM do candidato e a latência e a largura de banda das coletivas correspondentes.
+
 O modelo preditivo combina as medições de comunicação com o ajuste feito sobre observações de GEMM do candidato. A avaliação independente deve congelar as previsões antes de medir o tamanho-alvo em outra alocação compatível. Para comparar extrapolação, Ridge e topologia, use candidatos e protocolos em comum e relate a cobertura da referência, MAPE, regret, acurácia de ranking e custos de calibração e predição. [Procedimento de calibração](../../GUIDE.md#topology)
 
 ## Métricas

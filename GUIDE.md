@@ -972,37 +972,59 @@ Time selects 16 GPUs, GPU-seconds selects 1 GPU, and energy selects 8 GPUs in th
 
 ### 13.1 Automatic Hardware Topology Discovery and Communication Calibration
 
-Enable `-DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON` in the CMake configuration and build the probes with the CUDA and MPI environment of the target cluster. Enable `-DMGXBENCH_BUILD_NVSHMEM_PROBE=ON` as well when calibrating NVSHMEM. Run discovery and communication calibration inside a GPU allocation with at least two GPUs. Use a signed GEMM calibration from a matching allocation and build, with `--device-map local` and the same launcher and launcher arguments. For the example below, generate the model with the 1D workflow in Section 9.1 using `--compute-backend cublas --memory explicit --model autotuning/models/topology-cali-4gpus.json`. Use at least four distinct valid training sizes per candidate for topology-aware prediction.
+Enable `-DMGXBENCH_BUILD_TOPOLOGY_PROBES=ON` in the CMake configuration and build the probes with the CUDA and MPI environment of the target cluster. Enable `-DMGXBENCH_BUILD_NVSHMEM_PROBE=ON` as well when calibrating NVSHMEM. Run discovery and communication calibration inside a GPU allocation. One GPU produces a hardware inventory. Measuring communication between GPUs requires at least two GPUs. Use the same launcher, launcher arguments, and rank layout for the topology and GEMM calibrations.
+
+**1. Discover hardware and measure communication**
 
 ```bash
-python3 autotuning/calibrate_topology.py \
+python3 benchmark.py \
+    --topology-calibrate \
     --ranks 4 \
-    --auto-model autotuning/models/topology-cali-4gpus.json \
     --output autotuning/models/topology-metrics.json
 ```
 
-| Option | Purpose |
-|---|---|
-| `--ranks` | MPI ranks and GPUs to probe, one rank per GPU. The count must match the GEMM calibration. |
-| `--auto-model` | Signed, non-UCX GEMM calibration JSON or directory. The default is `autotuning/models`. |
-| `--output` | Metrics JSON path. The default is `autotuning/models/topology-metrics.json`. |
-| `--build-dir` | Build containing the calibrated benchmark executables. The default is `build`. |
-| `--probe-dir` | Directory containing topology probes. It defaults to `--build-dir`. |
-| `--launcher`, `--launcher-args` | MPI launcher and arguments matching the GEMM rank placement. The default launcher is `mpirun`. |
-| `--libraries` | Probe only the selected calibrated strategies from `MMM`, `CCC`, `NNN`, and `SSS`. |
-| `--grid-rows`, `--grid-cols` | Calibrated 2D grid. Together they must multiply to `--ranks`. |
-| `--payload-bytes` | At least three distinct message sizes, from 1 byte to 128 MiB. |
-| `--warmups`, `--repeats` | Warmup and recorded repetition counts, default 5 and 20. |
-| `--platform` | Artifact label. It defaults to the Slurm cluster name or hostname. |
-| `--timeout` | Time limit per probe in seconds. |
+`--topology-calibrate` uses one rank per GPU. The command runs the hardware and communication probes and writes a JSON file. It needs only the allocation and probe binaries. The default output is `autotuning/models/topology-metrics.json`. The writer creates missing directories and publishes the validated JSON atomically at a new path. In conventional GEMM mode, `--decomposition`, `--size`, and `--ranks` are required, and `--output` selects a results directory.
 
-The 1D probe uses the full MPI communicator. In 2D it measures the active communicator axes of the selected SUMMA grid. Select a grid explicitly when the calibration lists multiple grids. Multi-node discovery uses one Slurm task per node and requires the same GPU count on each node. The configured MPI launcher determines which collective communicators span nodes.
+| Topology calibration option | Purpose |
+|---|---|
+| `--ranks` | MPI ranks and GPUs to probe, one rank per GPU. |
+| `--output` | Path to the metrics JSON file. |
+| `--topology-probe-dir` | Directory containing the probe binaries. Defaults to `--build-dir`, with `build-probes` as a fallback. |
+| `--topology-warmup`, `--topology-repeats` | Warmup and recorded repetition counts. Defaults are 5 and 20. |
+| `--topology-message-sizes` | At least three distinct payload sizes in bytes. Each must be from 1 byte to 128 MiB. |
+| `--launcher`, `--launcher-args` | Launcher and placement arguments. |
+| `--libraries` | Limit the probes to supported strategies. Omit it to probe available strategies. |
+| `--grid-rows`, `--grid-cols` | Use a 2D communicator grid with `rows × cols = ranks`. |
+| `--auto-model` | Bind the metrics directly to a compatible signed GEMM calibration. Omit it to acquire an independent hardware profile. |
+
+The standalone `python3 autotuning/calibrate_topology.py` interface remains available for existing scripts, including explicit `--auto-model` and its existing probe flags. With `--auto-model` omitted, both commands acquire a hardware profile. The terminal summary identifies unavailable paths and reports measured collective ranges by communicator scope.
+
+An independent acquisition uses the full MPI communicator and generates a 1D profile by default. Supply `--grid-rows` and `--grid-cols` to generate a 2D profile with coefficients for the active SUMMA axes. Select a grid explicitly when the supplied GEMM calibration lists multiple grids. Multi-node discovery uses one Slurm task per node and requires the same GPU count on each node. The configured MPI launcher determines which collective communicators span nodes.
 
 The node inventory records the CUDA device model, architecture, UUID and PCI bus ID, the peer-access matrix, and available NVIDIA, NUMA, and network topology data. The CUDA probe measures unidirectional and bidirectional GPU pairs on each node for peer-enabled transfers and transfers staged through pinned host memory. Bidirectional bandwidth counts both payloads. The smallest unidirectional message provides the latency proxy for its path. Missing peer access is recorded for the affected GPU pair.
 
 Collective probes cover `MMM` with MPI host buffers, `CCC` with CUDA-aware MPI, `NNN` with NCCL, and `SSS` when the NVSHMEM probe is built and supported. The generator has no strategy-specific probe for `YYY`, `XXX`, or `WWW`. A point-to-point bandwidth measurement alone cannot supply a missing collective coefficient.
 
-Use the metrics with the matching GEMM model. This 1D example ranks the candidates and measures the winner in the current allocation.
+**2. Calibrate GEMM performance**
+
+```bash
+python3 -m autotuning.predictive calibrate \
+    --decomposition 1d \
+    --ranks 4 \
+    --sizes 4096 8192 12288 16384 \
+    --libraries CCC NNN \
+    --compute-backend cublas \
+    --memory explicit \
+    --warmup 1 \
+    --repeats 2 \
+    --build-dir build \
+    --model autotuning/models/topology-cali-4gpus.json \
+    --output results/calibration/topology
+```
+
+**3. Predict and measure the winner**
+
+Use the topology metrics with the compatible GEMM model. This 1D example ranks candidates and measures the winner in the current allocation. For a forecast to freeze before independent validation, add `--predict-only`.
 
 ```bash
 python3 benchmark.py \
@@ -1019,17 +1041,27 @@ python3 benchmark.py \
     --output results/prediction/topology
 ```
 
-The predictor reads `allocations[signature][strategy]` in the metrics JSON. Each entry provides `latency_us` in microseconds, `bandwidth_gb_s` in decimal GB/s, and `source`. The probe uses the smallest-payload median duration as a latency proxy and fits a transfer slope from the measured payload medians. Schema version 1 accepts aggregate coefficients. Version 2 can also record coefficients for the active row and column axes of a matching SUMMA grid. The communication term is zero for a single rank.
+**4. Validate predictions on independent evidence**
 
-The generated JSON uses schema version 2. It includes `hardware` inventory and measurements by node, `acquisition` protocol and software versions, and the signed `calibrations` with their hashes. Within each node, `physical_connectivity` and `pair_matrices` use local CUDA device order. The bandwidth matrices use the largest payload. Missing links or unavailable measurements have `null` matrix entries. The collective entries include rank placement, `communicator_scopes`, commands, probe binary hashes, times per repetition, mean, median, and population standard deviation. Keep the full file so the fits can be audited.
+Freeze the target forecasts and measure every candidate in a separate compatible allocation to evaluate the ranking. `--auto-validate` explicitly requests the measurement that AUTO performs by default. It records the forecast and errors for the winner. [Model comparison and independent scoring](#132-compare-prediction-models)
+
+**5. Apply adaptive feedback when requested**
+
+Use `--auto-validate --auto-feedback` with the same measurement protocol as the calibration to append a validated observation. With the training example above, use `--warmup 1 --repeats 2` for feedback. The `feedback` section records the preserved original model as `original_snapshot` and the new observation as `observation`. Use a copy of the calibration for an adaptive run and keep the frozen predictions for reproduction. Evaluate the updated model with a separate held-out dataset. [Adaptive feedback and evaluation](#95-validate-predictions-before-feedback)
+
+The predictor reads `latency_us` in microseconds, `bandwidth_gb_s` in decimal GB/s, and `source` for each measured candidate strategy. The probe uses the smallest-payload median duration as a latency proxy and fits a transfer slope from the measured payload medians. Schema version 1 accepts aggregate coefficients. Version 2 can also record coefficients for the active row and column axes of a matching SUMMA grid. The communication term is zero for a single rank.
+
+The generated JSON uses schema version 2. It includes `hardware` inventory and measurements by node and `acquisition` protocol and software versions. `hardware_profiles` stores measured collective coefficients by hardware identity, decomposition, and strategy for acquisitions made before GEMM calibration. `allocations[signature][strategy]` continues to identify coefficients measured against a signed GEMM calibration. Those files can include the signed `calibrations` and their hashes. Within each node, `physical_connectivity` and `pair_matrices` use local CUDA device order. The bandwidth matrices use the largest payload. Missing links or unavailable measurements have `null` matrix entries. The collective entries include rank placement, `communicator_scopes`, commands, probe binary hashes, individual times and summary statistics. Keep the full file so the fits can be audited.
 
 The predictive model estimates communication time from the logical count of operations and payload bytes, then fits the remaining compute time from the GEMM calibration. The hardware link inventory, point-to-point copy tests, and MPI collective probes describe different observations. Match coefficients to the strategy, communicator, buffer type, and calibration signature used for prediction.
 
-If prediction reports missing coefficients, check the strategy, the calibration signature, and the probe diagnostics. An unsupported path or an invalid timing fit makes the corresponding coefficient unavailable. Regenerate the file when the hardware, rank placement, GEMM calibration, or relevant software setup changes.
+If prediction reports missing coefficients, check the strategy, process grid, and probe diagnostics. An unsupported path or an invalid timing fit makes the corresponding coefficient unavailable. The profile must match the signed GEMM calibration's GPU identity, allocation geometry, rank layout, topology, relevant runtime settings, and launcher. A replacement node can match when those attributes match. `--offline-profile` uses archived calibrations and compatible profiles to forecast without a live allocation.
+
+The acquisition can record available UCX device and transport information. UCX-tuned prediction still uses coefficients measured for the corresponding signed UCX configuration. The integrated acquisition uses the configured launcher environment.
 
 ### 13.2 Compare prediction models
 
-Use the same calibration and target size for all methods. For a direct comparison, restrict the libraries to candidates with valid GEMM training observations and measured topology coefficients. The example assumes the GEMM calibration and topology file both cover `MMM` and `CCC`. Replace the list with the candidates common to your files.
+Use the same calibration and target size for all methods. For a direct comparison, restrict the libraries to candidates with valid GEMM training observations and measured topology coefficients. The example uses `CCC` and `NNN`. Replace the list with the candidates common to your files.
 
 ```bash
 [username ~]$ for MODEL in extrapolation ml topology; do
@@ -1037,7 +1069,7 @@ Use the same calibration and target size for all methods. For a direct compariso
                   --decomposition 1d \
                   --size 32768 \
                   --ranks 4 \
-                  --libraries MMM CCC \
+                  --libraries CCC NNN \
                   --predict-only \
                   --compute-backend cublas \
                   --memory explicit \

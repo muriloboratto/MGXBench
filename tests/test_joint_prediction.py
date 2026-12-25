@@ -156,14 +156,14 @@ class JointPredictionTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
             run('-m', 'autotuning.predictive', 'calibrate', *shared, '--decomposition', '2d',
                 '--compute-backend', 'cublas', '--memory', 'managed', '--libraries', 'MMM',
-                '--sizes', '32', '64', '--bks', '16', '--grids', '1x1', '--model', str(model),
+                '--sizes', '16', '32', '48', '64', '--bks', '16', '--grids', '1x1', '--model', str(model),
                 '--output', str(root / 'training'))
             before = model.read_bytes()
             signed = json.loads(before)
             self.assertEqual(signed['schema'], 2)
             self.assertEqual(signed['signature']['measurement_protocol']['warmup'], 0)
             reports = list((root / 'training' / 'runs').glob('*/calibration-signature.json'))
-            self.assertEqual(len(reports), 2)
+            self.assertEqual(len(reports), 4)
             recovered = root / 'recovered.json'
             run('-m', 'autotuning.predictive', 'recover', '--ranks', '1', '--build-dir', str(root),
                 '--decomposition', '2d', '--compute-backend', 'cublas', '--memory', 'managed',
@@ -198,12 +198,13 @@ class JointPredictionTest(unittest.TestCase):
             self.assertEqual(json.loads(report.read_text())['status'], 'PREDICTED')
             self.assertFalse(list((root / 'pred').glob('validation-*')))
             self.assertEqual(model.read_bytes(), before)
-            run(*pred, '--auto-validate', '--auto-feedback')
+            run(*pred, '--prediction-model', 'topology', '--auto-validate', '--auto-feedback')
             doc = json.loads(report.read_text())
             self.assertEqual(doc['status'], 'VALIDATED')
             self.assertTrue(doc['measured'])
+            self.assertEqual(doc['prediction_model'], 'topology')
             self.assertEqual(doc['feedback']['status'], 'SAVED')
-            self.assertEqual(json.loads(model.read_text())['sizes'], [32, 64, 128])
+            self.assertEqual(json.loads(model.read_text())['sizes'], [16, 32, 48, 64, 128])
             self.assertEqual(model.with_suffix('.json.bak').read_bytes(), before)
             self.assertEqual(alternate.read_bytes(), alternate_before)
             self.assertFalse(alternate.with_suffix('.json.bak').exists())

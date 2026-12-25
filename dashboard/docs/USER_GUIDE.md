@@ -22,7 +22,7 @@ On **Scalability Analysis**, use a matched one-GPU baseline for comparable speed
 4. Review exclusions, the selected candidate, complete candidate table, memory status and source calibration. Download the report, copy the equivalent CLI or save the configuration.
 5. Use **Prediction Validation** with independent measured evidence that matches the forecast's workload and measurement protocol.
 
-For a new allocation, generate a topology metrics file before selecting the topology model. Use the matching measured coefficients in **Allocation, topology, energy and memory constraints**. [Topology calibration workflow](../../GUIDE.md#topology)
+For a new allocation, use `benchmark.py --topology-calibrate` to generate a topology metrics file before selecting the topology model. Supply it in **Allocation, topology, energy and memory constraints**. Studio shows the recorded measurements and uses coefficients compatible with the selected GEMM calibration. [Topology calibration workflow](../../GUIDE.md#topology)
 
 Under advanced search, leave **Output placement filter** set to **Any** to consider all eligible placements of C. Set a placement when the application requires one. The global ranking can span different input, output, and effective-memory contracts. **Predictive Mode** creates a forecast in Studio. To measure the selected configuration, submit it from **Live Execution** in a compatible allocation. In the CLI, use `--predict-only` to request a forecast without a GEMM launch.
 

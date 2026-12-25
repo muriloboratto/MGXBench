@@ -164,6 +164,8 @@ void from_host(const DeviceBuffers &destination, void *buffer, std::size_t size)
 }
 
 struct Statistics {
+    double minimum{};
+    double maximum{};
     double mean{};
     double median{};
     double stddev{};
@@ -179,7 +181,7 @@ Statistics summarize(std::vector<double> samples) {
     std::sort(samples.begin(), samples.end());
     const std::size_t middle = samples.size() / 2;
     const double median = samples.size() % 2 ? samples[middle] : (samples[middle - 1] + samples[middle]) / 2;
-    return {mean, median, std::sqrt(squared_deviations / samples.size())};
+    return {samples.front(), samples.back(), mean, median, std::sqrt(squared_deviations / samples.size())};
 }
 
 struct Measurement {
@@ -239,7 +241,8 @@ Measurement measure(const DeviceBuffers &source, const DeviceBuffers &destinatio
 }
 
 void write_stats(std::ostream &json, const Statistics &statistics) {
-    json << "{\"mean\":" << statistics.mean << ",\"median\":" << statistics.median
+    json << "{\"min\":" << statistics.minimum << ",\"max\":" << statistics.maximum
+         << ",\"mean\":" << statistics.mean << ",\"median\":" << statistics.median
          << ",\"stddev\":" << statistics.stddev << '}';
 }
 
@@ -264,6 +267,7 @@ void write_measurement(std::ostream &json, const Measurement &sample, std::size_
 }
 
 void survey(int count, int warmups, int repeats, const std::vector<std::size_t> &sizes) {
+    const auto discovery_start = std::chrono::steady_clock::now();
     int visible{}, runtime{}, driver{};
     const cudaError_t availability = cudaGetDeviceCount(&visible);
     if (availability != cudaErrorNoDevice) check(availability, "cudaGetDeviceCount");
@@ -322,7 +326,10 @@ void survey(int count, int warmups, int repeats, const std::vector<std::size_t> 
         }
         json << ']';
     }
-    json << "],\"measurements\":[";
+    const auto measurement_start = std::chrono::steady_clock::now();
+    json << "],\"discovery_elapsed_seconds\":"
+         << std::chrono::duration<double>(measurement_start - discovery_start).count()
+         << ",\"measurements\":[";
 
     bool first = true;
     auto record = [&](const Measurement &sample) {
@@ -360,7 +367,9 @@ void survey(int count, int warmups, int repeats, const std::vector<std::size_t> 
             }
         }
     }
-    json << "]}\n";
+    json << "],\"measurement_elapsed_seconds\":"
+         << std::chrono::duration<double>(std::chrono::steady_clock::now() - measurement_start).count()
+         << "}\n";
     std::cout << json.str();
 }
 

@@ -31,7 +31,7 @@ from autotuning.memory_constraints import effective_memory_mode, screen_candidat
 from autotuning.resource_selection import (
     add_resource_options, candidate_power, load_energy_metrics, ranked_candidates, validate_resource_limits,
 )
-from autotuning.topology import load_topology_metrics
+from autotuning.topology import load_topology_metrics, topology_for_calibration
 from autotuning.ucx import (
     UCX_ENV_KEYS, UCX_LIBRARIES, add_ucx_options, append_ucx_options, discover_ucx, matches_ucx,
     requested as ucx_requested, ucx_candidates, ucx_environment, ucx_platform, ucx_request, validate_ucx,
@@ -228,11 +228,8 @@ def _software_inventory(exe):
             'loaded_modules': os.getenv('LOADEDMODULES')}
 
 
-def fingerprint(root, decomposition, ranks, build_dir='build'):
-    """Fingerprint the executable and the local software and allocation observations."""
-    exe = Path(root) / build_dir / ('mm_2d' if decomposition == '2d' else 'mm_1d')
-    if not exe.is_file():
-        raise ValueError(f'Executable not found: {exe}; build MGXBench first')
+def hardware_signature(ranks):
+    """Capture allocation and transport settings without opening a GEMM executable."""
     try:
         output = subprocess.run(['nvidia-smi', '--query-gpu=name,driver_version',
                                  '--format=csv,noheader'], capture_output=True,
@@ -245,13 +242,10 @@ def fingerprint(root, decomposition, ranks, build_dir='build'):
     topology = probe(['nvidia-smi', 'topo', '-m'])
     capacities = probe(['nvidia-smi', '--query-gpu=memory.total', '--format=csv,noheader,nounits'])
     compute_caps = probe(['nvidia-smi', '--query-gpu=compute_cap', '--format=csv,noheader'])
-    software = _software_inventory(exe)
     mpi_nodes = os.getenv('SLURM_NNODES') or os.getenv('SLURM_JOB_NUM_NODES') or '1'
     visible = os.getenv('CUDA_VISIBLE_DEVICES')
-    stable = {
-        'schema_version': SIGNATURE_SCHEMA,
-        'gpu_models': gpu_names, 'ranks': ranks, 'decomposition': decomposition,
-        'binary_sha256': hashlib.sha256(exe.read_bytes()).hexdigest(),
+    return {
+        'gpu_models': gpu_names, 'ranks': ranks,
         'slurm_nodes': mpi_nodes,
         'gpus_per_node': os.getenv('SLURM_GPUS_ON_NODE') or
         (str(len(visible.split(',')) if visible else len(output)) if mpi_nodes == '1' else None),
@@ -262,9 +256,17 @@ def fingerprint(root, decomposition, ranks, build_dir='build'):
         all(line.strip().isdecimal() for line in capacities.splitlines()) else None,
         'cuda_visible_devices': visible,
         'rank_placement': {name: os.environ[name] for name in RANK_PLACEMENT_ENV if name in os.environ},
-        'software': software,
         'runtime_settings': {name: os.environ[name] for name in RUNTIME_ENV if name in os.environ},
     }
+
+
+def fingerprint(root, decomposition, ranks, build_dir='build'):
+    """Fingerprint the executable and the local software and allocation observations."""
+    exe = Path(root) / build_dir / ('mm_2d' if decomposition == '2d' else 'mm_1d')
+    if not exe.is_file():
+        raise ValueError(f'Executable not found: {exe}; build MGXBench first')
+    stable = dict(hardware_signature(ranks), schema_version=SIGNATURE_SCHEMA, decomposition=decomposition,
+                  binary_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), software=_software_inventory(exe))
     if decomposition == '2d':
         stable['nvshmem_source_slots'] = os.getenv('MGXBENCH_NVSHMEM_SOURCE_SLOTS', '1')
     return dict(stable, id=_canonical_hash(stable)[:16])
@@ -1364,21 +1366,25 @@ def validate_and_feedback(args, best, report, model, model_path, root):
         if candidate is None:
             report['feedback'] = {'status': 'SKIPPED', 'reason': 'Candidate not found'}
             return 0
-        candidate['measurements'].append({'size': args.size, 'median_s': measured,
-                                          'source': str(path),
-                                          'source_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-                                          'allocation_id': os.getenv('SLURM_JOB_ID'),
-                                          **({'ucx_evidence': ucx_evidence} if 'ucx' in best else {}),
-                                          'timestamp_utc':
-                                          datetime.datetime.now(datetime.timezone.utc).isoformat()})
+        observation = {'size': args.size, 'median_s': measured, 'source': str(path),
+                       'source_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
+                       'allocation_id': os.getenv('SLURM_JOB_ID'),
+                       **({'ucx_evidence': ucx_evidence} if 'ucx' in best else {}),
+                       'timestamp_utc': datetime.datetime.now(datetime.timezone.utc).isoformat()}
+        candidate['measurements'].append(observation)
         candidate.pop('independent_interval_measurements', None)
         updated['sizes'] = sorted(set(updated.get('sizes', []) + [args.size]))
         backup = model_path.with_suffix('.json.bak')
+        original = validation_dir / 'feedback-calibration-before.json'
+        evidence = validation_dir / 'feedback-observation.json'
+        shutil.copy2(model_path, original)
+        evidence.write_text(json.dumps(dict(observation, library=best['library']), indent=2) + '\n')
         shutil.copy2(model_path, backup)
         temp = model_path.with_suffix('.json.tmp')
         temp.write_text(json.dumps(updated, indent=2) + '\n')
         temp.replace(model_path)
-    report['feedback'] = {'status': 'SAVED', 'model': str(model_path), 'backup': str(backup)}
+    report['feedback'] = {'status': 'SAVED', 'model': str(model_path), 'backup': str(backup),
+                          'original_snapshot': str(original), 'observation': str(evidence)}
     return 0
 
 
@@ -1455,7 +1461,7 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
     if offline and (args.auto_validate or getattr(args, 'preflight_only', False)):
         raise ValueError('Offline profiles only support prediction; runtime validation requires the matching allocation')
     topology_path = getattr(args, 'topology_metrics', None)
-    topology_allocations = load_topology_metrics(root / topology_path) if topology_path else {}
+    topology_allocations = load_topology_metrics(root / topology_path, ranks=args.ranks) if topology_path else {}
     energy_path = getattr(args, 'energy_metrics', None)
     energy_allocations = load_energy_metrics(root / energy_path) if energy_path else {}
     paths = discover_models(root / (args.auto_model or 'autotuning/models'))
@@ -1683,9 +1689,9 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                 memory_fields[key(candidate)] = fields
                 return True
 
-            topology_metrics = topology_allocations.get(stored.get('id'))
+            topology_metrics = topology_for_calibration(topology_allocations, stored)
             if args.prediction_model == 'topology' and ranks > 1 and topology_metrics is None:
-                reason = ('Hardware topology or calibration signature mismatch: '
+                reason = ('HARDWARE_TOPOLOGY_MISMATCH: Hardware topology or calibration signature mismatch: '
                           f'no measured topology metrics for {stored.get("id")}')
                 reject_model(reason)
                 raise ValueError(reason)
@@ -1838,10 +1844,11 @@ def auto(args):
         ranking, rejected = rank_models(root, args, search_metrics=search_space,
                                         candidate_diagnostics=diagnostics)
     except (ValueError, OSError, ImportError) as exc:
-        print(f'AUTO: {exc}\nCandidate diagnostics: {out}', file=sys.stderr)
+        failure = f'TOPOLOGY_PREDICTION_FAILED: {exc}' if args.prediction_model == 'topology' else str(exc)
+        print(f'AUTO: {failure}\nCandidate diagnostics: {out}', file=sys.stderr)
         _persist_auto_report(out, {'size': args.size, 'objective': args.objective,
                                    'status': 'NO_ELIGIBLE_CANDIDATE', 'measured': False,
-                                   'search_space': search_space, 'failure_reason': str(exc), **extra})
+                                   'search_space': search_space, 'failure_reason': failure, **extra})
         return 2
     best = ranking[0]
     args.decomposition, args.ranks = best['decomposition'], best['ranks']
