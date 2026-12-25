@@ -653,6 +653,8 @@ def _predict_method(candidates, size, ranks, decomposition, method, topology_met
             try:
                 seconds, algorithm = _candidate_prediction(
                     candidate, points, size, ranks, decomposition, candidate_method, topology_metrics)
+                if not math.isfinite(seconds) or seconds <= 0:
+                    raise ValueError('Prediction must be positive and finite')
             except (ValueError, ImportError, ArithmeticError) as exc:
                 failure = str(exc)
                 continue
@@ -751,13 +753,6 @@ def select_predictions(model, size, ranks, decomposition, requested_grid, method
         _compatible_candidates(model, size, ranks, decomposition, requested_grid, candidate_filter,
                                candidate_excluded, use_profile_slots, candidate_rejected)
     ]
-    if len({input_placement(decomposition, row['library']) for row, _, _ in candidates}) > 1:
-        raise ValueError('Candidates use different input placements. Restrict --libraries for a comparable ranking.')
-    runtime = (model['signature'].get('runtime_settings') or {}) if use_profile_slots else os.environ
-    memory_modes = {memory_comparison_contract(effective_memory_mode(decomposition, row['library'], row['memory'], runtime))
-                    for row, _, _ in candidates}
-    if len(memory_modes) > 1 or ('unknown' in memory_modes and len(candidates) > 1):
-        raise ValueError('Candidates use different or unknown effective memory contracts. Restrict --memory or --libraries to comparable candidates.')
     selection = None
     if method == 'AUTO':
         method, selection = _auto_selection(candidates, size, ranks, decomposition, topology_metrics)
@@ -792,9 +787,13 @@ def load_model(path):
     model = json.loads(Path(path).read_text())
     if not isinstance(model, dict) or model.get('schema') not in (1, SIGNATURE_SCHEMA):
         raise ValueError('Unsupported autotuning model schema')
+    signature = model.get('signature')
+    candidates = model.get('candidates')
+    if not isinstance(signature, dict) or not isinstance(candidates, list) or any(
+            not isinstance(candidate, dict) for candidate in candidates):
+        raise ValueError('Invalid autotuning model signature or candidate list')
     if model['schema'] == SIGNATURE_SCHEMA:
-        signature = model.get('signature')
-        if (not isinstance(signature, dict) or signature.get('schema_version') != SIGNATURE_SCHEMA
+        if (signature.get('schema_version') != SIGNATURE_SCHEMA
                 or not isinstance(signature.get('measurement_protocol'), dict)
                 or signature.get('id') != _signed_calibration(
                     signature, signature['measurement_protocol'])['id']):
@@ -803,7 +802,7 @@ def load_model(path):
     has_ucx = 'ucx_platform' in model['signature']
     if has_ucx and (model['schema'] != SIGNATURE_SCHEMA or not isinstance(ucx_inherited, dict)):
         raise ValueError('Missing signed UCX platform or inherited configuration')
-    for candidate in model.get('candidates', []):
+    for candidate in candidates:
         if 'ucx' in candidate:
             config = candidate['ucx']
             if (not has_ucx or candidate['library'] not in UCX_LIBRARIES
@@ -1335,16 +1334,18 @@ def validate_and_feedback(args, best, report, model, model_path, root):
             report['feedback'] = {'status': 'SKIPPED', 'reason': 'Local GEMM is outside the calibrated protocol'}
         return 0
     predicted = best['predicted_s']
+    absolute_error = abs(measured - predicted)
+    relative_error = absolute_error / measured
     report['validation'] = {'status': 'PASS', 'median_s': measured,
-                            'predicted_s': predicted, 'absolute_error_s': abs(measured-predicted),
-                            'relative_error': abs(measured-predicted)/measured,
+                            'predicted_s': predicted, 'absolute_error_s': absolute_error,
+                            'relative_error': relative_error, 'absolute_error_percent': 100 * relative_error,
                             'matched_measurement_protocol': comparable,
                             'measurement_protocol': protocol,
                             'benchmark_report': str(path)}
     if 'ucx' in best:
         report['validation']['ucx'] = ucx_evidence
     print(f'AUTO validation: predicted={predicted:.6f}s measured={measured:.6f}s '
-          f'error={100*abs(measured-predicted)/measured:.2f}%', flush=True)
+          f'error={100 * relative_error:.2f}%', flush=True)
     if not args.auto_feedback:
         return 0
     if not comparable:
@@ -1399,6 +1400,23 @@ def add_search_options(parser):
                         help='Consider calibrated node counts; validation requires the matching allocation')
     parser.add_argument('--offline-profile', action='store_true',
                         help='Use an archived calibration for estimated predictions without live hardware')
+
+
+def add_auto_execution_options(parser):
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--auto-validate', action='store_true',
+                      help='Explicitly request measurement of the selected AUTO candidate (the live default)')
+    mode.add_argument('--predict-only', action='store_true', help='Rank candidates without measuring the winner')
+    parser.add_argument('--auto-feedback', action='store_true',
+                        help='Add validated AUTO measurement to calibration (requires --auto-validate)')
+
+
+def mixed_ranking_contracts(rows):
+    return {
+        'mixed_input_placements': len({row['input_distribution'] for row in rows}) > 1,
+        'mixed_output_placements': len({row['output_distribution'] for row in rows}) > 1,
+        'mixed_memory_contracts': len({row['memory_comparison_contract'] for row in rows}) > 1,
+    }
 
 
 
@@ -1464,17 +1482,21 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
     if deadline_policy == 'upper-bound' and deadline is None:
         raise ValueError('--deadline-policy upper-bound requires --deadline')
     for path in paths:
+        reject_model = None
+        before_diagnostics = len(candidate_diagnostics) if candidate_diagnostics is not None else 0
         try:
             model = load_model(path)
             stored = model['signature']
             decomp, ranks = stored['decomposition'], int(stored['ranks'])
             compute = model.get('compute_backend', 'cuda')
             memory = model.get('memory', 'explicit')
+            counts['calibrated'] += len(model['candidates'])
 
             def reject(candidate, reason, memory_evidence=None, *, deadline_bound=None):
                 if candidate_diagnostics is not None:
                     candidate_diagnostics.append(dict(
-                        zip(('library', 'grid_rows', 'grid_cols', 'summa_bk'), key(candidate)),
+                        library=candidate.get('library'), grid_rows=candidate.get('grid_rows'),
+                        grid_cols=candidate.get('grid_cols'), summa_bk=candidate.get('summa_bk'),
                         calibration_file=str(path), decomposition=decomp, ranks=ranks,
                         nodes=stored.get('slurm_nodes'), compute_backend=compute, memory=memory,
                         reason=reason, memory_preflight_estimate=memory_evidence,
@@ -1501,6 +1523,8 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                     for candidate in model['candidates']:
                         reject(candidate, reason)
 
+            if compute not in ('cuda', 'cublas') or memory not in ('explicit', 'managed', 'unified'):
+                raise ValueError('Unsupported calibrated compute backend or memory mode')
             if tune_ucx != ('ucx_platform' in stored):
                 reason = ('UCX selection requires a UCX-aware calibration'
                           if tune_ucx else 'UCX-aware calibration requires an explicit UCX selection request')
@@ -1563,7 +1587,7 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                     comparison['slurm_nodes'] = stored['slurm_nodes']
             if not compatible_signature(stored, comparison, planned_allocation=planned_allocation):
                 reason = 'GPU, executable, runtime or allocation signature differs'
-                if tune_ucx:
+                if stored.get('schema_version') == SIGNATURE_SCHEMA and comparison.get('schema_version') == SIGNATURE_SCHEMA:
                     reason += ': ' + ', '.join(_versioned_signature_mismatches(stored, comparison, planned_allocation))
                 raise ValueError(reason)
             if execute and os.environ.get('SLURM_JOB_ID'):
@@ -1599,6 +1623,10 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
             def eligible(candidate):
                 nonlocal preflight_seconds
                 library = candidate['library']
+                if library not in LIBRARIES:
+                    excluded['unsupported_library'] += 1
+                    reject(candidate, 'Unsupported calibrated communication strategy')
+                    return False
                 if ((requested_bk is not None and (decomp != '2d' or candidate['summa_bk'] != requested_bk))
                         or (required is not None and output_placement(decomp, library) != required)
                         or (libraries != ['AUTO'] and library not in libraries)):
@@ -1742,12 +1770,15 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
                 rejected[str(path)] = '. '.join(sorted(deadline_rejections))
         except (OSError, ValueError, KeyError, TypeError) as exc:
             rejected[str(path)] = str(exc)
+            if candidate_diagnostics is not None and reject_model and len(candidate_diagnostics) == before_diagnostics:
+                reject_model(str(exc))
     if search_metrics is not None:
         initial = counts['initial']
         screened = counts['memory_evaluated']
         remaining = counts['memory_eligible']
         search_metrics.update(
-            schema_version=1, initial_candidates=initial, memory_evaluated=screened,
+            schema_version=1, calibrated_candidates=counts['calibrated'],
+            initial_candidates=initial, memory_evaluated=screened,
             memory_eligible=remaining, memory_rejected=counts['memory_rejected'],
             known_infeasible=counts['infeasible'], unknown_capacity=counts['unknown'],
             predicted_candidates=counts['predicted'], ranked_candidates=len(ranking),
@@ -1768,11 +1799,6 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
         deadline_note = f' within the {deadline:g} s deadline' if deadline is not None else ''
         raise ValueError(f'No compatible calibrated candidates{deadline_note}. '
                          + json.dumps(rejected, sort_keys=True))
-    if len({row['input_distribution'] for row in ranking}) > 1:
-        raise ValueError('Candidates use different input placements. Restrict --decomposition or --libraries for a comparable ranking.')
-    contracts = {row['memory_comparison_contract'] for row in ranking}
-    if len(contracts) > 1 or ('unknown' in contracts and len(ranking) > 1):
-        raise ValueError('Candidates use different or unknown effective memory contracts. Restrict --memory or --libraries to comparable candidates.')
     if len({_canonical_hash(row['measurement_protocol']) for row in ranking}) > 1:
         raise ValueError('Candidates use different measurement protocols. Restrict --auto-model to compatible calibrations.')
     return ranked_candidates(ranking, args.objective, pareto_policy=getattr(args, 'pareto_policy', 'fastest')), rejected
@@ -1796,27 +1822,32 @@ def auto(args):
     root = Path(__file__).resolve().parents[1]
     out = root / args.output / 'autotuning_prediction.json'
     search_space = {}
+    args = copy(args)
+    preflight_only = getattr(args, 'preflight_only', False)
+    predict_only = getattr(args, 'predict_only', False) or getattr(args, 'offline_profile', False)
+    args.auto_validate = args.auto_validate or not (predict_only or preflight_only)
     ucx = ucx_request(args)
-    ucx_diagnostics = [] if ucx_requested(ucx) else None
-    extra = {'ucx_request': ucx, 'candidate_exclusions': ucx_diagnostics} if ucx_diagnostics is not None else {}
+    tune_ucx = ucx_requested(ucx)
+    diagnostics = []
+    extra = {'ucx_request': ucx} if tune_ucx else {}
+    extra['candidate_exclusions'] = diagnostics
     extra.update(preflight_metadata(args))
     try:
         ranking, rejected = rank_models(root, args, search_metrics=search_space,
-                                        candidate_diagnostics=ucx_diagnostics)
+                                        candidate_diagnostics=diagnostics)
     except (ValueError, OSError, ImportError) as exc:
-        print(f'AUTO: {exc}', file=sys.stderr)
-        if search_space or ucx_diagnostics is not None:
-            _persist_auto_report(out, {'size': args.size, 'objective': args.objective,
-                                       'status': 'NO_ELIGIBLE_CANDIDATE', 'measured': False,
-                                       'search_space': search_space, 'failure_reason': str(exc), **extra})
+        print(f'AUTO: {exc}\nCandidate diagnostics: {out}', file=sys.stderr)
+        _persist_auto_report(out, {'size': args.size, 'objective': args.objective,
+                                   'status': 'NO_ELIGIBLE_CANDIDATE', 'measured': False,
+                                   'search_space': search_space, 'failure_reason': str(exc), **extra})
         return 2
     best = ranking[0]
-    args = copy(args)
     args.decomposition, args.ranks = best['decomposition'], best['ranks']
     chosen_model = best['prediction_model']
     model_path = Path(best['calibration_file'])
     mpi = next((r for r in ranking if r['library'] == 'MMM' and
                 r['calibration_file'] == best['calibration_file'] and
+                r['input_distribution'] == best['input_distribution'] and
                 r['output_distribution'] == best['output_distribution'] and
                 r['memory_comparison_contract'] == best['memory_comparison_contract'] and
                 (r['grid_rows'], r['grid_cols'], r['summa_bk']) ==
@@ -1829,13 +1860,12 @@ def auto(args):
               'prediction_model': chosen_model, 'calibration_file': str(model_path),
               'deadline_policy': getattr(args, 'deadline_policy', 'point'),
               'search_space': search_space,
-              'status': 'PREDICTED', 'measured': False, **extra}
+              'status': 'PREDICTED', 'measured': False, **mixed_ranking_contracts(ranking), **extra}
     if args.objective == 'pareto':
         report['pareto_frontier'] = [row for row in ranking if row['pareto_optimal']]
-    preflight_only = getattr(args, 'preflight_only', False)
-    validate = getattr(args, 'auto_validate', False) or preflight_only
-    model = load_model(model_path) if validate or ucx_diagnostics is not None else None
-    if ucx_diagnostics is not None:
+    validate = args.auto_validate or preflight_only
+    model = load_model(model_path) if validate or tune_ucx else None
+    if tune_ucx:
         report['ucx_calibration'] = model.get('ucx_calibration', {})
     if validate:
         # Preserve a timestamped forecast and the calibration hashes before launching any measurement.
@@ -1849,7 +1879,11 @@ def auto(args):
         report['prevalidation_prediction'] = snapshot['archived_report']
         report['prevalidation_prediction_sha256'] = hashlib.sha256(
             Path(snapshot['archived_report']).read_bytes()).hexdigest()
-        status = validate_and_feedback(args, best, report, model, model_path, root)
+        try:
+            status = validate_and_feedback(args, best, report, model, model_path, root)
+        except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+            status = 2
+            report['validation'] = {'status': 'FAILED', 'reason': str(exc)}
         outcome = report['validation']['status']
         if outcome == 'SKIPPED':
             report['status'] = 'PREFLIGHT_SKIPPED' if preflight_only else 'VALIDATION_SKIPPED'
@@ -1886,6 +1920,7 @@ def auto(args):
     print(f'\nBest Predicted Configuration:\n  Communication API : {NAMES[best["library"]]}'
           f'\n  Implementation    : {best["library"]}'
           f'\n  Compute / memory  : {best["compute_backend"]} / {best["memory"]}'
+          f'\n  Input placement   : {best["input_distribution"]}'
           f'\n  Output placement  : {best["output_distribution"]}'
           f'\n  Objective         : {args.objective}'
           f'\n  Predicted GPU-s   : {best["predicted_gpu_seconds"]:.6f}'
@@ -1896,8 +1931,8 @@ def auto(args):
           f'\n  Extrapolation     : {"YES" if best["extrapolated"] else "NO"}'
           f'{ucx_line}'
           f'\n\nStatus: {report["status"]}\nReport: {out}\n'+'='*48)
-    if len({row['output_distribution'] for row in ranking}) > 1:
-        print('The global ranking compares forecasts across different output contracts. '
+    if report['mixed_input_placements'] or report['mixed_output_placements'] or report['mixed_memory_contracts']:
+        print('The global ranking compares forecasts across different input, output, or memory contracts. '
               'A performance ranking alone cannot establish semantic equivalence.')
     if validate:
         print('Validation status:', report.get('validation', {}).get('status', 'UNKNOWN'))
@@ -1989,8 +2024,7 @@ def main():
     a_parser.add_argument('--build-dir', default='build')
     a_parser.add_argument('--environment', type=Path, help='JSON metadata to include in the validation report')
     a_parser.add_argument('--auto-model', help='Calibration JSON or directory searched recursively')
-    a_parser.add_argument('--auto-validate', action='store_true')
-    a_parser.add_argument('--auto-feedback', action='store_true')
+    add_auto_execution_options(a_parser)
     a_parser.add_argument('--warmup', type=int, default=2)
     a_parser.add_argument('--repeats', type=int, default=5)
     a_parser.add_argument('--warmup-mode', choices=('external', 'internal'), default='external')
@@ -2024,6 +2058,8 @@ def main():
     validate_grid_args(a, p)
     if a.command == 'auto' and a.auto_feedback and not a.auto_validate:
         p.error('--auto-feedback requires --auto-validate')
+    if a.command == 'auto' and a.preflight_only and a.predict_only:
+        p.error('--preflight-only cannot be combined with --predict-only')
     if a.command == 'auto' and a.size <= 0:
         p.error('--size must be positive')
     if a.command == 'auto' and (a.timeout <= 0 or a.max_timeout <= 0 or

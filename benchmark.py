@@ -225,7 +225,7 @@ def build_command(args, exe, lib, *, verify_ucx=False):
 
 def main():
     from autotuning.memory import add_preflight_policy, estimate_rank_memory, evaluate_preflight, preflight_metadata
-    from autotuning.predictive import PREDICTION_MODELS, add_search_options, current_slots, normalize_auto
+    from autotuning.predictive import PREDICTION_MODELS, add_auto_execution_options, add_search_options, current_slots, normalize_auto
     from autotuning.ucx import (
         UCX_ENV_KEYS, UCX_LIBRARIES, add_ucx_options, automatic, discover_ucx, observed_ucx,
         requested, ucx_environment, ucx_request, validate_ucx,
@@ -273,8 +273,7 @@ def main():
     ap.add_argument('--prediction-model', type=normalize_auto, choices=PREDICTION_MODELS,
                     help='Prediction method for AUTO search (default: extrapolation)')
     ap.add_argument('--auto-model', default=None, help='Calibration JSON or model directory')
-    ap.add_argument('--auto-validate', action='store_true', help='Measure the selected AUTO candidate')
-    ap.add_argument('--auto-feedback', action='store_true', help='Add validated AUTO measurement to calibration (requires --auto-validate)')
+    add_auto_execution_options(ap)
     add_search_options(ap)
     add_ucx_options(ap)
     ap.add_argument('--ucx-baseline', action='store_true', help='Verify the UCX PML with inherited UCX settings')
@@ -294,6 +293,8 @@ def main():
         ap.error('specify only one memory safety margin')
     if args.preflight_only and args.memory_preflight == 'off':
         ap.error('--preflight-only requires --memory-preflight auto, strict, or warn')
+    if args.preflight_only and args.predict_only:
+        ap.error('--preflight-only cannot be combined with --predict-only')
     if args.max_host_memory_mib is not None and args.max_host_memory_mib <= 0:
         ap.error('--max-host-memory-mib must be positive')
     preflight_config = preflight_metadata(args)
@@ -317,7 +318,7 @@ def main():
         args.max_gpus, args.max_nodes, args.gpu_power_w, args.topology_metrics, args.energy_metrics,
     ))
     if (args.libraries == ['AUTO'] or automatic(ucx_config) or 'auto' in (args.decomposition, args.compute_backend, args.memory)
-            or prediction_requested or args.auto_model or args.auto_validate
+            or prediction_requested or args.auto_model or args.auto_validate or args.predict_only
             or args.rank_options or args.objective != 'time' or args.node_options
             or args.output_distribution or args.gpus_per_node_options
             or getattr(args, 'pareto_policy', 'fastest') != 'fastest'

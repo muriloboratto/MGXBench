@@ -25,9 +25,11 @@ Somente medições validadas com tempo finito e positivo recebem razões e ranks
 
 Os relatórios da campanha de speedup de 24/12/2026 usam GRS e SES. A CLI atual destaca a estratégia validada com menor tempo médio e registra em `speedup_vs_MMM` a razão descritiva contra o MMM distribuído e validado na mesma execução, inclusive entre classes distintas. O campo `speedup_vs_MMM_scope` identifica essa razão com o valor `same-run`. Strong scaling varia o número de GPUs mantendo a configuração e o problema. Weak scaling segue seu próprio protocolo de trabalho por GPU.
 
-## Unified Predictive Autotuning Candidate Space
+## Global Multi-Dimensional Predictive Autotuning
 
-O autotuner ordena os candidatos calibrados elegíveis pelo objetivo solicitado. Distribuições diferentes de C podem participar do mesmo ranking. Cada previsão registra `output_distribution`, e a CLI aplica esse filtro somente quando recebe `--output-distribution`. A classificação de desempenho semanticamente equivalente continua a usar `configuration.protocol.comparison_key`, incluindo a distribuição final de C.
+O autotuner ajusta a predição de cada candidato com suas próprias observações de calibração. O ranking global ordena bibliotecas de comunicação, backends computacionais e modelos de memória tecnicamente elegíveis pelo objetivo solicitado. Cada previsão registra a distribuição de entrada, a distribuição de saída e o contrato de memória efetiva. O relatório indica quando o ranking reúne diferentes contratos. A classificação de desempenho semanticamente equivalente usa `configuration.protocol.comparison_key`, incluindo as distribuições inicial e final e a memória efetiva.
+
+A CLI registra as previsões antes de medir o vencedor na alocação. A medição permite calcular o erro absoluto e percentual daquela previsão. A qualidade da seleção requer uma campanha independente que meça os candidatos da comparação com protocolo compatível e identifique o melhor resultado observado. Os tempos medidos no alvo permanecem separados do ajuste inicial e do ranking preditivo.
 
 ## Proveniência e validação
 

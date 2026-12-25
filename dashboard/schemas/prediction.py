@@ -93,7 +93,9 @@ class Candidate(BaseModel):
     prediction_interval_s: dict[str, Any] | None = None
     prediction_model: str
     deadline_forecast_s: PositiveFloat | None = None
+    input_distribution: str | None = None
     output_distribution: str
+    memory_comparison_contract: str | None = None
     nvshmem_source_slots: int | None = None
     topology_metrics: dict[str, Any] | None = None
     calibration_file: str
@@ -145,6 +147,9 @@ class PredictionReport(BaseModel):
     search_space: dict[str, Any] = Field(default_factory=dict)
     ranking: list[Candidate] = Field(default_factory=list)
     best: Candidate | None = None
+    mixed_input_placements: bool = False
+    mixed_output_placements: bool = False
+    mixed_memory_contracts: bool = False
     rejections: list[CandidateRejection] = Field(default_factory=list)
     rejected_models: dict[str, str] = Field(default_factory=dict)
     calibration_provenance: dict[str, Any] = Field(default_factory=dict)

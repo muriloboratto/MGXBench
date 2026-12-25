@@ -179,21 +179,24 @@ class JointPredictionTest(unittest.TestCase):
             pred = ['benchmark.py', *shared, '--decomposition', 'auto', '--compute-backend', 'auto',
                     '--memory', 'managed', '--size', '128', '--libraries', 'AUTO',
                     '--auto-model', str(models), '--output', str(root / 'pred')]
-            mixed = subprocess.run([sys.executable, '-m', 'autotuning.predictive', 'auto', *shared,
-                                    '--decomposition', 'AUTO', '--compute-backend', 'AUTO', '--memory', 'AUTO',
-                                    '--size', '128', '--libraries', 'AUTO', '--auto-model', str(models),
-                                    '--output', str(root / 'mixed')], cwd=project, env=env, capture_output=True, text=True)
-            self.assertNotEqual(mixed.returncode, 0)
-            self.assertIn('different or unknown effective memory contracts', mixed.stderr)
+            run('-m', 'autotuning.predictive', 'auto', *shared, '--decomposition', 'AUTO',
+                '--compute-backend', 'AUTO', '--memory', 'AUTO', '--size', '128', '--libraries', 'AUTO',
+                '--auto-model', str(models), '--predict-only', '--output', str(root / 'mixed'))
+            mixed = json.loads((root / 'mixed/autotuning_prediction.json').read_text())
+            self.assertEqual(mixed['status'], 'PREDICTED')
+            self.assertEqual([row['memory'] for row in mixed['ranking']], ['managed', 'explicit'])
+            self.assertTrue(mixed['mixed_memory_contracts'])
             run('-m', 'autotuning.predictive', 'auto', *shared, '--decomposition', 'AUTO',
                 '--compute-backend', 'AUTO', '--memory', 'managed', '--size', '128', '--libraries', 'AUTO',
                 '--auto-model', str(models), '--prediction-model', 'AUTO', '--output', str(root / 'standalone'))
             standalone = json.loads((root / 'standalone/autotuning_prediction.json').read_text())
             self.assertEqual(standalone['calibration_file'], str(model))
             self.assertEqual(standalone['prediction_model'], 'extrapolation')
-            run(*pred)
+            self.assertEqual(standalone['status'], 'VALIDATED')
+            run(*pred, '--predict-only')
             report = root / 'pred/autotuning_prediction.json'
             self.assertEqual(json.loads(report.read_text())['status'], 'PREDICTED')
+            self.assertFalse(list((root / 'pred').glob('validation-*')))
             self.assertEqual(model.read_bytes(), before)
             run(*pred, '--auto-validate', '--auto-feedback')
             doc = json.loads(report.read_text())

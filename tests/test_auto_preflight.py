@@ -85,6 +85,8 @@ def test_auto_cli_omission_and_explicit_off_keep_the_same_legacy_candidates(tmp_
         assert process.returncode == 0, process.stdout + process.stderr
         report = json.loads((output / 'autotuning_prediction.json').read_text())
         reports.append(report)
+        assert report['status'] == 'PREDICTED' and report['measured'] is False
+        assert not list(output.glob('validation-*'))
         assert report['memory_preflight_policy'] == 'off'
         assert report['memory_preflight_enabled'] is False
         search = report['search_space']

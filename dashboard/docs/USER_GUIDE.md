@@ -22,7 +22,7 @@ On **Scalability Analysis**, use a matched one-GPU baseline for comparable speed
 4. Review exclusions, the selected candidate, complete candidate table, memory status and source calibration. Download the report, copy the equivalent CLI or save the configuration.
 5. Use **Prediction Validation** with independent measured evidence that matches the forecast's workload and measurement protocol.
 
-Under advanced search, leave **Output placement filter** set to **Any** to consider all eligible placements of C. Set a placement when the application requires one. The candidate table shows the placement for each configuration, and a global ranking may span different output contracts.
+Under advanced search, leave **Output placement filter** set to **Any** to consider all eligible placements of C. Set a placement when the application requires one. The global ranking can span different input, output, and effective-memory contracts. **Predictive Mode** creates a forecast in Studio. To measure the selected configuration, submit it from **Live Execution** in a compatible allocation. In the CLI, use `--predict-only` to request a forecast without a GEMM launch.
 
 **Memory preflight policy** defaults to **off** in predictive search. Choose `auto`, `strict`, or `warn` to include preventive feasibility in candidate selection. The **Memory Capacity** page provides a separate, on-demand estimate.
 

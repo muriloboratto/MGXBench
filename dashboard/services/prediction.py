@@ -9,7 +9,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from autotuning.predictive import discover_models, load_model, rank_models
+from autotuning.predictive import discover_models, load_model, mixed_ranking_contracts, rank_models
 from autotuning.resource_selection import ranked_candidates
 from autotuning.ucx import append_ucx_options, requested as ucx_requested, ucx_request
 from dashboard import __version__
@@ -254,7 +254,7 @@ def predict(request: PredictionRequest) -> PredictionReport:
         rejections=[CandidateRejection.model_validate(row) for row in diagnostics],
         rejected_models=rejected, calibration_provenance=_calibration_evidence(ranking),
         environment_fingerprint=ranking[0].architecture_id,
-        selection_explanation=_selection(request, ranking[0]),
+        selection_explanation=_selection(request, ranking[0]), **mixed_ranking_contracts(rows),
     )
 
 

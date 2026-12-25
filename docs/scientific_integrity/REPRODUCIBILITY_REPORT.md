@@ -4,15 +4,17 @@
 
 No diretório raiz, verificar `shasum -a 256 -c docs/scientific_integrity/original_results.sha256` (macOS) ou `sha256sum -c docs/scientific_integrity/original_results.sha256` (Linux). A lista cobre o inventário anterior ao trabalho. Os registros derivados ficam em `experiments/scientific_integrity_validation/` e não alteram as planilhas originais.
 
-## Unified Predictive Autotuning Candidate Space
+## Global Multi-Dimensional Predictive Autotuning
 
-Para reproduzir um ranking, guarde o comando completo, o arquivo de calibração com seu SHA-256 e `autotuning_prediction.json`. Registre o ambiente, a alocação, o tamanho de matriz, o modelo preditivo e o objetivo. Quando a execução especificar `--output-distribution`, guarde também o valor do filtro. Compare `ranking` e `best` e verifique `output_distribution` em cada candidato.
+Para reproduzir um ranking, guarde o comando completo, os arquivos de calibração com seus SHA-256 e `autotuning_prediction.json`. Registre o ambiente, a alocação, o tamanho de matriz, o modelo preditivo, o objetivo e a política de Memory Preflight. Quando a execução especificar `--output-distribution`, guarde também o valor do filtro. Confira `ranking`, `best` e `candidate_exclusions`. Verifique as distribuições de entrada e saída e os contratos de memória efetiva.
 
-O exemplo de extrapolação 1D em quatro GPUs está no guia. Para medir o candidato selecionado, acrescente `--auto-validate` dentro de uma alocação compatível e guarde `prevalidation_prediction.json` junto com o resultado medido e o job ID. Para calcular acurácia e regret com referência independente, use o protocolo `autotuning.evaluation freeze` e `score`. [Guia de calibração e predição](../../GUIDE.md#autotuning) · [Avaliação independente](MODEL_ENERGY_SCALABILITY.md#nc06--avaliação-independente)
+O exemplo de extrapolação 1D em quatro GPUs está no guia. Execute em uma alocação compatível para medir o vencedor e guarde `prevalidation_prediction.json` junto com o resultado medido e o job ID. Para repetir somente a predição, use `--predict-only`. Para calcular acurácia e regret com referência independente, use o protocolo `autotuning.evaluation freeze` e `score`. [Guia de calibração e predição](../../GUIDE.md#autotuning) · [Avaliação independente](MODEL_ENERGY_SCALABILITY.md#nc06--avaliação-independente)
+
+O experimento em quatro V100 registra o ranking que mistura contratos, a execução automática do vencedor e a comparação independente no tamanho-alvo. [Validação do autotuning global no SDumont](SDUMONT_GLOBAL_AUTOTUNING_VALIDATION.md)
 
 ## Memory Preflight
 
-Registre a política efetiva de Memory Preflight com o comando e os relatórios. Na CLI atual, a omissão de `--memory-preflight` equivale a `--memory-preflight off`. Para reproduzir uma campanha anterior, identifique a política pela versão e pelos artefatos originais e especifique-a ao repetir a campanha. Para comparar a omissão com `off` no autotuning, use a mesma calibração e alocação e compare a política, o conjunto elegível, o ranking e o candidato escolhido. Ao medir o candidato, compare os resultados de validação e registre a variabilidade dos tempos. [Políticas e exemplos](../../GUIDE.md#memory-preflight)
+Registre a política efetiva de Memory Preflight com o comando e os relatórios. Na CLI atual, a omissão de `--memory-preflight` equivale a `--memory-preflight off`. Para reproduzir uma campanha anterior, identifique a política pela versão e pelos artefatos originais e especifique-a ao repetir a campanha. Para comparar somente o ranking, use `--predict-only` com a mesma calibração e alocação em ambas as execuções e compare a política, o conjunto elegível e o candidato escolhido. Ao medir o candidato, compare os resultados de validação e registre a variabilidade dos tempos. [Políticas e exemplos](../../GUIDE.md#memory-preflight)
 
 O job `11800001` compara esses cenários em quatro GPUs. [Validação do padrão de Memory Preflight no SDumont](SDUMONT_DEFAULT_PREFLIGHT_VALIDATION.md)
 

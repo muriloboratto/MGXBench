@@ -138,8 +138,9 @@ def validate_prediction(prediction, sources):
         percentages = [row["absolute_error_percent"] for row in pairs]
         metrics.update({"MAE (s)": mean(errors), "RMSE (s)": math.sqrt(mean(value**2 for value in errors)),
                         "MAPE (%)": mean(percentages), "Median APE (%)": median(percentages)})
-    placement = {getattr(row, "output_distribution", None) for row in prediction.ranking}
-    if pairs and len(pairs) == len(prediction.ranking) and len(placement) == 1 and None not in placement:
+    contracts = {(row.input_distribution, row.output_distribution, row.memory_comparison_contract)
+                 for row in prediction.ranking}
+    if pairs and len(pairs) == len(prediction.ranking) and len(contracts) == 1 and None not in next(iter(contracts)):
         measured_best = min(row["measured_s"] for row in pairs)
         metrics.update({
             "Top-1 accuracy (%)": 100 * int(pairs[0]["measured_s"] == measured_best),

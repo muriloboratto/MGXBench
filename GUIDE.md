@@ -41,7 +41,7 @@ The *asynchronous* labels describe the implemented strategy; they do not, by the
 | Benchmark a single configuration | `benchmark.py` | CSV, JSON, and logs |
 | Benchmark multiple sizes/GPU counts | `configuration/run_campaign.py` | Run history and final report |
 | Generate or regenerate plots | `configuration/plot_benchmark.py` | PNG, PDF, HTML, Markdown, and consolidated summary table |
-| Predict the fastest calibrated configuration | `autotuning.predictive calibrate`, then `benchmark.py --libraries AUTO` | Calibration JSON and prediction ranking |
+| Predict and run the fastest calibrated configuration | `autotuning.predictive calibrate`, then `benchmark.py --libraries AUTO` | Calibration JSON, prediction ranking, and winner's benchmark report |
 | Capture execution activity | `tools/profile_rank.sh`, via MPI | Per-rank Nsight capture |
 | Inspect capture statistics | `nsys stats` | Terminal tables or CSV |
 | Plot a kernel summary | `configuration/plot_nsys_stats.py` | Per-kernel bar charts in PNG/PDF |
@@ -682,7 +682,7 @@ The version 2 calibration signature records the binary SHA-256 digest, GPU archi
 
 For an uncalibrated target, the report includes `prediction_interval_s` when at least three rolling holdouts yield valid predictions. The bounds scale the point prediction by the empirical 90th percentile of absolute log errors observed when predicting successively larger held-out sizes. Coverage at the target depends on how well these calibration errors represent the target conditions.
 
-### 9.4 Predict an unseen size
+### 9.4 Predict and run an unseen size
 
 Use a calibration compatible with the current environment and the four-GPU allocation.
 
@@ -699,28 +699,33 @@ python3 benchmark.py \
     --output results/auto_prediction_extrapolation_1d
 ```
 
-`--libraries AUTO` must be used alone. It loads calibration data, checks the environment signature, filters compatible candidates, predicts their times, sorts them, and returns the best candidate for the selected objective. By default, it exits without running the target multiplication.
+Use `AUTO` as the sole value of `--libraries`. With library, compute backend, and memory all set to `AUTO`, the search spans eligible calibrated combinations in all three dimensions. It evaluates each candidate using its own calibration observations, orders the forecasts by the selected objective with deterministic tie-breaking, and saves the ranking before measuring the winner. Run AUTO inside the allocation needed by the selected configuration. A failed launch is recorded for that configuration and AUTO ends without trying another candidate.
 
-Predictive `AUTO` uses the same default of `--memory-preflight off`. Select an explicit policy for memory-aware candidate screening. To request runtime capacity evidence for the selected configuration, use the policy with `--auto-validate` for a measured run or `--preflight-only` for just the assessment. [Memory capacity options](#memory)
+Both `benchmark.py` and `python3 -m autotuning.predictive auto` measure the selected candidate by default. `--auto-validate` explicitly requests that execution. Use `--predict-only` to inspect the forecast or compare possible allocations without launching GEMM. `--offline-profile` also produces forecasts only, using archived calibration context.
 
-The **Unified Predictive Autotuning Candidate Space** ranks eligible candidates together across gathered (`root`), distributed and replicated outputs. Use `--output-distribution` when the application requires a particular placement of C. The ranking checks input placement, effective memory contracts and measurement protocols. If those checks report a conflict, select compatible strategies, memory modes or calibration files. The global ranking orders configurations by the requested objective and can include different output contracts. Use matching contracts for a semantically equivalent performance comparison.
+Predictive `AUTO` defaults to `--memory-preflight off`. Select an explicit policy for memory-aware candidate screening and for runtime capacity evidence during measurement. Combine an enabled policy with `--preflight-only` to assess capacity without timing GEMM. [Memory capacity options](#memory)
+
+**Global Multi-Dimensional Predictive Autotuning** ranks eligible candidates together across input placements, gathered (`root`), distributed and replicated outputs, and effective memory contracts. Use `--output-distribution` when the application requires a particular placement of C. Calibration compatibility checks still apply, including the measurement protocol. The ranking orders configurations by the requested objective. Use matching contracts for a semantically equivalent performance comparison.
 
 Each prediction writes `<output>/autotuning_prediction.json`:
 
 | Field | Meaning |
 |---|---|
-| `best` | Selected configuration, predicted seconds, extrapolation flag, and `output_distribution` |
-| `ranking` | Compatible predictions ordered by the selected objective, with `output_distribution` on each row |
+| `best` | Selected configuration, predicted seconds, extrapolation flag, and experimental metadata |
+| `ranking` | Predictions ordered by the selected objective, with `input_distribution`, `output_distribution`, and `memory_comparison_contract` per candidate |
 | `prediction_model` | Prediction method actually used |
-| `speedup_vs_MPI_predicted` | Predicted MMM time divided by the best time, when the ranking includes an MMM baseline with the same calibration, grid, BK, output distribution, and memory contract |
-| `status`, `measured` | `PREDICTED`, `false` |
+| `mixed_input_placements`, `mixed_output_placements`, `mixed_memory_contracts` | Whether the ranking spans different contracts along each dimension |
+| `candidate_exclusions` | Candidate-level exclusion reasons |
+| `speedup_vs_MPI_predicted` | Predicted MMM time divided by the best time when a comparable MMM baseline is available |
+| `status`, `measured` | Outcome of prediction or execution and whether a validated measurement was obtained |
+| `validation` | Execution outcome and benchmark report. A successful distributed measurement reports `median_s`, `predicted_s`, `absolute_error_s`, and `absolute_error_percent`. |
 | `architecture_id` | Matched calibration/environment signature identifier |
 
 The displayed improvement is `(1 - 1/speedup) × 100%`. These are predictions, not measured speedups. Both Ridge and the power-law method report `extrapolated=true` when the target lies outside a candidate's observed size range.
 
 ### 9.5 Validate predictions before feedback
 
-To evaluate predictions, freeze the calibration and run `benchmark.py` at the held-out size for all candidates in the comparison. Save these measurements in a separate output directory. `--auto-validate` runs the selected candidate. To compute selection regret, also measure the candidates needed to establish the fastest observed configuration in the comparison set. Use `--auto-feedback` when the goal is to update the calibration after evaluation.
+AUTO saves `prevalidation_prediction.json` before running the winner. The recorded error measures forecast accuracy for that configuration. To evaluate selection quality, freeze the predictions and use an independent allocation to measure all candidates needed to establish the fastest observed configuration. Save those measurements in a separate output directory. Use `--auto-validate --auto-feedback` when the goal is to update the calibration after evaluation.
 
 Evaluate:
 
@@ -736,6 +741,8 @@ For a prediction accuracy experiment, save a copy of the model before any `--aut
 |---|---|
 | `No compatible calibrated candidates` | Calibrate in the current allocation, or point `--auto-model` at compatible models. Verify sample count, decomposition, grid, and target divisibility. |
 | Signature mismatch | Restore the correct calibration or recalibrate under the current build/allocation. |
+| Different measurement protocols | Use calibrations that share a measurement protocol. For a new campaign, use the same warmups, repeats, timing mode, and other protocol settings across candidates. |
+| Selected configuration cannot run in the current allocation | Use `--predict-only` to compare allocation sizes, then run within an allocation that matches the selected configuration. |
 | Missing NumPy with `physical` | Install NumPy in the executing Python environment or select a different prediction method. |
 | Calibration produces no valid candidates | Inspect `<output>/calibration_logs/` and benchmark failures; the partial file preserves progress without replacing a previous valid model. |
 
@@ -760,13 +767,14 @@ The measured runner's `--retries` covers launcher failures and timeouts. Use `au
 
 The default Pareto policy selects the fastest point on the frontier. `--deadline-policy point` compares the point estimate to the deadline. `--deadline-policy upper-bound` requires independent, compatible evidence for the upper bound. The code requires at least ten allocations to construct the interval and ten separate allocations to evaluate it, all disjoint from training allocations. Descriptive intervals based on training sizes alone are ineligible.
 
-Run these commands from the project root. Assume `models/` contains compatible calibrations for the candidate GPU counts, node layouts, decompositions, compute backends, and memory modes. `AUTO` ranks calibrated candidates; it does not measure the target unless validation is requested. All numerical results below are illustrative, not measured MGXBench results.
+Run these commands from the project root with compatible calibrations for the candidate GPU counts, node layouts, decompositions, compute backends, and memory modes. The examples use `--predict-only` to explore resource choices before allocating GPUs for a measured run.
 
 ```bash
 [username ~]$ predict() {
             python3 benchmark.py \
                 --size 16384 \
                 --libraries AUTO \
+                --predict-only \
                 --decomposition AUTO \
                 --compute-backend AUTO \
                 --memory AUTO \
@@ -794,6 +802,7 @@ For `N=32768`, balance time and GPU-seconds with a five-second deadline, at most
 [username ~]$ python3 benchmark.py \
               --size 32768 \
               --libraries AUTO \
+              --predict-only \
               --decomposition AUTO \
               --compute-backend AUTO \
               --memory AUTO \
@@ -835,6 +844,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
 [username ~]$ python3 benchmark.py \
               --size 65536 \
               --libraries AUTO \
+              --predict-only \
               --decomposition AUTO \
               --compute-backend AUTO \
               --memory AUTO \
@@ -856,6 +866,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
 [username ~]$ python3 benchmark.py \
               --size 131072 \
               --libraries AUTO \
+              --predict-only \
               --decomposition AUTO \
               --compute-backend AUTO \
               --memory AUTO \
@@ -877,6 +888,7 @@ Check the installed CLI for the accepted units of occupancy and safety margin; t
 [username ~]$ python3 benchmark.py \
               --size 163840 \
               --libraries AUTO \
+              --predict-only \
               --decomposition 2d \
               --compute-backend cublas \
               --memory managed \
@@ -982,6 +994,7 @@ Prepare a compatible topology metrics JSON using the installed implementation; t
                   --size 16384 \
                   --ranks 4 \
                   --libraries AUTO \
+                  --predict-only \
                   --compute-backend cublas \
                   --memory explicit \
                   --prediction-model "$MODEL" \
@@ -1000,6 +1013,7 @@ Select a configuration for N=65536, minimizing GPU energy under memory, resource
 [username ~]$ python3 benchmark.py \
               --size 65536 \
               --libraries AUTO \
+              --predict-only \
               --decomposition AUTO \
               --compute-backend AUTO \
               --memory AUTO \

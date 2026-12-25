@@ -214,8 +214,16 @@ def test_validation_excludes_training_and_refuses_incomparable_regret(tmp_path):
     assert metrics["Top-1 accuracy (%)"] == 0
     assert metrics["Top-3 accuracy (%)"] == 100
     assert metrics["Selection regret (%)"] == 50
-    report.ranking[1].output_distribution = "replicated"
-    assert validate_prediction(report, files)["metrics"]["Top-1 accuracy (%)"] is None
+    for field, value in [
+        ("output_distribution", "replicated"),
+        ("input_distribution", "row-block A; root B"),
+        ("memory_comparison_contract", "managed"),
+    ]:
+        mixed = report.model_copy(deep=True)
+        setattr(mixed.ranking[1], field, value)
+        mixed_metrics = validate_prediction(mixed, files)["metrics"]
+        assert mixed_metrics["Top-1 accuracy (%)"] is None
+        assert mixed_metrics["Selection regret (%)"] is None
 
 
 def test_prediction_ranks_mixed_output_contracts_and_honors_explicit_filter(tmp_path):
@@ -233,6 +241,29 @@ def test_prediction_ranks_mixed_output_contracts_and_honors_explicit_filter(tmp_
     report = predict(request.model_copy(update={"output_distribution": "root"}))
     assert report.best.library == "MMM"
     assert {row.output_distribution for row in report.ranking} == {"root"}
+
+
+def test_prediction_report_preserves_mixed_input_output_and_memory_contracts(tmp_path):
+    model, _ = _validation_fixture(tmp_path, "SSS")
+    base = json.loads(model.read_text())
+    models = tmp_path / "models"
+    models.mkdir()
+    (models / "explicit.json").write_text(json.dumps(base))
+    alternate = dict(base["candidates"][0], library="NNN")
+    (models / "managed.json").write_text(json.dumps(
+        dict(base, memory="managed", compute_backend="cublas", candidates=[alternate])
+    ))
+    report = predict(PredictionRequest(platform="sdumont", calibration=str(models), size=2048,
+                                       ranks=(1,), decomposition="1d", compute_backend="auto", memory="auto"))
+    assert report.status == "PREDICTED"
+    assert report.mixed_input_placements and report.mixed_output_placements and report.mixed_memory_contracts
+    assert {row.library: (row.input_distribution, row.output_distribution, row.memory_comparison_contract)
+            for row in report.ranking} == {
+        "MMM": ("root A and B", "root", "device-resident-allocation"),
+        "NNN": ("root A and B", "replicated", "managed"),
+        "SSS": ("row-block A; root B", "distributed", "device-resident-allocation"),
+    }
+    assert PredictionReport.model_validate_json(report.model_dump_json()) == report
 
 
 def test_validation_accepts_module_paths_but_rejects_runtime_drift(tmp_path):

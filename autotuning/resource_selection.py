@@ -60,6 +60,11 @@ def candidate_power(samples, candidate, compute, memory, default_w):
     return samples.get(name, {'mean_gpu_power_w': default_w, 'source': 'cli:--gpu-power-w'})
 
 
+def _configuration_order(row):
+    return (row['calibration_file'], row.get('library', ''), row.get('grid_rows') or 0,
+            row.get('grid_cols') or 0, row.get('summa_bk') or 0, row.get('ucx_candidate_id', ''))
+
+
 def ranked_candidates(rows, objective, *, pareto_policy='fastest'):
     metric = {
         'time': 'predicted_s',
@@ -68,9 +73,9 @@ def ranked_candidates(rows, objective, *, pareto_policy='fastest'):
         'pareto': 'predicted_s',
     }[objective]
     if objective != 'pareto':
-        rows.sort(key=lambda row: (row[metric], row['predicted_s'], row['calibration_file']))
+        rows.sort(key=lambda row: (row[metric], row['predicted_s'], _configuration_order(row)))
         return rows
-    rows.sort(key=lambda row: (row['predicted_s'], row['predicted_gpu_seconds'], row['calibration_file']))
+    rows.sort(key=lambda row: (row['predicted_s'], row['predicted_gpu_seconds'], _configuration_order(row)))
 
     # Sorting by time then by GPU-seconds makes each strict cost improvement
     # a new frontier point. Retain candidates tied on both objectives.

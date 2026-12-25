@@ -154,6 +154,7 @@ def _candidate_table(rows):
         "Nodes": item.nodes,
         "Compute": item.compute_backend,
         "Memory": item.memory,
+        "Input placement": item.input_distribution,
         "Output placement": item.output_distribution,
         "Grid": f"{item.grid_rows} × {item.grid_cols}" if item.grid_rows else None,
         "Panel": item.summa_bk,
@@ -209,8 +210,8 @@ def render_prediction(report, key_prefix="prediction"):
         st.caption(f"Calibration source · {_source_label(best.calibration_file)} · "
                    f"{best.calibration_provenance} · {best.calibration_signature_id}")
         st.subheader("Candidate ranking")
-        if len({row.output_distribution for row in report.ranking}) > 1:
-            st.caption("The global ranking spans different output contracts. "
+        if report.mixed_input_placements or report.mixed_output_placements or report.mixed_memory_contracts:
+            st.caption("The global ranking spans different input, output, or memory contracts. "
                        "A performance ranking alone cannot establish semantic equivalence.")
         table = _candidate_table(report.ranking)
         st.dataframe(table, hide_index=True)
@@ -888,4 +889,4 @@ def render_validation(report=None):
             with st.expander("Rejected measurement evidence"):
                 st.json(validation["rejected"])
         st.caption("Top-k and regret compare measured execution times. Both require measurements for all "
-                   "ranked candidates under a common output placement.")
+                   "ranked candidates under common input, output, and memory contracts.")

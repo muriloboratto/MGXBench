@@ -197,9 +197,11 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 
 #### ☆ Predictive autotuning and optimization
 
-**Unified Predictive Autotuning Candidate Space**
+**Global Multi-Dimensional Predictive Autotuning**
 
-> MGXBench adopts a unified predictive autotuning candidate space, enabling calibrated configurations with different output distributions to participate in a global optimization ranking. Output-placement information is preserved as experimental metadata rather than enforced as a mandatory candidate eligibility constraint. Rankings across different output contracts are explicitly distinguished from semantically equivalent performance comparisons.
+MGXBench implements global multi-dimensional predictive autotuning by jointly exploring calibrated communication libraries, computational backends, and memory models to identify the configuration that best satisfies a user-defined optimization objective. Input and output placement information is preserved as experimental metadata without imposing mandatory restrictions on global candidate ranking.
+
+AUTO measures the selected configuration by default within a compatible allocation. Use `--predict-only` to save the ranking without launching GEMM. [Global autotuning example](GUIDE.md#autotuning)
 
 | Argument | Purpose |
 | --- | --- |
@@ -217,8 +219,10 @@ MGXBench requires a compatible NVIDIA CUDA toolkit, C++ compiler, CMake, MPI, NC
 | `--pareto-policy` | Policy for selecting a configuration from the Pareto frontier: `fastest` or `balanced` |
 | `--gpu-power-w` | Estimated GPU power consumption in watts for energy prediction |
 | `--energy-metrics` | Path to energy metrics used by the energy-aware optimization model |
-| `--auto-validate` | Executes the configuration selected by the predictive autotuner to validate its prediction |
-| `--auto-feedback` | Incorporates measured performance results into the predictive model |
+| `--predict-only` | Exports the predictive ranking without running the selected configuration |
+| `--offline-profile` | Produces forecasts from an archived profile without a live allocation |
+| `--auto-validate` | Explicitly requests the execution that AUTO performs by default |
+| `--auto-feedback` | Incorporates validated measurements into the calibration. Requires explicit `--auto-validate`. |
 
 #### ☆ Optimization objectives
 
