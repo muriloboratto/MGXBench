@@ -15,6 +15,7 @@ venv/
 # Build artifacts
 build/
 dist/
+/experiments/pptx
 
 # Local results and editor files
 _results/
