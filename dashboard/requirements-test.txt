@@ -1,2 +1,0 @@
--r requirements.txt
--r ../configuration/requirements-test.txt
