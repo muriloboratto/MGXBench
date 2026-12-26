@@ -10,7 +10,7 @@ __pycache__/
 # Virtual environments
 .venv/
 venv/
-/dashboard/.venv/
+dashboard/
 
 # Build artifacts
 build/
