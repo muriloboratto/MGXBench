@@ -16,12 +16,18 @@ def test_source_package_contains_runtime_and_manifest(tmp_path):
     write_package(ROOT, output)
     with ZipFile(output) as archive:
         names = set(archive.namelist())
-        for path in ('advisor.py', 'benchmark.py', 'common/memory_preflight.hpp',
-                     'application_advisor/engine.py', 'applications/gemm.json',
-                     'dashboard/app.py', 'dashboard/.streamlit/config.toml',
+        for path in ('benchmark.py', 'common/memory_preflight.hpp', 'applications/gemm.json',
                      'experiments/mpi_bcast_probe.c', 'experiments/mpi_topology_metrics.py',
                      '.github/workflows/python-tests.yml', 'tools/package_source.py'):
             assert f'MGXBench/{path}' in names
+        if (ROOT / 'dashboard/app.py').is_file():
+            for path in ('dashboard/app.py', 'advisor.py', 'application_advisor/engine.py'):
+                assert f'MGXBench/{path}' in names
+            if (ROOT / 'dashboard/.streamlit/config.toml').is_file():
+                assert 'MGXBench/dashboard/.streamlit/config.toml' in names
+        else:
+            assert 'MGXBench/advisor.py' not in names
+            assert not any(name.startswith(('MGXBench/dashboard/', 'MGXBench/application_advisor/')) for name in names)
         assert not any(name.endswith('_results.xlsx') for name in names)
         for line in archive.read('MGXBench/PACKAGE_MANIFEST.sha256').decode().splitlines():
             digest, name = line.split('  ', 1)
