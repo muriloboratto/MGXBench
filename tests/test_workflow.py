@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -106,6 +107,24 @@ class Workflow(unittest.TestCase):
             self.assertEqual(doc['results'][0]['output_distribution'], 'root')
             self.assertEqual(doc['results'][1]['output_distribution'], 'replicated')
             self.assertEqual(doc['results'][1]['speedup_vs_MMM'], 1)
+            event_file = root / 'synthetic-events.jsonl'
+            event_env = dict(os.environ, MGXBENCH_EVENT_FILE=str(event_file),
+                             MGXBENCH_PLATFORM='Synthetic', SLURM_JOB_ID='123')
+            proc = subprocess.run(command, capture_output=True, text=True, env=event_env)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            events = [json.loads(line) for line in event_file.read_text().splitlines()]
+            self.assertEqual([row['sequence'] for row in events], list(range(1, len(events) + 1)))
+            self.assertEqual(events[0]['event_type'], 'benchmark_started')
+            self.assertEqual(events[-1]['event_type'], 'benchmark_completed')
+            self.assertTrue(all(row['job_id'] == '123' and row['timestamp'].endswith('+00:00')
+                                for row in events))
+            measured = [row for row in events if row['metrics']]
+            self.assertEqual(len(measured), 4)
+            self.assertTrue(all(row['stage'] == 'run' and row['status'] == 'completed'
+                                and row['metrics']['seconds'] == .5 for row in measured))
+            self.assertTrue(all(row['launcher_start_monotonic_s'] < row['launcher_end_monotonic_s']
+                                and row['attempts'] == 1 for row in measured))
+            self.assertFalse(any(row['metrics'] for row in events if row.get('stage') == 'warmup'))
             launcher.write_text(
                 "print('MGX_MEMORY requested=explicit effective=explicit')\n"
                 "print('BENCHMARK_RESULT decomposition=1D compute_backend=cuda library=MMM "

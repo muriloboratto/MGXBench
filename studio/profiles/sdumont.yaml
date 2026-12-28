@@ -1,0 +1,4 @@
+platform: sdumont
+hostname: login.sdumont.lncc.br
+gpus: 4
+walltime: "00:20:00"

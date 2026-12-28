@@ -1,0 +1,3 @@
+platform: jupiter
+gpus: 1
+walltime: "00:20:00"

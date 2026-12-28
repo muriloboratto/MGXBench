@@ -1,0 +1,3 @@
+platform: jureca
+gpus: 4
+walltime: "00:20:00"

@@ -13,11 +13,11 @@ ROOT_FILES = ('CMakeLists.txt', 'GUIDE.md', 'LICENSE', 'README.md',
 OPTIONAL_ROOT_FILES = ('.gitignore',)
 SOURCE_DIRS = ('1D-row-block', '2D-block-matrix', 'common', 'autotuning',
                'configuration', 'applications',
-               'examples', 'img', 'slurm', 'tests', 'tools', 'docs')
+               'examples', 'img', 'slurm', 'studio', 'tests', 'tools', 'docs')
 REQUIRED_DIRS = ('1D-row-block', '2D-block-matrix', 'common', 'autotuning',
                  'configuration', 'applications', 'slurm', 'tests', 'tools')
 DASHBOARD_DIRS = ('dashboard', 'application_advisor')
-EXCLUDED_DIRS = {'__pycache__', '__MACOSX', 'build', 'results', 'node_modules', 'venv'}
+EXCLUDED_DIRS = {'__pycache__', '__MACOSX', '_results', 'build', 'results', 'node_modules', 'venv'}
 EXCLUDED_SUFFIXES = {'.pyc', '.pyo', '.lock', '.tmp', '.bak', '.zip', '.pem', '.key', '.p12', '.pfx'}
 SECRET_NAMES = {'credentials', 'secrets', 'secret', 'password', 'token', 'id_rsa', 'id_ed25519', 'known_hosts'}
 EVIDENCE_SUFFIXES = {'.csv', '.json', '.xlsx', '.out', '.err', '.log', '.txt', '.md', '.sha256', '.sbatch', '.sh',
@@ -36,10 +36,11 @@ def allowed(path, root, *, evidence=False):
 
 
 def source_paths(root):
-    # Application Advisor imports dashboard services even when run from the CLI.
+    # The Advisor CLI can use the shared services without the legacy interface.
     has_dashboard = allowed(root / 'dashboard/app.py', root)
-    dashboard_dirs = DASHBOARD_DIRS if has_dashboard else ()
-    advisor_files = ('advisor.py',) if has_dashboard else ()
+    has_advisor = allowed(root / 'dashboard/services/prediction.py', root)
+    dashboard_dirs = DASHBOARD_DIRS if has_dashboard or has_advisor else ()
+    advisor_files = ('advisor.py',) if has_dashboard or has_advisor else ()
     dashboard_config = ('dashboard/.streamlit/config.toml',) if has_dashboard else ()
 
     for name in ROOT_FILES + advisor_files:

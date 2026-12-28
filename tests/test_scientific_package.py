@@ -5,10 +5,18 @@ from zipfile import ZipFile
 
 import pytest
 
-from tools.package_source import write_package
+from tools.package_source import allowed, write_package
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_local_studio_results_are_excluded_from_packages(tmp_path):
+    result = tmp_path / 'dashboard' / '_results' / 'benchmark.json'
+    result.parent.mkdir(parents=True)
+    result.write_text('{}')
+    assert not allowed(result, tmp_path)
+    assert not allowed(result, tmp_path, evidence=True)
 
 
 def test_source_package_contains_runtime_and_manifest(tmp_path):
@@ -21,10 +29,14 @@ def test_source_package_contains_runtime_and_manifest(tmp_path):
                      '.github/workflows/python-tests.yml', 'tools/package_source.py'):
             assert f'MGXBench/{path}' in names
         if (ROOT / 'dashboard/app.py').is_file():
-            for path in ('dashboard/app.py', 'advisor.py', 'application_advisor/engine.py'):
-                assert f'MGXBench/{path}' in names
+            assert 'MGXBench/dashboard/app.py' in names
             if (ROOT / 'dashboard/.streamlit/config.toml').is_file():
                 assert 'MGXBench/dashboard/.streamlit/config.toml' in names
+        else:
+            assert 'MGXBench/dashboard/app.py' not in names
+        if (ROOT / 'dashboard/app.py').is_file() or (ROOT / 'dashboard/services/prediction.py').is_file():
+            for path in ('dashboard/services/prediction.py', 'advisor.py', 'application_advisor/engine.py'):
+                assert f'MGXBench/{path}' in names
         else:
             assert 'MGXBench/advisor.py' not in names
             assert not any(name.startswith(('MGXBench/dashboard/', 'MGXBench/application_advisor/')) for name in names)

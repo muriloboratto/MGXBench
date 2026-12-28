@@ -3,6 +3,7 @@
 
 import argparse,csv,json,math,os,pathlib,re,shlex,statistics,subprocess,sys,time
 from configuration.experiment import collect_environment, new_run, sample_statistics
+from configuration.live_events import BenchmarkEvents
 from configuration.protocol import input_placement, output_placement
 from configuration.runtime import application_diagnostics, classify_failure, launch, timed_out_output, timeout_for_run
 from configuration.speedup import MMM_SAME_RUN
@@ -24,6 +25,7 @@ EXTENDED_COLUMNS = [
     'timeout_seconds', 'failure_category', 'failure_phase', 'failure_reason',
 ]
 MEMORY_FIELDS = EXTENDED_COLUMNS[2:11]
+SWEEP_LAUNCHER_WINDOWS = 1
 
 
 def memory_reports(output):
@@ -419,6 +421,12 @@ def main():
         ap.error('rebuild the native executable for unified NVSHMEM local allocations')
     environment = collect_environment(args.environment, args.build_dir)
     dest, run_id = new_run(args.output)
+    events = BenchmarkEvents(run_id, {
+        'decomposition': args.decomposition, 'matrix_size': args.size, 'gpu_count': args.ranks,
+        'compute_backend': args.compute_backend, 'memory': args.memory,
+        'warmups': args.warmup, 'repeats': args.repeats, 'preflight_only': args.preflight_only,
+    })
+    events.emit('benchmark_started', libraries=args.libraries)
     (dest / 'environment.json').write_text(json.dumps(json_safe(environment), indent=2, ensure_ascii=False,
                                                       allow_nan=False) + '\n')
     if environment.get('gpu_topology'):
@@ -488,6 +496,12 @@ def main():
             stage = f'warmup {rep + args.warmup + 1}/{args.warmup}' if rep < 0 else f'run {rep + 1}/{args.repeats}'
             if args.preflight_only:
                 stage = 'preflight'
+            progress = {
+                'library': lib, 'communication_strategy': LIBRARY_NAMES[lib],
+                'stage': 'preflight' if args.preflight_only else ('warmup' if rep < 0 else 'run'),
+                'iteration': 1 if args.preflight_only else (rep + args.warmup + 1 if rep < 0 else rep + 1),
+            }
+            events.emit('benchmark_progress', status='started', **progress)
             print(f'[{lib:3}] {LIBRARY_NAMES.get(lib, lib):<22} {stage:<15}', flush=True)
             output = ''
             reports = []
@@ -496,6 +510,7 @@ def main():
             try:
                 for attempt in range(args.retries + 1):
                     timeout = timeout_for_run(args, launcher_times)
+                    wall_start = time.time()
                     start = time.monotonic()
                     try:
                         proc = launch(command, timeout=timeout, env=library_env)
@@ -513,6 +528,7 @@ def main():
                         continue
                     break
                 launcher_elapsed = time.monotonic() - start
+                wall_end = time.time()
                 if preflight_config['memory_preflight_enabled']:
                     reports = memory_reports(output)
                 if proc.returncode != 0:
@@ -534,6 +550,7 @@ def main():
                     if not any(report.get('scope') == 'global' and report.get('decision') == 'proceed'
                                for report in reports):
                         raise RuntimeError('missing native preflight decision')
+                    events.emit('benchmark_progress', status='completed', **progress)
                     continue
                 record=parse_result(output)
                 local_gemm = record.get('execution_path') == 'local-gemm'
@@ -584,10 +601,23 @@ def main():
                                  'input_distribution':'local' if local_gemm else input_placement(args.decomposition, lib)})
                     if rank_observation:
                         runs[-1]['ucx_observed'] = rank_observation
+                events.emit('numerical_validation', status='passed', **progress)
+                metrics = {}
+                if rep >= 0:
+                    gflops = (2.0 * args.size**3) / (elapsed * 1e9)
+                    metrics = {'seconds': elapsed, 'gflops': gflops, 'tflops': gflops / 1000,
+                               'gpu_seconds': elapsed * args.ranks}
+                events.emit('benchmark_progress', status='completed', metrics=metrics,
+                            launcher_start_monotonic_s=start, launcher_end_monotonic_s=start + launcher_elapsed,
+                            launcher_start_wall_s=wall_start, launcher_end_wall_s=wall_end,
+                            attempts=attempt + 1, **progress)
             except Exception as exc:
                 log=dest/f'{args.decomposition}_{lib}_failed_{rep}.log'
                 log.write_text(shlex.join(command)+'\n'+output+'\n'+str(exc))
                 category, phase, reason = classify_failure(exc, output)
+                if category == 'NUMERICAL_VALIDATION_FAILED' or (record and record.get('valid') == '0'):
+                    events.emit('numerical_validation', status='failed', **progress)
+                events.emit('error', status=category, failure_phase=phase, message=reason, **progress)
                 if library_ucx is not None:
                     library_ucx['status'] = 'failed'
                 outcome = skipped if category.startswith('SKIPPED_') else failures
@@ -602,6 +632,9 @@ def main():
                 break
             finally:
                 if reports:
+                    decision = next((report.get('decision') for report in reversed(reports)
+                                     if report.get('scope') == 'global'), None)
+                    events.emit('memory_preflight', status=decision, **progress)
                     preflight.append({'library':lib,'iteration':rep,'reports':reports,
                                       'metadata':run_metadata(args, effective_memory, timeout, reports, output, record)})
         if len(samples)!=args.repeats:continue
@@ -697,13 +730,15 @@ def main():
                 print(f'Memory report saved in {dest}. Export failed: {exc}', file=sys.stderr)
                 return 3
     print_summary(results, failures, skipped, args, dest)
+    failed = bool(failures or (not args.preflight_only and not results))
+    events.emit('benchmark_completed', status='failed' if failed else 'completed',
+                result_count=len(results), failure_count=len(failures), skipped_count=len(skipped))
     if args.plot and results:
         plotted = subprocess.run([sys.executable, str(pathlib.Path(__file__).parent / 'configuration' / 'plot_benchmark.py'), '--input', str(dest), '--output', str(dest/'plots')])
         if plotted.returncode:
             print('Measurements saved; visualization failed. Install configuration/requirements-viz.txt and retry configuration/plot_benchmark.py.', file=sys.stderr)
             return 3
-    if failures or (not args.preflight_only and not results):return 2
-    return 0
+    return 2 if failed else 0
 if __name__=='__main__':sys.exit(main())
 
 

@@ -116,6 +116,8 @@ The `build/` and `results/` directories are created locally and are not required
 
 ## 🚀 Get Started
 
+[MGXBench Studio 2.0](docs/studio_v2/README.md) runs locally for remote SLURM execution, live GPU monitoring, experimental evidence, and predictive autotuning.
+
 ### ⚙️ Initialization Modules
 
 ```bash
