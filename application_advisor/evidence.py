@@ -9,12 +9,12 @@ from pathlib import Path
 import pandas as pd
 
 from autotuning.topology import load_topology_metrics
-from dashboard.services.history import HistoryStore, studio_home
-from dashboard.services.memory import load_memory_campaigns
-from dashboard.services.prediction import ROOT, calibrations
-from dashboard.services.prediction_validation import validate_prediction
-from dashboard.services.results import load_profiles, load_upload, scaling_metrics, site_allocations, usable_results
-from dashboard.services.telemetry import load_energy_campaigns
+from studio.history import HistoryStore, studio_home
+from studio.services.memory import load_memory_campaigns
+from studio.services.prediction import ROOT, calibrations
+from studio.services.prediction_validation import validate_prediction
+from studio.services.results import load_profiles, load_upload, scaling_metrics, site_allocations, usable_results
+from studio.services.telemetry import load_energy_campaigns
 
 from application_advisor.descriptor import WORKLOADS
 from application_advisor.workloads import Feature, fingerprint

@@ -86,6 +86,6 @@ cancellation were not exercised against the production cluster. JURECA and
 JUPITER have profiles and no live validation. See [the launcher and setup
 guides](README.md) for installation and operation.
 
-Local evidence is under `dashboard/_results/studio-v2-validation/`, including archived
+Local evidence is under `studio/_results/studio-v2-validation/`, including archived
 per-job `live-events.jsonl`, scheduler observations, recommendation and Pareto
 exports, the two reviewed scripts, and `SHA256SUMS`.

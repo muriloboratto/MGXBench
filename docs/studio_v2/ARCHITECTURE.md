@@ -1,6 +1,8 @@
 # Architecture
 
-The original Studio used Streamlit and Plotly, with Python services for SSH, SLURM, calibration, analytics and SQLite job history. Its local entry point was `dashboard/app.py`. The baseline commit deliberately excluded that dashboard from the tracked source. Studio 2.0 ships independently in `studio/` and reuses the original SLURM, OpenSSH and history patterns, the benchmark CLI, the native preflight, and the existing autotuning and energy routines.
+Studio starts at `studio/app.py`. The Studio and the Advisor CLI share the SQLite experiment history in `studio/history.py`. The Advisor CLI and the platform comparison script use the prediction and analysis modules in `studio/services/`, with report schemas in `studio/schemas/` and visualization helpers in `studio/components/`.
+
+The YAML files in `studio/profiles/` define cluster connections and Slurm defaults. The JSON files there define hardware and calibration metadata for the Advisor. Studio uses the benchmark CLI, native preflight, and existing autotuning and energy routines.
 
 ```mermaid
 flowchart LR

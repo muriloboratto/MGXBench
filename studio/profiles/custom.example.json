@@ -1,0 +1,12 @@
+{
+  "id": "my-cluster",
+  "name": "My HPC cluster",
+  "institution": "Site operator",
+  "location": "Country",
+  "gpu_model": null,
+  "hardware": {},
+  "software_examples": {},
+  "partitions": [],
+  "calibration_paths": [],
+  "references": ["Reference for verified hardware and configuration"]
+}

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from base64 import b64encode
 from dataclasses import asdict
 from pathlib import Path
 import sys
@@ -9,6 +10,7 @@ import sys
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
+GITHUB_MARK = b64encode((ROOT / "studio/assets/github-mark.png").read_bytes()).decode("ascii")
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
@@ -69,10 +71,8 @@ def _validate(request) -> tuple | None:
 
 
 def _home(mode, platform, profile, connections, catalog, platforms, hidden) -> None:
-    demo = st.session_state.get("v2_demo", False)
-    subtitle = "SCALE Challenge — Live HPC Intelligence" if demo else "HPC Intelligence"
     st.html('<header class="v2-header"><span class="v2-header-icon" aria-hidden="true">memory</span>'
-            f'<div><h1>MGXBench Studio 2.0</h1><p>{subtitle}</p></div></header>')
+            '<div><h1>MGXBench</h1><p>HPC Intelligence</p></div></header>')
     title, actions = st.columns((3, 2), vertical_alignment="center")
     title.subheader("Platforms")
     with actions.container(horizontal=True, horizontal_alignment="right"):
@@ -153,7 +153,7 @@ def _remote_jobs(store, mode: str, experiment: Experiment, profile: dict, connec
         draft = st.session_state.get("v2_job_draft")
         if has_validation and draft and draft[0] == request and draft[2] == (forecast or None):
             jobs_view.render_draft(store, request, draft[1], prediction=forecast or None)
-    st.subheader("Tracked jobs")
+    st.subheader("Job Management")
     record = jobs_view.selected_job(store, platform, key="v2_jobs_list")
     if record is not None:
         jobs_view.render_actions(store, record)
@@ -187,7 +187,7 @@ def _settings(platform, platform_name, profile, profiles, connections, catalog) 
 
 
 def main() -> None:
-    st.set_page_config(page_title="MGXBench Studio 2.0", page_icon=":material/memory:", layout="wide",
+    st.set_page_config(page_title="MGXBench", page_icon=":material/memory:", layout="wide",
                        initial_sidebar_state="expanded")
     requested_section = DIRECT_VIEWS.get(st.query_params.get("view"))
     if not st.session_state.get("v2_intro_seen"):
@@ -195,7 +195,21 @@ def main() -> None:
             intro.render()
             return
         intro.dismiss()
-    st.html(STYLES)
+    st.html(STYLES + f"""
+<style>
+.st-key-v2_github a {{
+    gap: 1ch;
+}}
+.st-key-v2_github a::before {{
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background-color: currentColor;
+    mask: url("data:image/png;base64,{GITHUB_MARK}") center / contain no-repeat;
+}}
+</style>
+""")
     profiles = st.session_state.setdefault("v2_profiles", {})
     connections = st.session_state.setdefault("v2_connections", {})
     try:
@@ -225,20 +239,18 @@ def main() -> None:
     if platform is None:
         navigate("Workspace")
     with st.sidebar:
-        st.markdown("**MGXBench Studio 2.0**")
+        st.markdown("**MGXBench**")
         mode = st.selectbox("Operating mode", MODES, key="v2_mode")
         section = st.radio("Navigation", ("Workspace", *MODULES), key="v2_section", disabled=platform is None,
                            format_func=lambda item: f":material/{MODULES[item][0] if item in MODULES else 'dashboard'}: {item}")
-        st.toggle("SCALE Challenge demo", key="v2_demo")
+        with st.container(key="v2_github"):
+            st.link_button("GitHub", "https://github.com/muriloboratto/MGXBench")
         st.caption(f"{mode} · {details.name}" if details else mode)
     if section == "Workspace":
         _home(mode, platform, profile, connections, catalog, platforms, hidden)
         return
     st.title(section)
-    if st.session_state["v2_demo"]:
-        st.caption(f"SCALE Challenge — Live HPC Intelligence · {mode}")
-    else:
-        st.caption(f"{mode} · {details.name}")
+    st.caption(f"{mode} · {details.name}")
     experiment = st.session_state.get(f"v2_experiment_{platform}", Experiment(platform, profile.get("gpus", 4), 8192, "pareto"))
     discovery = (connections.get(platform) or {}).get("details") if mode == "LIVE" else None
     try:

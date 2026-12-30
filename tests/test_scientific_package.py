@@ -1,6 +1,8 @@
 import hashlib
 import json
 from pathlib import Path
+import subprocess
+import sys
 from zipfile import ZipFile
 
 import pytest
@@ -12,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_local_studio_results_are_excluded_from_packages(tmp_path):
-    result = tmp_path / 'dashboard' / '_results' / 'benchmark.json'
+    result = tmp_path / 'studio' / '_results' / 'benchmark.json'
     result.parent.mkdir(parents=True)
     result.write_text('{}')
     assert not allowed(result, tmp_path)
@@ -26,26 +28,19 @@ def test_source_package_contains_runtime_and_manifest(tmp_path):
         names = set(archive.namelist())
         for path in ('benchmark.py', 'common/memory_preflight.hpp', 'applications/gemm.json',
                      'experiments/mpi_bcast_probe.c', 'experiments/mpi_topology_metrics.py',
-                     '.github/workflows/python-tests.yml', 'tools/package_source.py'):
+                     '.github/workflows/python-tests.yml', 'tools/package_source.py',
+                     'studio/app.py', 'studio/services/prediction.py', 'studio/schemas/prediction.py',
+                     'studio/profiles/sdumont.json', 'studio/profiles/sdumont.yaml',
+                     'advisor.py', 'application_advisor/engine.py'):
             assert f'MGXBench/{path}' in names
-        if (ROOT / 'dashboard/app.py').is_file():
-            assert 'MGXBench/dashboard/app.py' in names
-            if (ROOT / 'dashboard/.streamlit/config.toml').is_file():
-                assert 'MGXBench/dashboard/.streamlit/config.toml' in names
-        else:
-            assert 'MGXBench/dashboard/app.py' not in names
-        if (ROOT / 'dashboard/app.py').is_file() or (ROOT / 'dashboard/services/prediction.py').is_file():
-            for path in ('dashboard/services/prediction.py', 'advisor.py', 'application_advisor/engine.py'):
-                assert f'MGXBench/{path}' in names
-        else:
-            assert 'MGXBench/advisor.py' not in names
-            assert not any(name.startswith(('MGXBench/dashboard/', 'MGXBench/application_advisor/')) for name in names)
+        assert not any(name.startswith('MGXBench/dashboard/') for name in names)
         assert not any(name.endswith('_results.xlsx') for name in names)
         for line in archive.read('MGXBench/PACKAGE_MANIFEST.sha256').decode().splitlines():
             digest, name = line.split('  ', 1)
             assert hashlib.sha256(archive.read(f'MGXBench/{name}')).hexdigest() == digest
         archive.extractall(tmp_path)
     assert (tmp_path / 'MGXBench' / 'CMakeLists.txt').is_file()
+    subprocess.run([sys.executable, '-E', 'advisor.py', '--help'], cwd=tmp_path / 'MGXBench', check=True)
 
 
 def test_reproducibility_package_includes_original_workbooks(tmp_path):

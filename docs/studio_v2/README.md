@@ -9,7 +9,7 @@ python -m pip install -r studio/requirements.txt
 python -m streamlit run studio/app.py --server.address 127.0.0.1
 ```
 
-Open the displayed local URL. The welcome animation opens **Workspace** after ten seconds, or choose **Enter Workspace** to go there immediately. Use **Settings** for the connection profile and the Streamlit menu for the theme. **LIVE** connects to a scheduler, **REPLAY** opens a recorded JSONL stream, and **LOCAL** explores local results and models. The Studio works on a Mac without CUDA.
+Open the displayed local URL and select **Enter the MGXBench** on the welcome screen to open **Workspace**. Use **Settings** for the connection profile and the Streamlit menu for the theme. **LIVE** connects to a scheduler, **REPLAY** opens a recorded JSONL stream, and **LOCAL** explores local results and models. The Studio works on a Mac without CUDA.
 
 In **Workspace → Platforms**, use **Add platform** for a new NVIDIA GPU cluster with SSH and Slurm. In **Settings**, provide its Slurm account and partition, the remote checkout with a built MGXBench executable, and the site's MPI launcher and environment. Use **Remote Jobs** to validate a single-node allocation before reviewing and submitting the script. **Remove platform** hides the card while keeping its profile and history. Restore it from **Add platform**.
 

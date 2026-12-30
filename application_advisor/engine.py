@@ -9,9 +9,9 @@ from typing import Any
 from autotuning.predictive import load_model
 from autotuning.resource_selection import ranked_candidates
 from configuration.protocol import input_placement, output_placement
-from dashboard.schemas.prediction import PredictionReport, PredictionRequest
-from dashboard.services.prediction import calibration_locations, predict
-from dashboard.services.results import load_profiles
+from studio.schemas.prediction import PredictionReport, PredictionRequest
+from studio.services.prediction import calibration_locations, predict
+from studio.services.results import load_profiles
 
 from application_advisor.descriptor import Descriptor, Model, STRATEGIES
 from application_advisor.workloads import adapter_for, analytical_stencil, fingerprint, stencil_distribution, workload_support
@@ -382,7 +382,7 @@ def advise(d: Descriptor, platforms, *, calibration=None, topology=None, energy=
             rejected.append({"platform": platform, "reason": unsupported or "Synthetic inputs support characterization only."})
             continue
         if adapter == "distributed_3d_stencil":
-            from dashboard.services.prediction import calibrations
+            from studio.services.prediction import calibrations
             inventory = calibrations(platform)
             placement = {int(item["signature"]["gpus_per_node"]) for item in inventory
                          if item["signature"].get("gpus_per_node")}

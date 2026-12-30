@@ -13,8 +13,8 @@ sys.path.insert(0, str(ROOT))
 
 from application_advisor.descriptor import template
 from application_advisor.engine import advise
-from dashboard.components.advisor_topology import topology_sources
-from dashboard.services.prediction import calibration_locations
+from studio.components.advisor_topology import topology_sources
+from studio.services.prediction import calibration_locations
 
 
 PLATFORMS = ("jupiter", "sdumont", "jureca")

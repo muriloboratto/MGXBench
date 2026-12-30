@@ -175,40 +175,7 @@ def _local_report() -> None:
         st.error(str(error))
 
 
-def legacy_analytics(platform: str) -> None:
-    legacy = Path(__file__).resolve().parents[1] / "dashboard"
-    if not (legacy / "app.py").exists():
-        return
-    with st.expander("Legacy Studio analytics"):
-        view = st.selectbox("Analytics view", ("Select a view", "Overview", "HPC Platforms", "Performance Analytics",
-                                                "Scalability Analysis", "Memory Capacity", "Topology-Aware Analysis",
-                                                "Application Advisor", "Prediction Validation"))
-        if view == "Select a view":
-            return
-        try:
-            from dashboard.services.results import load_profiles, load_results
-            from dashboard.views import analytics, application_advisor, optimization
-
-            profiles = load_profiles()
-            frame = load_results(legacy.parent / "experiments")
-            actions = {
-                "Overview": lambda: analytics.overview(st, frame, profiles),
-                "HPC Platforms": lambda: analytics.platforms(st, profiles, frame),
-                "Performance Analytics": lambda: analytics.performance(st, frame),
-                "Scalability Analysis": lambda: analytics.scalability(st, frame, None),
-                "Memory Capacity": lambda: optimization.render_memory_capacity(platform),
-                "Topology-Aware Analysis": lambda: optimization.render_topology(platform, None),
-                "Application Advisor": lambda: application_advisor.render(platform, profiles, frame),
-                "Prediction Validation": lambda: optimization.render_validation(None),
-            }
-            actions[view]()
-        except (ImportError, OSError, ValueError) as error:
-            st.error(str(error))
-
-
 def render_experiments(store, platform: str, mode: str) -> None:
     if mode == "LOCAL":
         _local_report()
     _saved_result(store, platform)
-    if mode == "LOCAL":
-        legacy_analytics(platform)

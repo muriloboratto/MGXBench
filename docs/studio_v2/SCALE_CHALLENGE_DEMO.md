@@ -1,6 +1,6 @@
 # SCALE Challenge — Live HPC Intelligence
 
-Enable **SCALE Challenge demo** in the Studio sidebar. Select **LIVE** and SDumont in **Workspace**, then open **Remote Jobs**. Choose four GPUs, matrix 8192, and **Pareto balanced**. Connect, inspect discovery, validate and review the generated script. Confirm submission and open **Live Monitoring**. Use the **Auto-refresh** control while the job is pending or running. In **Remote Jobs**, retrieve results when the job completes.
+Select **LIVE** and SDumont in **Workspace**, then open **Remote Jobs**. Choose four GPUs, matrix 8192, and **Pareto balanced**. Connect, inspect discovery, validate and review the generated script. Confirm submission and open **Live Monitoring**. Use the **Auto-refresh** control while the job is pending or running. In **Remote Jobs**, retrieve results when the job completes.
 
 Show the four allocated GPU traces and the benchmark's two warmups and ten validated repetitions. In **Experiments**, inspect the recorded evidence. Use **Predictive Autotuning** to compare the exact measured workload with an N=16384 request and show its calibration limit. In **Pareto Analysis**, show the measured point within its protocol cohort.
 

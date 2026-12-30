@@ -2,11 +2,8 @@
 
 from collections import Counter
 from math import atan2, cos, degrees, hypot, pi, sin
-from time import monotonic
 
 import streamlit as st
-
-INTRO_SECONDS = 10
 
 STYLE = """
 <style>
@@ -115,7 +112,6 @@ def _graph_markup() -> str:
 
 
 def render() -> None:
-    st.session_state.setdefault("v2_intro_started", monotonic())
     st.html(STYLE + f"""
 <section class="intro" aria-label="MGXStudio opening animation">
     <div class="intro-copy">
@@ -126,19 +122,9 @@ def render() -> None:
 </section>
 """)
     with st.container(horizontal=True, horizontal_alignment="right"):
-        st.button("Enter Workspace", type="primary", icon=":material/arrow_forward:",
+        st.button("Enter the MGXBench", type="primary", icon=":material/arrow_forward:",
                   key="v2_intro_enter", on_click=dismiss)
-    _auto_enter()
 
 
 def dismiss() -> None:
     st.session_state["v2_intro_seen"] = True
-    st.session_state.pop("v2_intro_started", None)
-
-
-@st.fragment(run_every=INTRO_SECONDS)
-def _auto_enter() -> None:
-    started = st.session_state.get("v2_intro_started")
-    if started is not None and monotonic() - started >= INTRO_SECONDS:
-        dismiss()
-        st.rerun()

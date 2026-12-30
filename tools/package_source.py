@@ -9,14 +9,13 @@ import zipfile
 
 
 ROOT_FILES = ('CMakeLists.txt', 'GUIDE.md', 'LICENSE', 'README.md',
-              'benchmark.py', 'install.sh', 'profile_range.hpp', 'pytest.ini')
+              'advisor.py', 'benchmark.py', 'install.sh', 'profile_range.hpp', 'pytest.ini')
 OPTIONAL_ROOT_FILES = ('.gitignore',)
 SOURCE_DIRS = ('1D-row-block', '2D-block-matrix', 'common', 'autotuning',
-               'configuration', 'applications',
+               'configuration', 'applications', 'application_advisor',
                'examples', 'img', 'slurm', 'studio', 'tests', 'tools', 'docs')
 REQUIRED_DIRS = ('1D-row-block', '2D-block-matrix', 'common', 'autotuning',
-                 'configuration', 'applications', 'slurm', 'tests', 'tools')
-DASHBOARD_DIRS = ('dashboard', 'application_advisor')
+                 'configuration', 'applications', 'application_advisor', 'slurm', 'studio', 'tests', 'tools')
 EXCLUDED_DIRS = {'__pycache__', '__MACOSX', '_results', 'build', 'results', 'node_modules', 'venv'}
 EXCLUDED_SUFFIXES = {'.pyc', '.pyo', '.lock', '.tmp', '.bak', '.zip', '.pem', '.key', '.p12', '.pfx'}
 SECRET_NAMES = {'credentials', 'secrets', 'secret', 'password', 'token', 'id_rsa', 'id_ed25519', 'known_hosts'}
@@ -36,26 +35,19 @@ def allowed(path, root, *, evidence=False):
 
 
 def source_paths(root):
-    # The Advisor CLI can use the shared services without the legacy interface.
-    has_dashboard = allowed(root / 'dashboard/app.py', root)
-    has_advisor = allowed(root / 'dashboard/services/prediction.py', root)
-    dashboard_dirs = DASHBOARD_DIRS if has_dashboard or has_advisor else ()
-    advisor_files = ('advisor.py',) if has_dashboard or has_advisor else ()
-    dashboard_config = ('dashboard/.streamlit/config.toml',) if has_dashboard else ()
-
-    for name in ROOT_FILES + advisor_files:
+    for name in ROOT_FILES:
         path = root / name
         if not allowed(path, root):
             raise FileNotFoundError(f'Required source file missing: {name}')
         yield path
-    for name in OPTIONAL_ROOT_FILES + dashboard_config:
+    for name in OPTIONAL_ROOT_FILES:
         path = root / name
         if path.is_file() and not path.is_symlink():
             yield path
-    for name in REQUIRED_DIRS + dashboard_dirs:
+    for name in REQUIRED_DIRS:
         if not (root / name).is_dir():
             raise FileNotFoundError(f'Required source directory missing: {name}')
-    for name in SOURCE_DIRS + dashboard_dirs:
+    for name in SOURCE_DIRS:
         for path in (root / name).rglob('*'):
             if allowed(path, root) and path.suffix != '.log':
                 yield path
