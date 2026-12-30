@@ -290,5 +290,5 @@ Remove compiled objects and binaries while retaining the CMake configuration:
 ---
 
 <div align="center">
-  <strong>MGXBench</strong> · Distributed GPU computing · Communication performance · Predictive Autotuning
-</div>
+  <strong>MGXBench</strong> · Scalability · Predictive Autotuning · Multi-Objective Optimization
+ </div>
