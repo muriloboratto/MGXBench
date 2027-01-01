@@ -3,6 +3,7 @@
 import hashlib
 import json
 from copy import deepcopy
+from pathlib import Path
 
 import pytest
 
@@ -78,6 +79,24 @@ def test_archived_2d_model_supports_an_in_range_prediction():
     assert best["calibration_evidence"]["sha256"]
     assert len(best["calibration_evidence"]["measurements"]) >= 2
     assert any("uncertainty" in limitation.lower() for limitation in result["limitations"])
+
+
+def test_calibration_cohort_keeps_distinct_measurement_protocols_separate(tmp_path):
+    path = Path(__file__).resolve().parents[1] / "autotuning/models/sdumont/v100/4gpus/2d-explicit.json"
+    fixture = json.loads(path.read_text())
+    for warmup in (1, 2):
+        fixture["signature"]["measurement_protocol"] = {"warmup": warmup}
+        (tmp_path / f"calibration-{warmup}.json").write_text(json.dumps(fixture))
+    request = PredictionRequest("sdumont", 2800, calibration=str(tmp_path), gpu_model="V100")
+    unscoped = recommend_similar(request)
+    assert unscoped["status"] == "INSUFFICIENT_EVIDENCE" and unscoped["forecast"] is None
+    cohorts = unscoped["calibration_options"]
+    assert {scope["measurement_protocol"]["warmup"] for scope in cohorts} == {1, 2}
+    chosen = next(scope for scope in cohorts if scope["measurement_protocol"]["warmup"] == 2)
+    forecast = recommend_similar(request, calibration_cohort=chosen["id"])["forecast"]
+    assert forecast["calibration_scope"] == chosen
+    assert all(row["measurement_protocol"] == {"warmup": 2} for row in forecast["ranking"])
+    assert [source["path"] for source in forecast["calibration_inputs"]] == [str(tmp_path / "calibration-2.json")]
 
 
 def test_pareto_classification_and_protocol_isolation(measured_record):

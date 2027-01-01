@@ -671,6 +671,7 @@ def _predict_method(candidates, size, ranks, decomposition, method, topology_met
                             'model_selection': selection,
                             'prediction_fallback_reason': failure,
                             'calibration_sizes': len(points),
+                            'calibration_size_range': (points[0][0], points[-1][0]),
                             'prediction_interval_s': _prediction_interval(
                                 candidate, points, size, seconds, ranks, decomposition, candidate_method,
                                 topology_metrics, signature, evidence_root),
@@ -1441,7 +1442,8 @@ def minimum_resident_bytes(size, ranks, decomposition, row):
     return estimate_memory(size, ranks, decomposition, row).minimum_resident_bytes
 
 
-def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
+def calibrated_candidates(root, args, *, search_metrics=None, candidate_diagnostics=None):
+    """Collect eligible forecasts before comparing candidates across models."""
     started = time.monotonic()
     validate_resource_limits(args)
     validate_memory_options(args)
@@ -1807,6 +1809,12 @@ def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
         deadline_note = f' within the {deadline:g} s deadline' if deadline is not None else ''
         raise ValueError(f'No compatible calibrated candidates{deadline_note}. '
                          + json.dumps(rejected, sort_keys=True))
+    return ranking, rejected
+
+
+def rank_models(root, args, *, search_metrics=None, candidate_diagnostics=None):
+    ranking, rejected = calibrated_candidates(root, args, search_metrics=search_metrics,
+                                               candidate_diagnostics=candidate_diagnostics)
     if len({_canonical_hash(row['measurement_protocol']) for row in ranking}) > 1:
         raise ValueError('Candidates use different measurement protocols. Restrict --auto-model to compatible calibrations.')
     return ranked_candidates(ranking, args.objective, pareto_policy=getattr(args, 'pareto_policy', 'fastest')), rejected

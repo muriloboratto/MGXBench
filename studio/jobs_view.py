@@ -78,11 +78,10 @@ def profile_editor(platform: str, profile: dict) -> dict:
 
 
 def connect(profile: dict) -> dict:
-    with st.spinner("Opening the SSH connection and querying the scheduler…"):
-        try:
-            return {"state": "CONNECTED", "details": discover(profile_ssh(profile), profile.get("remote_repository", ""))}
-        except ERRORS as error:
-            return {"state": "DISCONNECTED", "error": str(error)}
+    try:
+        return {"state": "CONNECTED", "details": discover(profile_ssh(profile), profile.get("remote_repository", ""))}
+    except ERRORS as error:
+        return {"state": "DISCONNECTED", "error": str(error)}
 
 
 def make_request(experiment, profile: dict, candidate: dict | None = None) -> JobRequest:
@@ -165,8 +164,10 @@ def selected_job(store: HistoryStore, platform: str, *, key: str) -> dict | None
 
 
 def render_actions(store: HistoryStore, record: dict) -> None:
+    request = historical_job_request(record)
+    if request is None:
+        return
     identifier = record["id"]
-    request = JobRequest(**record["configuration"])
     service = SlurmService(store, request.ssh_connection())
     refresh, retrieve = st.columns(2)
     if refresh.button("Refresh job status", key=f"v2_status_{identifier}"):
@@ -187,6 +188,29 @@ def render_actions(store: HistoryStore, record: dict) -> None:
             if st.button("Cancel approved job", disabled=not approved, key=f"v2_scancel_{identifier}"):
                 service.cancel(identifier, record["job_id"], confirmed=approved)
                 st.success("Cancellation request sent to SLURM.")
+
+
+def historical_job_request(record: dict) -> JobRequest | None:
+    """Validate archived job settings before exposing remote actions in either view."""
+    configuration = record.get("configuration")
+    try:
+        if not isinstance(configuration, dict):
+            raise ValueError("The saved configuration is missing.")
+        request = JobRequest(**configuration)
+        if any(type(value) is not int for value in (request.size, request.ranks, request.nodes, request.repeats)):
+            raise ValueError("Matrix size, ranks, nodes and repeats must be integers.")
+        return request
+    except (TypeError, ValueError, OverflowError) as error:
+        st.warning(f"Historical job is read-only because its saved configuration is incomplete or invalid. {error}")
+        st.caption(f"Job {record.get('job_id') or 'receipt pending'} · {record.get('status', 'Unknown status')}")
+        if isinstance(configuration, dict):
+            fields = ("platform", "partition", "size", "ranks", "nodes", "decomposition", "libraries",
+                      "compute_backend", "memory", "sweep_sizes")
+            with st.expander("Saved workload"):
+                st.json({field: configuration[field] for field in fields if field in configuration})
+        st.info("Use REPLAY for archived telemetry or Experiments for saved results. "
+                "To run the workload again, review the platform profile in Settings and create a new job in Remote Jobs.")
+        return None
 
 
 def draft_key() -> str:

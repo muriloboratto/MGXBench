@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pandas as pd
@@ -39,7 +40,18 @@ def _open_recommended_job(recommendation: dict) -> None:
     navigate("Remote Jobs")
 
 
-def render_autotuning(store, experiment: Experiment, mode: str, options: tuple[int, ...], gpu_model: str | None) -> None:
+def _calibration_label(scope: dict, platform_name: str) -> str:
+    gpu = ", ".join(dict.fromkeys(scope["gpu_models"]))
+    ranks = "/".join(map(str, scope["ranks"]))
+    units = "GPU" if scope["ranks"] == [1] else "GPUs"
+    lower, upper = scope["calibration_size_range"]
+    return (f"{platform_name} · {gpu} · {ranks} {units} · {scope['decomposition'].upper()}"
+            f" · {scope['compute_backend']} · {scope['memory']} · {scope['output_distribution']} output"
+            f" · N = {lower:,}–{upper:,}")
+
+
+def render_autotuning(store, experiment: Experiment, mode: str, options: tuple[int, ...],
+                      gpu_model: str | None, platform_name: str) -> None:
     st.subheader("Similar Workload Recommendation")
     if not options:
         st.info("No GPUs are eligible in the selected partition.")
@@ -65,22 +77,52 @@ def render_autotuning(store, experiment: Experiment, mode: str, options: tuple[i
         energy_metrics=energy or None, gpu_model=gpu_model,
     )
     if st.button("Predict best configuration", type="primary", key="v2_predict_target"):
+        st.session_state.pop("v2_calibration_cohort", None)
         with st.spinner("Checking measurements and compatible calibration coverage…"):
             st.session_state["v2_recommendation"] = (request, recommend_similar(request, store.search(platform=request.platform)))
     cached = st.session_state.get("v2_recommendation")
     if not cached or cached[0] != request:
         return
     recommendation = cached[1]
+    forecast = recommendation.get("forecast") or {}
+    scope = forecast.get("calibration_scope")
+    cohorts = recommendation.get("calibration_options", [])
+    if cohorts:
+        if scope is None:
+            st.info("Multiple calibration cohorts cover this target. Choose one to compare compatible configurations.")
+        available = {cohort["id"]: cohort for cohort in cohorts}
+        labels = {cohort_id: _calibration_label(cohort, platform_name) for cohort_id, cohort in available.items()}
+        counts = Counter(labels.values())
+        cohort_ids = list(labels)
+        for cohort_id, label in labels.items():
+            if counts[label] > 1:
+                labels[cohort_id] = f"{label} · {cohort_id[:8]}"
+        index = cohort_ids.index(scope["id"]) if scope else None
+        selected = st.selectbox("Calibration cohort", cohort_ids, index=index, format_func=labels.__getitem__,
+                                key="v2_calibration_cohort", placeholder="Choose a comparable calibration",
+                                help="Only compatible candidates in the chosen cohort are ranked.")
+        if selected is not None:
+            with st.expander("Calibration details"):
+                st.json(available[selected], expanded=False)
+        if st.button("Predict with selected calibration", disabled=selected is None, key="v2_predict_cohort"):
+            with st.spinner("Checking the selected calibration coverage…"):
+                result = recommend_similar(request, store.search(platform=request.platform),
+                                           calibration_cohort=selected)
+                st.session_state["v2_recommendation"] = request, result
+            st.rerun()
+        if scope is None or selected != scope["id"]:
+            return
     st.subheader("Recommended Configuration")
     status = recommendation["status"].replace("_", " ").title()
     st.write(f"**{status}** · {recommendation['reason']}")
-    forecast = recommendation.get("forecast") or {}
     candidate = forecast.get("best") or recommendation.get("best_measured")
     if candidate:
         _candidate(candidate, objective, measured=not forecast)
+    if scope:
+        st.caption(f"Calibration scope · {_calibration_label(scope, platform_name)}")
     for limitation in recommendation.get("limitations", []):
         st.caption(limitation)
-    alternatives = forecast.get("ranking", [])[1:] or recommendation.get("alternatives", [])
+    alternatives = forecast.get("ranking", [])[1:]
     if alternatives:
         with st.expander("Compare alternatives"):
             fields = ("ranks", "decomposition", "library", "seconds", "gpu_seconds", "gpu_energy_j", "data_origin")

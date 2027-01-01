@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from autotuning.predictive import (
-    LIBRARIES, PREDICTION_MODELS, SIGNATURE_SCHEMA, key, load_model, rank_models,
+    LIBRARIES, PREDICTION_MODELS, SIGNATURE_SCHEMA, calibrated_candidates, key, load_model,
 )
 from autotuning.resource_selection import OBJECTIVES, ranked_candidates
 
@@ -250,11 +250,11 @@ def _forecast_points(request):
     if request.objective != "pareto":
         options["pareto_policy"] = "fastest"
     try:
-        ranking, rejected = rank_models(ROOT, Namespace(**options))
+        candidates, rejected = calibrated_candidates(ROOT, Namespace(**options))
     except (OSError, ValueError, ImportError, KeyError, TypeError) as error:
         return [], {}, [], str(error)
     sources, points = {}, []
-    for row in ranking:
+    for row in candidates:
         path = row["calibration_file"]
         if path not in sources:
             try:
@@ -302,7 +302,24 @@ def _forecast_points(request):
     return points, rejected, calibration_inputs, None
 
 
-def recommend_similar(request: PredictionRequest, records=()):
+def _calibration_scope(cohort_id, points):
+    first = points[0]
+    # Only claim the range shared by all the candidates being compared.
+    lower = max(point["calibration_size_range"][0] for point in points)
+    upper = min(point["calibration_size_range"][1] for point in points)
+    return {
+        "id": cohort_id, "platform": first["platform"], "gpu_models": first["gpu_models"],
+        "ranks": sorted({point["ranks"] for point in points}), "nodes": first["nodes"],
+        "decomposition": first["decomposition"], "compute_backend": first["compute_backend"],
+        "memory": first["memory"], "input_distribution": first["input_distribution"],
+        "output_distribution": first["output_distribution"],
+        "measurement_protocol": first["measurement_protocol"],
+        "calibration_size_range": [lower, upper],
+        "calibration_files": sorted({point["calibration_file"] for point in points}),
+    }
+
+
+def recommend_similar(request: PredictionRequest, records=(), *, calibration_cohort: str | None = None):
     """Use measured equivalents, or apply the existing engine to a supported target."""
     measured = measurement_rows(records)
     related = [point for point in measured if _matches_workload(point, request)]
@@ -328,11 +345,23 @@ def recommend_similar(request: PredictionRequest, records=()):
                     "Collect additional validated measurements around the target dimension.",
                     limitations=["The live demonstration alone does not establish prediction accuracy."],
                     rejected_models=rejected)
-    if len({_cohort(point) for point in points}) != 1:
-        return dict(base, status="INSUFFICIENT_EVIDENCE", reason=
-                    "Eligible forecasts use different timing, hardware, or placement contracts. "
-                    "Select one comparable calibration or output placement.",
+    cohorts = defaultdict(list)
+    for point in points:
+        cohorts[_hash(_cohort(point).encode())].append(point)
+    scopes = {cohort_id: _calibration_scope(cohort_id, group) for cohort_id, group in cohorts.items()}
+    if len(cohorts) > 1:
+        base["calibration_options"] = sorted(scopes.values(), key=lambda scope: (scope["ranks"], scope["id"]))
+    if calibration_cohort is None and len(cohorts) == 1:
+        calibration_cohort = next(iter(cohorts))
+    if calibration_cohort not in cohorts:
+        reason = ("Eligible forecasts use different timing, hardware, or placement contracts. "
+                  "Select one calibration cohort." if calibration_cohort is None else
+                  "The selected calibration cohort no longer covers this request. Run the prediction again.")
+        return dict(base, status="INSUFFICIENT_EVIDENCE", reason=reason,
                     limitations=[], alternatives=points, rejected_models=rejected)
+    scope = scopes[calibration_cohort]
+    points = cohorts[calibration_cohort]
+    calibration_inputs = [source for source in calibration_inputs if source["path"] in scope["calibration_files"]]
     ranked = ranked_candidates(_project(points), request.objective, pareto_policy=request.pareto_policy)
     points = [dict(row["point"], **{name: row.get(name) for name in ("pareto_optimal", "pareto_balanced_score")})
               for row in ranked]
@@ -357,6 +386,7 @@ def recommend_similar(request: PredictionRequest, records=()):
                     "timestamp_utc": timestamp, "request": asdict(request), "event": event,
                     "platform": request.platform.lower(), "best": best, "ranking": points,
                     "rejected_models": rejected, "calibration_inputs": calibration_inputs,
+                    "calibration_scope": scope,
                 })
 
 

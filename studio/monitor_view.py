@@ -12,9 +12,9 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-from studio.jobs_view import ERRORS, selected_job
+from studio.jobs_view import ERRORS, historical_job_request, selected_job
 from studio.live import LiveMonitor, energy_summary
-from studio.slurm import JobRequest, SlurmService, TERMINAL_STATES
+from studio.slurm import SlurmService, TERMINAL_STATES
 
 GPU_METRICS = {
     "utilization_pct": ("GPU utilization", "%"),
@@ -22,6 +22,10 @@ GPU_METRICS = {
     "temperature_c": ("GPU temperature", "°C"),
     "power_w": ("GPU power", "W"),
 }
+CASE_FIELDS = ("platform", "job_id", "run_id", "matrix_size", "library", "decomposition",
+               "gpu_count", "compute_backend", "memory", "communication_strategy", "warmups",
+               "repeats", "preflight_only", "data_origin")
+BENCHMARK_METRICS = ("seconds", "gflops", "tflops", "gpu_seconds")
 
 
 def numeric(value):
@@ -78,23 +82,23 @@ def _plot(rows: list[dict], y: str, label: str, *, group: str | None = None) -> 
 
 def _gpu_rows(events: list[dict]) -> list[dict]:
     return [
-        {"timestamp": event["timestamp"], "GPU": f"{event.get('node') or ''} GPU {event['gpu_index']}",
+        {**event["metrics"], "timestamp": event["timestamp"],
+         "GPU": f"{event.get('node') or ''} GPU {event['gpu_index']}",
          "uuid": event.get("gpu_uuid"), "model": event.get("gpu_model"), "source": event.get("source"),
-         "data_origin": event.get("data_origin"), **event["metrics"]}
+         "data_origin": event.get("data_origin")}
         for event in events if event["event_type"] == "gpu_telemetry" and event.get("gpu_index") is not None
     ]
 
 
 def _benchmark_rows(events: list[dict]) -> list[dict]:
     rows = []
-    fields = ("library", "decomposition", "matrix_size", "gpu_count", "compute_backend", "memory",
-              "communication_strategy", "warmups", "repeats", "stage", "iteration")
+    fields = (*CASE_FIELDS, "source", "stage", "iteration")
     for item in events:
         event_type = item["event_type"]
         if not event_type.startswith("benchmark_") and event_type not in {"memory_preflight", "numerical_validation"}:
             continue
-        row = {"timestamp": item["timestamp"], **item["metrics"],
-               **{key: item[key] for key in fields if key in item}}
+        row = {**item["metrics"], "timestamp": item["timestamp"], "event_type": event_type,
+               **{key: item.get(key) for key in fields}}
         status = item.get("status")
         if event_type in {"memory_preflight", "numerical_validation", "benchmark_completed"}:
             row[event_type] = status
@@ -105,27 +109,92 @@ def _benchmark_rows(events: list[dict]) -> list[dict]:
     return rows
 
 
+def _origin_label(origin) -> str:
+    if origin in ("MEASURED", "SYNTHETIC"):
+        return origin
+    return f"UNVERIFIED ({origin})" if origin else "UNVERIFIED"
+
+
+def _case_label(case: tuple) -> str:
+    fields = dict(zip(CASE_FIELDS, case))
+    size = fields["matrix_size"]
+    size_label = f"{size:,}" if type(size) is int else size or "N/A"
+    setup = (f"{fields['gpu_count']} GPUs" if fields["gpu_count"] is not None else None,
+             fields["decomposition"], fields["compute_backend"], fields["memory"],
+             fields["communication_strategy"],
+             f"{fields['warmups']} warmups" if fields["warmups"] is not None else None,
+             f"{fields['repeats']} repetitions" if fields["repeats"] is not None else None,
+             "Preflight" if fields["preflight_only"] else None)
+    return " · ".join([f"Run {fields['run_id'] or 'N/A'}", f"N = {size_label}",
+                       str(fields["library"] or "N/A"), *(str(value) for value in setup if value),
+                       _origin_label(fields["data_origin"])])
+
+
+def _select_benchmark(rows: list[dict]) -> tuple[list[dict], dict, dict]:
+    cases = {}
+    active = None
+    for row in rows:
+        has_results = any(numeric(row.get(key)) is not None for key in BENCHMARK_METRICS)
+        if not row.get("library") and row["event_type"] == "benchmark_completed" and not has_results:
+            # Completion describes the whole run, so it does not replace the last case.
+            continue
+        case = tuple(row[key] if type(row[key]) in (str, int, bool) else None for key in CASE_FIELDS)
+        cases.setdefault(case, []).append(row)
+        active = case
+    if active is None:
+        return [], {}, {}
+
+    case = active
+    if len(cases) > 1:
+        options = ("Latest case", *cases)
+        widget_key = "v2_monitor_benchmark_case"
+        if widget_key in st.session_state and st.session_state[widget_key] not in options:
+            st.session_state[widget_key] = options[0]
+        selected = st.selectbox("Benchmark case", options,
+                                format_func=lambda item: item if isinstance(item, str) else _case_label(item),
+                                key="v2_monitor_benchmark_case")
+        if selected in cases:
+            case = selected
+    series = cases[case]
+    result = next((row for row in reversed(series)
+                   if any(numeric(row.get(key)) is not None for key in BENCHMARK_METRICS)), {})
+    st.caption(f"Benchmark case · {_case_label(case)}"
+               + (f" · Repetition {result['iteration']}" if result.get("iteration") is not None else ""))
+    return series, result, result or series[-1]
+
+
 def render_dashboard(events: list[dict], interval: float | None, *, updated: str | None = None,
                      expected_gpus: int | None = None) -> None:
     gpu = _gpu_rows(events)
-    benchmark = _benchmark_rows(events)
+    gpu_origin = gpu[-1]["data_origin"] if gpu else None
+    gpu = [row for row in gpu if row["data_origin"] == gpu_origin]
     latest_gpu = {row["uuid"] or row["GPU"]: row for row in gpu}
-    latest_benchmark = {key: value for row in benchmark for key, value in row.items() if value is not None}
     energies = energy_summary(events, interval, expected_gpus=expected_gpus)
     measured_j = energies.get("gpu_energy_j")
     st.caption(f"Last update · {updated or (events[-1]['timestamp'] if events else 'N/A')}")
-    metrics = [
-        ("Execution time", display(latest_benchmark.get("seconds"), " s")),
-        ("Throughput", display(latest_benchmark.get("gflops"), " GFLOP/s")),
-        ("GPU-seconds", display(latest_benchmark.get("gpu_seconds"), " GPU·s")),
+    benchmark, result, details = _select_benchmark(_benchmark_rows(events))
+    benchmark_metrics = [
+        ("Execution time", display(numeric(result.get("seconds")), " s")),
+        ("Throughput", display(numeric(result.get("gflops")), " GFLOP/s")),
+        ("GPU-seconds", display(numeric(result.get("gpu_seconds")), " GPU·s")),
+    ]
+    for column, (label, value) in zip(st.columns(3), benchmark_metrics):
+        column.metric(label, value, border=True)
+    if numeric(result.get("tflops")) is not None:
+        st.caption(f"Latest throughput · {display(result['tflops'], ' TFLOP/s')}")
+    if gpu:
+        st.caption(f"GPU sensor origin · {_origin_label(gpu_origin)}")
+    gpu_metrics = [
         ("GPU utilization", _latest_gpu_average(latest_gpu, "utilization_pct", "%")),
         ("GPU memory", _latest_gpu_average(latest_gpu, "memory_used_mib", " MiB/GPU")),
         ("GPU power", _latest_gpu_average(latest_gpu, "power_w", " W/GPU")),
-        ("GPU energy", display(measured_j, " J")),
     ]
-    for index in range(0, len(metrics), 4):
-        for column, (label, value) in zip(st.columns(4), metrics[index:index + 4]):
-            column.metric(label, value, border=True)
+    sensor_columns = st.columns(4)
+    for column, (label, value) in zip(sensor_columns, gpu_metrics):
+        column.metric(label, value, border=True)
+    sensor_columns[-1].metric("GPU energy", display(measured_j, " J"), border=True)
+    if measured_j is not None:
+        sensor_columns[-1].caption("MEASURED · GPU sampler window")
 
     for index in range(0, len(GPU_METRICS), 2):
         for column, (key, (title, unit)) in zip(st.columns(2), list(GPU_METRICS.items())[index:index + 2]):
@@ -136,8 +205,6 @@ def render_dashboard(events: list[dict], interval: float | None, *, updated: str
     if energies.get("series"):
         st.markdown("**Accumulated GPU energy**")
         _plot(energies["series"], "gpu_energy_j", "GPU energy (J)")
-    if latest_benchmark.get("tflops") is not None:
-        st.caption(f"Latest throughput · {display(latest_benchmark['tflops'], ' TFLOP/s')}")
     if latest_gpu:
         with st.expander("GPU sensors and energy coverage"):
             st.dataframe(pd.DataFrame(latest_gpu.values()).fillna("N/A"), hide_index=True)
@@ -153,9 +220,9 @@ def render_dashboard(events: list[dict], interval: float | None, *, updated: str
         with speed:
             st.markdown("**Throughput per execution**")
             _plot(completed, "gflops", "GFLOP/s", group="library" if all(row.get("library") for row in completed) else None)
-    if latest_benchmark:
+    if details:
         with st.expander("Benchmark details"):
-            st.json(latest_benchmark)
+            st.json(details)
 
 
 def _latest_gpu_average(current, key: str, unit: str) -> str:
@@ -183,9 +250,11 @@ def render_live(store, platform: str) -> None:
     record = selected_job(store, platform, key="v2_live_job")
     if not record:
         return
+    request = historical_job_request(record)
+    if request is None:
+        return
     key = f"v2_monitor_{record['id']}"
     if key not in st.session_state:
-        request = JobRequest(**record["configuration"])
         st.session_state[key] = LiveMonitor(SlurmService(store, request.ssh_connection()), record["id"])
     monitor = st.session_state[key]
     auto = st.toggle("Auto-refresh", value=record["status"] not in TERMINAL_STATES, key=f"v2_auto_{record['id']}")
@@ -204,25 +273,24 @@ def render_live(store, platform: str) -> None:
                 status = {"state": status}
             if status.get("state") in TERMINAL_STATES and record["status"] not in TERMINAL_STATES:
                 st.rerun()
-            _status_section(status, record["configuration"])
+            _status_section(status, asdict(request))
             st.caption(f"SSH telemetry · {snapshot.get('connection') or 'DISCONNECTED'}")
             if snapshot.get("error"):
                 st.warning(snapshot["error"])
             if snapshot.get("heartbeat_stale"):
                 st.warning(f"GPU collector heartbeat is stale. Last received {snapshot['last_heartbeat']}.")
             events = snapshot.get("events") or []
-            settings = record["configuration"]
-            if sizes := settings.get("sweep_sizes"):
-                expected = len(sizes) * len(settings["libraries"])
+            if sizes := request.sweep_sizes:
+                expected = len(sizes) * len(request.libraries)
                 completed = {
                     (event.get("matrix_size"), event.get("library")) for event in events
                     if event.get("event_type") == "benchmark_progress" and event.get("status") == "completed"
-                    and event.get("stage") == "run" and event.get("iteration") == settings["repeats"]
-                    and event.get("matrix_size") in sizes and event.get("library") in settings["libraries"]
+                    and event.get("stage") == "run" and event.get("iteration") == request.repeats
+                    and event.get("matrix_size") in sizes and event.get("library") in request.libraries
                 }
                 st.progress(len(completed) / expected, text=f"Sweep · {len(completed)} of {expected} cases completed")
-            render_dashboard(events, float(settings.get("sampling_interval", 1.0)),
-                             updated=snapshot.get("updated_at"), expected_gpus=settings.get("ranks"))
+            render_dashboard(events, float(request.sampling_interval),
+                             updated=snapshot.get("updated_at"), expected_gpus=request.ranks)
             with st.expander("Console"):
                 for name, output in (snapshot.get("logs") or {}).items():
                     st.caption(name)
@@ -277,7 +345,8 @@ def render_replay(store, platform: str) -> None:
     else:
         interval = st.number_input("Recorded sampling interval (s)", min_value=0.5, max_value=1.0,
                                    value=None, step=0.1, help="Enter the interval reported by the source campaign.")
-    expected_gpus = (records[selected]["configuration"].get("ranks") if selected else None)
+    configuration = records[selected].get("configuration") if selected else None
+    expected_gpus = configuration.get("ranks") if isinstance(configuration, dict) else None
     if expected_gpus is None:
         expected_gpus = next((event["gpu_count"] for event in events if type(event.get("gpu_count")) is int), None)
     playback = st.slider("Recorded event through", min_value=1, max_value=len(events), value=len(events)) if len(events) > 1 else 1

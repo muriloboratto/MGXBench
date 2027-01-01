@@ -9,7 +9,7 @@ STYLE = """
 <style>
 body:has(.intro) .stMainBlockContainer {max-width:72rem; padding-top:clamp(3.5rem,9vh,7rem);}
 body:has(.intro) :is([data-testid="stSidebar"], [data-testid="stExpandSidebarButton"]) {display:none;}
-.intro {--cyan:#73eedb; position:relative; overflow:hidden; isolation:isolate;
+.intro {--cyan:#73eedb; position:relative; overflow:hidden; isolation:isolate; container-type:inline-size;
     display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(1.5rem,4vw,3.4rem);
     min-height:30rem; padding:clamp(1.5rem,5vw,4rem); color:#f3fbff;
     border:1px solid #294853; border-radius:1.5rem;
@@ -21,7 +21,8 @@ body:has(.intro) :is([data-testid="stSidebar"], [data-testid="stExpandSidebarBut
     mask-image:linear-gradient(100deg,transparent 22%,#000 100%);}
 .intro h1 {margin:0; padding:0; line-height:1.03; color:#f3fbff; font-size:clamp(2.6rem,6vw,5.8rem);
     letter-spacing:-.065em; font-weight:750;}
-.intro h1 span {display:block; margin-top:.75rem; color:var(--cyan); font-size:.48em; letter-spacing:-.035em;}
+.intro h1 span {display:block; margin-top:.75rem; color:var(--cyan);
+    font-size:clamp(1rem,3.3cqi,1.85rem); letter-spacing:-.035em;}
 .intro-caption {display:flex; align-items:center; gap:.65rem; color:#b4c9d3; margin:1.5rem 0 0;
     font:500 clamp(.69rem,1vw,.89rem)/1.4 ui-monospace,monospace;}
 .intro-caption::before {content:""; flex:0 0 clamp(.8rem,2vw,1.5rem); height:1px; background:var(--cyan);}
@@ -115,8 +116,8 @@ def render() -> None:
     st.html(STYLE + f"""
 <section class="intro" aria-label="MGXStudio opening animation">
     <div class="intro-copy">
-        <h1>MGXStudio<span>Dashboard 2.0</span></h1>
-        <p class="intro-caption">Scale . Prediction . Optimization</p>
+        <h1>MGXStudio<span>HPC Performance Studio</span></h1>
+        <p class="intro-caption">Scale · Prediction · Optimization</p>
     </div>
     <figure class="intro-graph" aria-hidden="true">{_graph_markup()}</figure>
 </section>

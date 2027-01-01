@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from html import escape
 from typing import Any
 
 import streamlit as st
@@ -20,6 +21,12 @@ MODULES = {
     "Pareto Analysis": ("scatter_plot", "Compare execution time and GPU-seconds across comparable runs."),
     "Experiments": ("folder_open", "Inspect saved measurements and export the evidence behind each run."),
     "Settings": ("settings", "Set up SSH, the Slurm account and partition, and the remote software environment."),
+}
+CONNECTION_INDICATORS = {
+    "DISCONNECTED": ("disconnected", "Disconnected"),
+    "CONNECTING": ("connecting", "Connecting…"),
+    "CONNECTED": ("connected", "Connected"),
+    "FAILED": ("failed", "Connection failed"),
 }
 
 
@@ -84,17 +91,21 @@ def platform_cards(platform: str | None, mode: str, connections: dict, platforms
     for offset in range(0, len(entries), 3):
         for card, (key, details) in zip(st.columns(3), entries[offset:offset + 3]):
             with card.container(border=True, height="stretch", key=f"v2_card_{key}"):
-                st.subheader(details.name)
+                connection = (connections.get(key) or {}) if mode == "LIVE" else {}
+                state = "FAILED" if connection.get("error") else connection.get("state", "DISCONNECTED")
+                style, label = CONNECTION_INDICATORS.get(state, CONNECTION_INDICATORS["DISCONNECTED"])
+                st.html(f'<div class="platform-card-heading"><h3>{escape(details.name)}</h3>'
+                        f'<span class="platform-connection {style}" role="status">'
+                        f'<span class="platform-connection-icon" aria-hidden="true"></span>{label}</span></div>')
                 metadata = " · ".join(filter(None, (details.gpu_model, details.location)))
                 if metadata:
                     st.write(metadata)
-                connection = connections.get(key) if mode == "LIVE" else None
-                state = (connection or {}).get("state", "DISCONNECTED")
-                st.caption({"CONNECTED": "SSH connected", "CONNECTING": "Connecting"}.get(state, "Disconnected"))
                 if state == "CONNECTED":
                     remote = connection["details"]
                     available = bool(remote.get("repository_found") and remote.get("slurm_version"))
                     st.caption("Repository and Slurm detected" if available else "Remote prerequisites pending")
+                elif state == "CONNECTING":
+                    st.caption("Checking SSH and Slurm…")
                 else:
                     st.caption("Remote availability unverified")
                 st.button(f"{'Selected' if platform == key else 'Select'} {details.name}", key=f"v2_platform_{key}",

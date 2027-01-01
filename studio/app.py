@@ -21,6 +21,33 @@ from studio.remote import load_profile
 from studio.workspace import MODULES, Experiment, navigate
 
 
+ACCESSIBILITY_STYLES = """
+<style>
+[data-testid="stCaptionContainer"] {
+    opacity: 1;
+    color: inherit;
+    color: light-dark(#505765, #b9c0cd);
+}
+[data-testid="stCaptionContainer"] p {color: inherit;}
+.stApp button[kind="primary"]:enabled {
+    color: #fff;
+    background-color: light-dark(#ad2338, #c23b49);
+    border-color: light-dark(#ad2338, #c23b49);
+}
+.stApp button[kind="primary"]:enabled:is(:hover, :focus-visible, :active) {
+    background-color: light-dark(#912032, #b53241);
+    border-color: light-dark(#912032, #b53241);
+}
+.stApp :is(button[kind="secondary"], button[kind="tertiary"], a[kind="secondary"]):is(:hover, :focus-visible) {
+    color: light-dark(#ad2338, #ff9ca5);
+}
+.stApp :is(button, a[href], input, textarea, summary, [role="combobox"]):focus-visible,
+.stApp label:has(:is(input[type="radio"], input[type="checkbox"]):focus-visible) {
+    outline: 2px solid CanvasText;
+    outline-offset: 2px;
+}
+</style>
+"""
 STYLES = """
 <style>
 .stMainBlockContainer {max-width: 77rem; padding-top: clamp(3.2rem, 6vw, 4.4rem);}
@@ -31,6 +58,25 @@ STYLES = """
 .v2-header-icon {display:block; font:clamp(2rem, 4vw, 3rem)/1 'Material Symbols Rounded';
                  font-feature-settings:'liga'; color:var(--st-primary-color, #6858d4);}
 [class*='st-key-v2_module_'], [class*='st-key-v2_card_'] {border-radius:1.05rem;}
+.platform-card-heading {display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; column-gap:.75rem; row-gap:.45rem;}
+.platform-card-heading h3 {margin:0; padding:0; font-size:1.4rem;}
+.platform-connection {--indicator:#8793a5; display:inline-flex; align-items:center; gap:.42rem;
+    padding:.23rem .55rem; border-radius:99rem; font-size:.76rem; line-height:1.3; font-weight:600;
+    border:1px solid color-mix(in srgb,var(--indicator) 40%,transparent);
+    background:color-mix(in srgb,var(--indicator) 10%,transparent);}
+.platform-connection-icon {width:.52rem; height:.52rem; border-radius:50%; background:var(--indicator);}
+.platform-connection.connected {--indicator:#22a65f;}
+.platform-connection.connecting {--indicator:#578ce2;}
+.platform-connection.failed {--indicator:#dd5e59;}
+.platform-connection.failed .platform-connection-icon {width:.74rem; height:.74rem;
+    text-align:center; color:#fff; font-size:.57rem; line-height:.74rem;}
+.platform-connection.failed .platform-connection-icon::before {content:"!";}
+.platform-connection.connecting .platform-connection-icon {width:.62rem; height:.62rem; background:transparent;
+    border:2px solid color-mix(in srgb,var(--indicator) 30%,transparent); border-top-color:var(--indicator);
+    animation:platform-connection-spin .75s linear infinite;}
+@keyframes platform-connection-spin {to {transform:rotate(360deg);}}
+@media(prefers-reduced-motion:reduce) {.platform-connection-icon {animation:none!important;}}
 [class*='st-key-v2_module_'] button {padding-inline:0; text-align:left;}
 [class*='st-key-v2_module_'] button > div {justify-content:flex-start;}
 [class*='st-key-v2_module_'] button p {font-size:1rem; font-weight:650;}
@@ -81,10 +127,20 @@ def _home(mode, platform, profile, connections, catalog, platforms, hidden) -> N
         if st.button("−", help="Remove platform", disabled=not platforms,
                      key="v2_remove_platform_button"):
             workspace.remove_platform(catalog, platforms, platform)
-    workspace.platform_cards(platform, mode, connections, platforms)
+    cards = st.container()
+    connect_requested = False
     if platform is None:
         st.info("Add a platform to configure a cluster connection.")
-    elif st.button("Connect to Platform", disabled=mode != "LIVE", key="v2_connect"):
+    else:
+        connected = (connections.get(platform) or {}).get("state") == "CONNECTED"
+        with st.container(horizontal=True):
+            connect_requested = st.button("Connect", disabled=mode != "LIVE", key="v2_connect")
+            st.button("Disconnect", disabled=mode != "LIVE" or not connected, key="v2_disconnect",
+                      on_click=connections.pop, args=(platform, None))
+    visible_connections = {**connections, platform: {"state": "CONNECTING"}} if connect_requested else connections
+    with cards:
+        workspace.platform_cards(platform, mode, visible_connections, platforms)
+    if connect_requested:
         connections[platform] = jobs_view.connect(profile)
         st.rerun()
     connection = connections.get(platform) or {}
@@ -104,7 +160,8 @@ def _remote_jobs(store, mode: str, experiment: Experiment, profile: dict, connec
         return
     platform = experiment.platform
     if st.button("Connect to Platform", key="v2_connect_jobs"):
-        connections[platform] = jobs_view.connect(profile)
+        with st.spinner("Opening the SSH connection and querying the scheduler…"):
+            connections[platform] = jobs_view.connect(profile)
     connection = connections.get(platform) or {}
     if connection.get("error"):
         st.error(connection["error"])
@@ -189,6 +246,7 @@ def _settings(platform, platform_name, profile, profiles, connections, catalog) 
 def main() -> None:
     st.set_page_config(page_title="MGXBench", page_icon=":material/memory:", layout="wide",
                        initial_sidebar_state="expanded")
+    st.html(ACCESSIBILITY_STYLES)
     requested_section = DIRECT_VIEWS.get(st.query_params.get("view"))
     if not st.session_state.get("v2_intro_seen"):
         if not requested_section and not st.query_params.get("job"):
@@ -270,7 +328,7 @@ def main() -> None:
                 st.info("Select REPLAY to inspect recorded telemetry or LIVE to monitor a remote job.")
         elif section == "Predictive Autotuning":
             options = workspace.gpu_choices(platform, discovery, profile.get("partition", ""))
-            evidence_view.render_autotuning(store, experiment, mode, options, details.gpu_model or None)
+            evidence_view.render_autotuning(store, experiment, mode, options, details.gpu_model or None, details.name)
         elif section == "Pareto Analysis":
             evidence_view.render_pareto(store, experiment)
         elif section == "Experiments":
